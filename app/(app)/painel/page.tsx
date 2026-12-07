@@ -1,0 +1,138 @@
+import Link from "next/link";
+import Logo from "@/components/Logo";
+import { Icones } from "@/components/Icones";
+import { createClient } from "@/lib/supabase/server";
+import { brl, dataLonga, diasNoMes, hojeBR, iniciais, iso, mesAno, nomeMes, saudacao } from "@/lib/formatar";
+
+type Linha = {
+  id: string;
+  inquilino: string;
+  imovel: string;
+  valor: number;
+  dia: number;
+  situacao: "pago" | "atrasado" | "aberto";
+};
+
+export default async function Painel() {
+  const supabase = await createClient();
+  const hoje = hojeBR();
+  const hojeIso = iso(hoje.ano, hoje.mes, hoje.dia);
+  const referencia = iso(hoje.ano, hoje.mes, 1);
+
+  const [{ data: contratos }, { data: boletos }] = await Promise.all([
+    supabase
+      .from("contratos")
+      .select("id, valor, dia_vencimento, inquilinos(nome), imoveis(nome)")
+      .eq("ativo", true)
+      .order("dia_vencimento"),
+    supabase.from("boletos").select("id, contrato_id, situacao, vencimento, valor, pdf_path, enviado_em, baixas(valor_pago)").eq("referencia", referencia),
+  ]);
+
+  const ultimoDia = diasNoMes(hoje.ano, hoje.mes);
+  const avisos: string[] = [];
+  const linhas: Linha[] = (contratos ?? []).map((c: any) => {
+    const b: any = (boletos ?? []).find((x: any) => x.contrato_id === c.id);
+    const dia = Math.min(c.dia_vencimento, ultimoDia);
+    const vencimento = b?.vencimento ?? iso(hoje.ano, hoje.mes, dia);
+    const nome = c.inquilinos?.nome ?? "Inquilino";
+    let situacao: Linha["situacao"] = "aberto";
+    if (b?.situacao === "pago") situacao = "pago";
+    else if (vencimento < hojeIso) situacao = "atrasado";
+
+    if (situacao === "atrasado") avisos.push(`${nome}: aluguel de ${nomeMes()} em atraso`);
+    else if (situacao === "aberto" && !b?.enviado_em) {
+      const faltam = dia - hoje.dia;
+      if (faltam <= 10) avisos.push(`${nome}: emitir boleto até ${String(dia).padStart(2, "0")}/${String(hoje.mes).padStart(2, "0")}`);
+    }
+    return { id: c.id, inquilino: nome, imovel: c.imoveis?.nome ?? "—", valor: Number(c.valor), dia: c.dia_vencimento, situacao };
+  });
+
+  const recebido = (boletos ?? []).reduce((s: number, b: any) => {
+    const baixa = Array.isArray(b.baixas) ? b.baixas[0] : b.baixas;
+    return s + (b.situacao === "pago" ? Number(baixa?.valor_pago ?? b.valor) : 0);
+  }, 0);
+  const previsto = linhas.reduce((s, l) => s + l.valor, 0);
+  const atraso = linhas.filter((l) => l.situacao === "atrasado").reduce((s, l) => s + l.valor, 0);
+  const aberto = linhas.filter((l) => l.situacao === "aberto").reduce((s, l) => s + l.valor, 0);
+  const n = (sit: Linha["situacao"]) => linhas.filter((l) => l.situacao === sit).length;
+  const contratosTxt = (k: number) => `${k} ${k === 1 ? "contrato" : "contratos"}`;
+  const pct = previsto ? Math.min(100, ((recebido + aberto) / previsto) * 100) : 0;
+
+  return (
+    <>
+      <div className="saudacao">
+        <Logo />
+        <h1>{saudacao()}</h1>
+        <p className="sutil">
+          {dataLonga()} · {linhas.length} {linhas.length === 1 ? "imóvel locado" : "imóveis locados"}
+        </p>
+      </div>
+
+      {/* celular */}
+      <section className="resumo" aria-label="Resumo do mês">
+        <div>Previsto para {nomeMes()}</div>
+        <div className="valor">{brl(previsto)}</div>
+        <div className="progresso"><span style={{ width: `${pct}%` }} /></div>
+        <div className="tres">
+          <div>Recebido<b>{brl(recebido)}</b></div>
+          <div>Em aberto<b>{brl(aberto)}</b></div>
+          <div>Em atraso<b>{brl(atraso)}</b></div>
+        </div>
+      </section>
+
+      {/* computador */}
+      <section className="cards-totais" aria-label="Resumo do mês">
+        <div className="card-total escuro"><div>Aluguéis do mês</div><div className="num">{brl(previsto)}</div><div>{contratosTxt(linhas.length)} ativos</div></div>
+        <div className="card-total verde"><div>Recebido</div><div className="num">{brl(recebido)}</div><div>{contratosTxt(n("pago"))}</div></div>
+        <div className="card-total amarelo"><div>A receber</div><div className="num">{brl(aberto)}</div><div>{contratosTxt(n("aberto"))}</div></div>
+        <div className="card-total vermelho"><div>Em atraso</div><div className="num">{brl(atraso)}</div><div>{contratosTxt(n("atrasado"))}</div></div>
+      </section>
+
+      <div className="painel-grade">
+        <section className="secao">
+          {linhas.length === 0 ? (
+            <div className="vidro vazio">
+              <h2>Nenhum inquilino ainda</h2>
+              <p className="sutil">Quando você cadastrar imóveis, inquilinos e contratos, os aluguéis de {mesAno().toLowerCase()} aparecem aqui.</p>
+              <Link href="/inquilinos" className="botao ouro" style={{ maxWidth: 320, margin: "0 auto" }}>Ver Inquilinos</Link>
+            </div>
+          ) : (
+            <div className="vidro" style={{ padding: "24px 22px", overflowX: "auto" }}>
+              <table className="tabela">
+                <thead><tr><th>INQUILINO</th><th>IMÓVEL</th><th>VENCIMENTO</th><th style={{ textAlign: "right" }}>SITUAÇÃO</th></tr></thead>
+                <tbody>
+                  {linhas.map((l) => (
+                    <tr key={l.id}>
+                      <td><b>{iniciais(l.inquilino)} · {l.inquilino}</b><br />{brl(l.valor)}</td>
+                      <td>{l.imovel}</td>
+                      <td>Dia {l.dia}</td>
+                      <td style={{ textAlign: "right" }}>
+                        {l.situacao === "pago" && <span className="selo ok">Pago</span>}
+                        {l.situacao === "aberto" && <span className="selo aberto">Em dia</span>}
+                        {l.situacao === "atrasado" && <span className="selo atraso">Atrasado</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="secao">
+          <span className="rotulo">Precisa de atenção</span>
+          {avisos.length === 0 ? (
+            <div className="vidro vazio"><p className="sutil" style={{ margin: 0 }}>Nada pendente agora.</p></div>
+          ) : (
+            avisos.map((a, i) => (
+              <div key={i} className="vidro item">
+                <span className="icone">{Icones.alerta}</span>
+                <span>{a}</span>
+              </div>
+            ))
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
