@@ -982,3 +982,18 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .certificado-linha { display: flex; gap: 10px; align-items: center; min-width: 0; }
 .certificado-linha .nome-arquivo { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .venda-editar-nome { font-size: 13px; white-space: nowrap; background: none; border: 0; cursor: pointer; flex: none; }
+.composicao { margin-top: 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--linha); background: rgba(255, 255, 255, .35); }
+.composicao-cab { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.composicao-cab .sutil { font-size: 12.5px; }
+.composicao-grade { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.composicao-grade .campo { margin: 0; min-width: 0; }
+.composicao-grade label { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.composicao-op { display: none; }
+.composicao-fixo { padding: 9px 0; font-weight: 600; white-space: nowrap; }
+.composicao-fixo.total { font-weight: 800; }
+.composicao-acoes { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.composicao-acoes .botao { padding: 5px 14px; font-size: 13px; }
+@media (min-width: 960px) {
+  .composicao-grade { grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr) 14px minmax(0, 1fr); align-items: end; }
+  .composicao-op { display: block; text-align: center; padding-bottom: 10px; color: var(--cinza); font-weight: 700; }
+}
