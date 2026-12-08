@@ -6,7 +6,7 @@ import { lerContratoComIA } from "@/app/actions/inquilinos";
 import { subir } from "@/components/EnviarArquivo";
 import AnexosNovos, { anexosVazios, type Anexos } from "@/components/AnexosNovos";
 
-export default function NovoInquilino({ iaAtiva }: { iaAtiva: boolean }) {
+export default function NovoInquilino({ iaAtiva, imoveis = [] }: { iaAtiva: boolean; imoveis?: { id: string; endereco: string }[] }) {
   const input = useRef<HTMLInputElement>(null);
   const [dados, setDados] = useState<DadosInquilino>({});
   const [preenchidos, setPreenchidos] = useState<string[]>([]);
@@ -108,7 +108,7 @@ export default function NovoInquilino({ iaAtiva }: { iaAtiva: boolean }) {
           </div>
         )}
       </section>
-      <FormInquilino key={versao} d={dados} preenchidosIA={preenchidos}>
+      <FormInquilino key={versao} d={dados} preenchidosIA={preenchidos} imoveis={imoveis}>
         <AnexosNovos valor={anexos} mudar={setAnexos} />
       </FormInquilino>
     </>

@@ -39,6 +39,11 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
     ...laudos.flatMap((l) => l.fotos ?? []),
   ]);
   const foto = imovel?.foto_path ? links[imovel.foto_path] : null;
+  // outros inquilinos no mesmo imóvel (imóvel dividido)
+  const { data: vizinhos } = imovel
+    ? await supabase.from("contratos").select("valor, ativo, inquilinos(id, nome)").eq("imovel_id", imovel.id).eq("owner_id", inq.owner_id).neq("inquilino_id", inq.id)
+    : { data: [] as any[] };
+  const dividem = (vizinhos ?? []).filter((v: any) => v.ativo && v.inquilinos);
   const whatsapp = inq.telefone ? `https://wa.me/55${String(inq.telefone).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "")}` : null;
 
   return (
@@ -114,6 +119,14 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
             rotulo="Condomínio"
             valor={imovel?.em_condominio || imovel?.site_condominio ? (imovel?.site_condominio ? <a href={imovel.site_condominio} target="_blank" rel="noreferrer">Sim · abrir site</a> : "Sim") : "Não"}
           />
+          {dividem.length > 0 && (
+            <Linha
+              rotulo="Dividido com"
+              valor={dividem.map((v: any, i: number) => (
+                <span key={i}>{i > 0 ? ", " : ""}<Link href={`/inquilinos/${v.inquilinos.id}`} className="link">{v.inquilinos.nome}</Link> ({brl(Number(v.valor))})</span>
+              ))}
+            />
+          )}
           <Linha rotulo="Planta" valor={imovel?.planta_path && <Ver href={links[imovel.planta_path]} titulo="Planta do imóvel">Abrir planta</Ver>} />
           {imovel && <div style={{ marginTop: 10 }}><EnviarArquivo tipo="planta_imovel" alvoId={imovel.id} rotulo={imovel.planta_path ? "Trocar planta" : "+ Planta"} aceita="application/pdf,image/*" /></div>}
         </Pasta>
@@ -125,6 +138,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
             <Linha rotulo="Vigência" valor={`${dataBR(contrato.inicio)} a ${contrato.fim ? dataBR(contrato.fim) : "sem data"}`} />
             {contrato.primeiro_aluguel && <Linha rotulo="Primeiro aluguel" valor={`vence em ${dataBR(contrato.primeiro_aluguel)} (carência até lá)`} />}
             <Linha rotulo="Reajuste" valor={contrato.indice_reajuste} />
+            <div style={{ marginTop: 12 }}><Link href={`/inquilinos/${inq.id}/extrato`} className="botao secundario pequeno">Extrato de locação (atrasos e pagamentos)</Link></div>
             <form action={alternarContrato} style={{ marginTop: 14 }}>
               <input type="hidden" name="id" value={contrato.id} />
               <input type="hidden" name="ativo" value={String(!contrato.ativo)} />

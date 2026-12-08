@@ -52,7 +52,10 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   const dia = Number(texto(form, "dia_vencimento"));
   const inicio = texto(form, "inicio");
   if (!nome) return { erro: "Informe o nome ou a razão social do inquilino." };
-  if (!endereco) return { erro: "Informe o endereço do imóvel." };
+  // imóvel já cadastrado (dividido entre inquilinos): só vale ao criar
+  const imovelExistente = !inquilinoId && form.get("qual_imovel") === "existente" ? texto(form, "imovel_existente") : null;
+  if (form.get("qual_imovel") === "existente" && !inquilinoId && !imovelExistente) return { erro: "Escolha o imóvel já cadastrado." };
+  if (!endereco && !imovelExistente) return { erro: "Informe o endereço do imóvel." };
   if (!Number.isFinite(valor) || valor <= 0) return { erro: "Informe o valor do aluguel (ex.: 2.480,00)." };
   if (!Number.isInteger(dia) || dia < 1 || dia > 31) return { erro: "O dia do vencimento vai de 1 a 31." };
   if (!inicio) return { erro: "Informe a data de início do contrato." };
@@ -145,15 +148,27 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
     if (r2.error) return { erro: erroBanco(r2.error, "inquilino") };
     if (r3.error) return { erro: erroBanco(r3.error, "contrato") };
   } else {
-    const { data: im, error: e1 } = await supabase.from("imoveis").insert({ ...imovel, owner_id: uid }).select("id").single();
-    if (e1 || !im) return { erro: erroBanco(e1, "imóvel") };
+    let im: { id: string } | null = null;
+    if (imovelExistente) {
+      const { data } = await supabase.from("imoveis").select("id").eq("id", imovelExistente).eq("owner_id", uid).maybeSingle();
+      if (!data) return { erro: "Imóvel não encontrado." };
+      im = data;
+    } else {
+      const { data, error: e1 } = await supabase.from("imoveis").insert({ ...imovel, owner_id: uid }).select("id").single();
+      if (e1 || !data) return { erro: erroBanco(e1, "imóvel") };
+      im = data;
+    }
+    // ao desfazer por erro, só apaga o imóvel se ele foi criado agora
+    const apagarImovel = async () => {
+      if (!imovelExistente) await supabase.from("imoveis").delete().eq("id", im!.id).eq("owner_id", user.id);
+    };
     const { data: inq, error: e2 } = await supabase
       .from("inquilinos")
       .insert({ ...inquilino, imovel_id: im.id, owner_id: uid })
       .select("id")
       .single();
     if (e2 || !inq) {
-      await supabase.from("imoveis").delete().eq("id", im.id).eq("owner_id", user.id);
+      await apagarImovel();
       return { erro: erroBanco(e2, "inquilino") };
     }
     const { data: ct, error: e3 } = await supabase
@@ -163,7 +178,7 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
       .single();
     if (e3 || !ct) {
       await supabase.from("inquilinos").delete().eq("id", inq.id).eq("owner_id", user.id);
-      await supabase.from("imoveis").delete().eq("id", im.id).eq("owner_id", user.id);
+      await apagarImovel();
       return { erro: erroBanco(e3, "contrato") };
     }
     const contratoPath = texto(form, "contrato_path");

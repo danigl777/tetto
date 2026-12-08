@@ -145,7 +145,7 @@ export function instrucoesBoleto(multa: string, juros: string, protesto: string)
   return linhas.join(" ");
 }
 
-export default function FormInquilino({ d = {}, preenchidosIA = [], children }: { d?: DadosInquilino; preenchidosIA?: string[]; children?: React.ReactNode }) {
+export default function FormInquilino({ d = {}, preenchidosIA = [], children, imoveis = [] }: { d?: DadosInquilino; preenchidosIA?: string[]; children?: React.ReactNode; imoveis?: { id: string; endereco: string }[] }) {
   const [estado, acao, pendente] = useActionState(salvarInquilino, undefined);
   const ia = (campo: string) => preenchidosIA.includes(campo);
   const voltar = d.inquilino_id ? `/inquilinos/${d.inquilino_id}` : "/inquilinos";
@@ -157,6 +157,9 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
   const [juros, setJuros] = useState(pct(d.juros_percentual_mes));
   const [protesto, setProtesto] = useState(d.protesto_dias != null ? String(d.protesto_dias) : "");
   const [copiado, setCopiado] = useState(false);
+  const podeCompartilhar = !d.inquilino_id && imoveis.length > 0;
+  const [qualImovel, setQualImovel] = useState<"novo" | "existente">("novo");
+  const existente = podeCompartilhar && qualImovel === "existente";
   const [envioDias, setEnvioDias] = useState(String(d.boleto_envio_dias ?? 10));
   const [parcelada, setParcelada] = useState<"sim" | "nao">(d.caucao_parcelada ? "sim" : "nao");
   const [parcelas, setParcelas] = useState<Parcela[]>(
@@ -207,6 +210,27 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
 
       <section className="vidro bloco">
         <h2 className="rotulo legenda">Imóvel</h2>
+        {podeCompartilhar && (
+          <div className="campo">
+            <label>Este imóvel já está cadastrado?</label>
+            <Escolha nome="qual_imovel" valor={qualImovel} mudar={setQualImovel} opcoes={[["novo", "Não, é um imóvel novo"], ["existente", "Sim, dividido com outro inquilino"]]} />
+          </div>
+        )}
+        {existente ? (
+          <>
+            <div className="campo">
+              <label htmlFor="imovel_existente">Imóvel</label>
+              <select id="imovel_existente" name="imovel_existente" required defaultValue="">
+                <option value="" disabled>Escolha o imóvel</option>
+                {imoveis.map((i) => <option key={i.id} value={i.id}>{i.endereco}</option>)}
+              </select>
+            </div>
+            <p className="sutil" style={{ margin: "-6px 0 0", fontSize: 14 }}>
+              Os dois inquilinos ficam no mesmo imóvel, cada um com o próprio contrato, boleto e recibo. No valor do aluguel, coloque só a parte deste inquilino (ex.: 50%).
+            </p>
+          </>
+        ) : (
+        <>
         <Campo nome="endereco" rotulo="Endereço completo" valor={d.endereco} obrigatorio dica="Rua, número, complemento, bairro, cidade" ia={ia("endereco")} />
         <div className={ia("tipo") ? "campo ia" : "campo"}>
           <label htmlFor="tipo">Tipo</label>
@@ -222,11 +246,13 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
           <Escolha nome="em_condominio" valor={condominio} mudar={setCondominio} opcoes={[["sim", "Sim"], ["nao", "Não"]]} />
         </div>
         {condominio === "sim" && <Campo nome="site_condominio" rotulo="Site do condomínio" valor={d.site_condominio} tipo="url" dica="https://" />}
+        </>
+        )}
       </section>
 
       <section className="vidro bloco">
         <h2 className="rotulo legenda">Contrato</h2>
-        <Campo nome="valor" rotulo="Valor do aluguel (R$)" valor={num(d.valor)} obrigatorio dica="2.480,00" inputMode="decimal" ia={ia("valor")} />
+        <Campo nome="valor" rotulo={existente ? "Valor do aluguel deste inquilino (R$)" : "Valor do aluguel (R$)"} valor={num(d.valor)} obrigatorio dica="2.480,00" inputMode="decimal" ia={ia("valor")} />
         <Campo nome="dia_vencimento" rotulo="Dia do vencimento" valor={d.dia_vencimento} tipo="number" obrigatorio dica="10" inputMode="numeric" ia={ia("dia_vencimento")} />
         <Campo nome="inicio" rotulo="Início" valor={d.inicio} tipo="date" obrigatorio ia={ia("inicio")} />
         <Campo nome="fim" rotulo="Fim" valor={d.fim} tipo="date" ia={ia("fim")} />

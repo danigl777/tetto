@@ -579,3 +579,5 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .lateral nav { display: grid; gap: 2px; }
   .lateral nav a { padding: 11px 18px; border-radius: 14px; }
 }
+.periodo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.periodo input { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 10px; border: 1px solid #b5b5b5; background: #fff; margin-left: 4px; }
