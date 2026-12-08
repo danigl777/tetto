@@ -82,7 +82,7 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
     entradas.push({
       inquilino: um<any>(pr?.inquilinos)?.nome ?? "Inquilino",
       imovel: pr?.numero ? `Processo ${pr.numero}` : "",
-      referencia: `Acordo judicial · ${p.numero} de ${pr?.num_parcelas ?? p.numero}`,
+      referencia: p.numero === 0 ? "Acordo judicial · entrada" : `Acordo judicial · ${p.numero} de ${pr?.num_parcelas ?? p.numero}`,
       pagamento: p.recebida_em,
       valor: Number(p.valor_pago ?? p.valor),
       recibo: null,
@@ -112,7 +112,7 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
       .map((c: any) => ({ tipo: "pagar" as const, descricao: c.descricao, vencimento: vencimentoContaNoMes(c, m), valor: Number(c.valor) })),
     ...((parcAbertas ?? []) as any[]).map((p) => {
       const pr: any = um(p.processos);
-      return { tipo: "receber" as const, descricao: `Acordo judicial ${p.numero}/${pr?.num_parcelas ?? p.numero} · ${um<any>(pr?.inquilinos)?.nome ?? "Inquilino"}`, vencimento: p.vencimento, valor: Number(p.valor) };
+      return { tipo: "receber" as const, descricao: `Acordo judicial ${p.numero === 0 ? "entrada" : `${p.numero}/${pr?.num_parcelas ?? p.numero}`} · ${um<any>(pr?.inquilinos)?.nome ?? "Inquilino"}`, vencimento: p.vencimento, valor: Number(p.valor) };
     }),
   ].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
 

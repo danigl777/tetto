@@ -113,7 +113,7 @@ export default async function VisaoGeral({ deParam, base }: { deParam?: string; 
       valor: Number(p0.valor),
       dia: Number(p0.vencimento.slice(8, 10)),
       responsavel: nomeCurto(quem, 16),
-      obs: `parcelado ${p0.numero}/${pr?.num_parcelas ?? p0.numero}`,
+      obs: p0.numero === 0 ? "entrada" : `parcelado ${p0.numero}/${pr?.num_parcelas ?? p0.numero}`,
       locatario: primeiro(quem),
       locTitulo: "",
       meses: ms,

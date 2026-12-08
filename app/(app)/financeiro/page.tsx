@@ -6,7 +6,7 @@ import PlanilhaFinanceiro from "@/components/PlanilhaFinanceiro";
 import CalendarioFinanceiro from "@/components/CalendarioFinanceiro";
 import { contexto } from "@/lib/db";
 import { linksTemporarios } from "@/lib/arquivos";
-import { brl, dataBR, hojeBR, iso, nomeCurto } from "@/lib/formatar";
+import { brl, dataBR, hojeBR, iso, nomeCurto, rotuloParcela } from "@/lib/formatar";
 import { parcelasDoMes, type ParcelaMes } from "@/lib/judiciais";
 import { BotaoBaixaParcela } from "@/components/Judiciais";
 import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes } from "@/lib/financeiro";
@@ -153,7 +153,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     ...parcelasJud.map<Item>((p) => ({
       id: `j:${p.id}`,
       tipo: "receber",
-      descricao: `Acordo judicial · ${p.numero} de ${p.total}`,
+      descricao: `Acordo judicial · ${rotuloParcela(p.numero, p.total)}`,
       pessoa: nomeCurto(p.inquilino),
       detalhe: p.processo ? `Processo ${p.processo}` : null,
       vencimento: p.vencimento,
@@ -205,7 +205,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         <div className="aluguel-topo">
           <div className="aluguel-quem">
             <Link href={`/judiciais/${p.processoId}`} className="aluguel-nome" title={p.inquilino}>{nomeCurto(p.inquilino)}</Link>
-            <span className="sutil">Acordo judicial · parcela {p.numero} de {p.total}</span>
+            <span className="sutil">Acordo judicial · {p.numero === 0 ? "entrada" : `parcela ${p.numero} de ${p.total}`}</span>
           </div>
           <span className={`selo ${sit === "pago" ? "ok" : sit === "atrasado" ? "atraso" : "aberto"}`}>{sit === "pago" ? "Recebida" : sit === "atrasado" ? "Atrasada" : "A receber"}</span>
         </div>
@@ -215,7 +215,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
           {p.recebidaEm && <span><span className="sutil">Recebida em </span><b>{dataBR(p.recebidaEm)}</b> · {brl(p.valorPago ?? p.valor)}</span>}
         </div>
         <div className="aluguel-acoes">
-          {!p.recebidaEm && <BotaoBaixaParcela p={{ id: p.id, numero: p.numero, total: p.total, vencimento: p.vencimento, valor: p.valor, recebidaEm: null, valorPago: null, comprovanteUrl: null }} hoje={hojeIso} titulo={`${nomeCurto(p.inquilino)} · parcela ${p.numero} de ${p.total}`} />}
+          {!p.recebidaEm && <BotaoBaixaParcela p={{ id: p.id, numero: p.numero, total: p.total, vencimento: p.vencimento, valor: p.valor, recebidaEm: null, valorPago: null, comprovanteUrl: null }} hoje={hojeIso} titulo={`${nomeCurto(p.inquilino)} · ${p.numero === 0 ? "entrada" : `parcela ${p.numero} de ${p.total}`}`} />}
           <Link href={`/judiciais/${p.processoId}`} className="botao secundario pequeno">Ver acordo</Link>
         </div>
       </div>

@@ -76,3 +76,8 @@ export function nomeCurto(nome: string | null | undefined, limite = 22) {
   const ini = meio.filter((w) => !PARTICULAS.has(w.toLowerCase())).map((w) => `${w[0].toUpperCase()}.`);
   return [p[0], ...ini, ...fim].join(" ");
 }
+
+/** Parcela de acordo: a de número 0 é a entrada. */
+export function rotuloParcela(k: number, n: number) {
+  return k === 0 ? "Entrada" : `${k} de ${n}`;
+}

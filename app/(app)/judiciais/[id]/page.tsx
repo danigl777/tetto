@@ -19,7 +19,8 @@ export default async function FichaProcesso({ params }: { params: Promise<{ id: 
   if (!p) notFound();
   const pr = p as any;
   const links = await linksTemporarios(db, [...((parcRaw ?? []) as any[]).map((x) => x.comprovante_path), ...((arqRaw ?? []) as any[]).map((a) => a.path)]);
-  const total = Math.max(Number(pr.num_parcelas ?? 0), (parcRaw ?? []).length);
+  const total = Math.max(Number(pr.num_parcelas ?? 0), ((parcRaw ?? []) as any[]).filter((x) => x.numero > 0).length);
+  const ent: any = ((parcRaw ?? []) as any[]).find((x) => x.numero === 0);
   const parcelas: Parcela[] = ((parcRaw ?? []) as any[]).map((x) => ({
     id: x.id,
     numero: x.numero,
@@ -47,7 +48,8 @@ export default async function FichaProcesso({ params }: { params: Promise<{ id: 
           <p className="sutil corta">Processo {pr.numero}{pr.obs ? ` · ${pr.obs}` : ""}</p>
           <div className="ficha-chips">
             <span>Acordo: <b>{brl(valorTotal)}</b></span>
-            <span>Pagas: <b>{pagas.length} de {total}</b></span>
+            {ent && <span>Entrada: <b>{brl(Number(ent.valor))}</b>{ent.recebida_em ? " (paga)" : ""}</span>}
+            <span>Parcelas pagas: <b>{pagas.filter((x) => x.numero > 0).length} de {total}</b></span>
             <span>Recebido: <b className="texto-ok">{brl(recebido)}</b></span>
             <span>Falta: <b>{brl(Math.max(0, valorTotal - recebido))}</b></span>
             <span>{prox ? <>Próxima: <b>{dataBR(prox.vencimento)}</b> ({brl(prox.valor)})</> : total ? <b className="texto-ok">Quitado</b> : null}</span>
@@ -60,7 +62,7 @@ export default async function FichaProcesso({ params }: { params: Promise<{ id: 
               hoje={hoje}
               rotulo="Editar acordo"
               classe="botao secundario pequeno"
-              inicial={{ id: pr.id, inquilinoId: pr.inquilino_id, numero: pr.numero, obs: pr.obs ?? null, valorTotal: pr.valor_acordado != null ? Number(pr.valor_acordado) : null, numParcelas: pr.num_parcelas ?? null, primeiroVencimento: pr.primeiro_vencimento ?? null, temBaixa: pagas.length > 0 }}
+              inicial={{ id: pr.id, inquilinoId: pr.inquilino_id, numero: pr.numero, obs: pr.obs ?? null, valorTotal: pr.valor_acordado != null ? Number(pr.valor_acordado) : null, numParcelas: pr.num_parcelas ?? null, primeiroVencimento: pr.primeiro_vencimento ?? null, temBaixa: pagas.length > 0, entradaValor: ent ? Number(ent.valor) : null, entradaData: ent?.vencimento ?? null }}
             />
             <ApagarProcesso id={pr.id} />
           </div>

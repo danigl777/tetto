@@ -20,7 +20,7 @@ function atualizar() {
   revalidatePath("/inquilinos", "layout");
 }
 
-export type Acordo = { valorTotal: number; numParcelas: number; primeiroVencimento: string; valorParcela?: number | null; pagas?: number };
+export type Acordo = { valorTotal: number; numParcelas: number; primeiroVencimento: string; valorParcela?: number | null; pagas?: number; entradaValor?: number | null; entradaData?: string | null; entradaPaga?: boolean };
 export type DadosProcesso = {
   id?: string;
   inquilinoId: string;
@@ -36,12 +36,13 @@ export type DadosProcesso = {
 /** Gera as parcelas mês a mês no mesmo dia do 1º vencimento; a última fecha o valor total. */
 function montarParcelas(a: Acordo) {
   const n = Math.round(a.numParcelas);
-  const valor = a.valorParcela && a.valorParcela > 0 ? r2(a.valorParcela) : r2(a.valorTotal / n);
+  const base = a.valorTotal - (a.entradaValor && a.entradaValor > 0 ? a.entradaValor : 0); // a entrada sai do total
+  const valor = a.valorParcela && a.valorParcela > 0 ? r2(a.valorParcela) : r2(base / n);
   const dia = Number(a.primeiroVencimento.slice(8, 10));
   let ano = Number(a.primeiroVencimento.slice(0, 4)), mes = Number(a.primeiroVencimento.slice(5, 7));
   const lista: { numero: number; vencimento: string; valor: number }[] = [];
   for (let k = 1; k <= n; k++) {
-    const v = k === n ? r2(a.valorTotal - valor * (n - 1)) : valor;
+    const v = k === n ? r2(base - valor * (n - 1)) : valor;
     lista.push({ numero: k, vencimento: iso(ano, mes, Math.min(dia, diasNoMes(ano, mes))), valor: v > 0 ? v : valor });
     mes++;
     if (mes > 12) { mes = 1; ano++; }
@@ -59,7 +60,10 @@ export async function salvarProcesso(d: DadosProcesso): Promise<R> {
     if (!(a.valorTotal > 0)) return { erro: "Informe o valor total do acordo." };
     if (!(a.numParcelas >= 1 && a.numParcelas <= 240)) return { erro: "Número de parcelas inválido." };
     if (!dataOk(a.primeiroVencimento)) return { erro: "Informe o vencimento da 1ª parcela." };
-    if (a.valorParcela && a.valorParcela * (a.numParcelas - 1) >= a.valorTotal) return { erro: "O valor da parcela está alto demais para o total do acordo." };
+    const entrada = a.entradaValor && a.entradaValor > 0 ? a.entradaValor : 0;
+    if (entrada && entrada >= a.valorTotal) return { erro: "A entrada precisa ser menor que o valor total do acordo." };
+    if (entrada && !dataOk(a.entradaData)) return { erro: "Informe a data da entrada." };
+    if (a.valorParcela && a.valorParcela * (a.numParcelas - 1) >= a.valorTotal - entrada) return { erro: "O valor da parcela está alto demais para o total do acordo." };
   }
   const linha: Record<string, unknown> = {
     owner_id: uid,
@@ -98,6 +102,17 @@ export async function salvarProcesso(d: DadosProcesso): Promise<R> {
       recebida_em: p.numero <= pagas ? p.vencimento : null,
       valor_pago: p.numero <= pagas ? p.valor : null,
     }));
+    if (a.entradaValor && a.entradaValor > 0 && a.entradaData) {
+      parcelas.unshift({
+        owner_id: uid,
+        processo_id: id,
+        numero: 0,
+        vencimento: a.entradaData,
+        valor: r2(a.entradaValor),
+        recebida_em: a.entradaPaga ? a.entradaData : null,
+        valor_pago: a.entradaPaga ? r2(a.entradaValor) : null,
+      });
+    }
     const { error } = await db.from("parcelas_judiciais").insert(parcelas);
     if (error) return { erro: "O processo foi salvo, mas as parcelas não." + dica(error) };
   }

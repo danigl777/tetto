@@ -30,11 +30,12 @@ export default async function Judiciais() {
           {lista.map((p) => {
             const parc = ((p.parcelas_judiciais ?? []) as any[]).sort((a, b) => a.numero - b.numero);
             const pagas = parc.filter((x) => x.recebida_em);
+            const soParcelas = parc.filter((x) => x.numero > 0);
             const recebido = pagas.reduce((t, x) => t + Number(x.valor_pago ?? x.valor), 0);
             const total = Number(p.valor_acordado ?? parc.reduce((t, x) => t + Number(x.valor), 0));
             const prox = parc.find((x) => !x.recebida_em);
             const atrasadas = parc.filter((x) => !x.recebida_em && x.vencimento < hoje).length;
-            const pct = parc.length ? (pagas.length / parc.length) * 100 : 0;
+            const pct = total ? (pagas.reduce((t, x) => t + Number(x.valor_pago ?? x.valor), 0) / total) * 100 : 0;
             return (
               <Link key={p.id} href={`/judiciais/${p.id}`} className="vidro cartao-processo">
                 <div className="topo-acoes">
@@ -42,7 +43,7 @@ export default async function Judiciais() {
                   {!prox && parc.length > 0 ? <span className="selo ok">Quitado</span> : atrasadas ? <span className="selo atraso">{atrasadas} atrasada{atrasadas > 1 ? "s" : ""}</span> : <span className="selo aberto">Em dia</span>}
                 </div>
                 <span className="sutil corta">Processo {p.numero}</span>
-                <span>Acordo de <b>{brl(total)}</b> · {pagas.length} de {parc.length} pagas</span>
+                <span>Acordo de <b>{brl(total)}</b> · {soParcelas.filter((x) => x.recebida_em).length} de {soParcelas.length} parcelas pagas</span>
                 <div className="contrato-barra"><span style={{ width: `${pct}%` }} /></div>
                 <span className="sutil" style={{ fontSize: 13 }}>
                   Recebido {brl(recebido)} · falta {brl(Math.max(0, total - recebido))}

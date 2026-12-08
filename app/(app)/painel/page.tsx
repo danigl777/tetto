@@ -138,13 +138,13 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   // acordos judiciais: parcela atrasada ou vencendo em até 3 dias
   const parcelas = await parcelasDoMes(supabase, uid, { ano: hoje.ano, mes: hoje.mes });
   for (const p of parcelas) {
-    if (p.vencimento === hojeIso) doDia.push({ id: `j:${p.id}`, tipo: "aluguel", nome: `Acordo · ${nomeCurto(p.inquilino)}`, detalhe: `parcela ${p.numero} de ${p.total}`, valor: p.valor, pago: !!p.recebidaEm, href: `/judiciais/${p.processoId}` });
+    if (p.vencimento === hojeIso) doDia.push({ id: `j:${p.id}`, tipo: "aluguel", nome: `Acordo · ${nomeCurto(p.inquilino)}`, detalhe: p.numero === 0 ? "entrada" : `parcela ${p.numero} de ${p.total}`, valor: p.valor, pago: !!p.recebidaEm, href: `/judiciais/${p.processoId}` });
     if (p.recebidaEm) continue;
     const faltam = Math.round((Date.parse(p.vencimento) - Date.parse(hojeIso)) / 86400000);
     if (faltam > 3) continue;
     avisos.push({
       chave: `judicial:${p.id}`,
-      texto: `${nomeCurto(p.inquilino)}: parcela ${p.numero} de ${p.total} do acordo (${brl(p.valor)}) ${faltam < 0 ? "venceu" : faltam === 0 ? "vence hoje" : faltam === 1 ? "vence amanhã" : `vence em ${faltam} dias`}`,
+      texto: `${nomeCurto(p.inquilino)}: ${p.numero === 0 ? "entrada" : `parcela ${p.numero} de ${p.total}`} do acordo (${brl(p.valor)}) ${faltam < 0 ? "venceu" : faltam === 0 ? "vence hoje" : faltam === 1 ? "vence amanhã" : `vence em ${faltam} dias`}`,
       urgente: faltam < 0,
     });
   }

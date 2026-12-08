@@ -6,12 +6,12 @@ import Janela from "@/components/Janela";
 import Ver from "@/components/Ver";
 import { subir } from "@/components/EnviarArquivo";
 import { anexarArquivoProcesso, baixarParcela, desfazerParcela, editarParcela, excluirProcesso, removerArquivoProcesso, salvarProcesso } from "@/app/actions/judiciais";
-import { brl, dataBR } from "@/lib/formatar";
+import { brl, dataBR, rotuloParcela } from "@/lib/formatar";
 
 const paraNumero = (t: string) => Number(t.replace(/\./g, "").replace(",", "."));
 const paraTexto = (v?: number | null) => (v ? v.toFixed(2).replace(".", ",") : "");
 type Op = { id: string; nome: string };
-export type Proc = { id: string; inquilinoId: string; numero: string; obs: string | null; valorTotal: number | null; numParcelas: number | null; primeiroVencimento: string | null; temBaixa: boolean };
+export type Proc = { id: string; inquilinoId: string; numero: string; obs: string | null; valorTotal: number | null; numParcelas: number | null; primeiroVencimento: string | null; temBaixa: boolean; entradaValor?: number | null; entradaData?: string | null };
 export type Parcela = { id: string; numero: number; total: number; vencimento: string; valor: number; recebidaEm: string | null; valorPago: number | null; comprovanteUrl: string | null };
 
 /* ---------- cadastro / edição do acordo ---------- */
@@ -34,12 +34,16 @@ function FormProcesso({ inquilinos, hoje, inicial, fechar }: { inquilinos: Op[];
   const [primeiro, setPrimeiro] = useState(inicial?.primeiroVencimento ?? hoje);
   const [valorParcela, setValorParcela] = useState("");
   const [pagas, setPagas] = useState("0");
+  const [entrada, setEntrada] = useState(paraTexto(inicial?.entradaValor));
+  const [entradaData, setEntradaData] = useState(inicial?.entradaData ?? hoje);
+  const [entradaPaga, setEntradaPaga] = useState(false);
   const [obs, setObs] = useState(inicial?.obs ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   const travado = !!inicial?.temBaixa; // com parcela recebida, o acordo não é refeito
   const nNum = Number(n) || 0;
-  const parcelaCalc = valorParcela ? paraNumero(valorParcela) : nNum ? paraNumero(total) / nNum : 0;
+  const entradaNum = entrada ? paraNumero(entrada) : 0;
+  const parcelaCalc = valorParcela ? paraNumero(valorParcela) : nNum ? (paraNumero(total) - entradaNum) / nNum : 0;
 
   function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -51,7 +55,7 @@ function FormProcesso({ inquilinos, hoje, inicial, fechar }: { inquilinos: Op[];
         numero,
         situacao: "acordo",
         obs,
-        acordo: travado ? null : { valorTotal: paraNumero(total), numParcelas: nNum, primeiroVencimento: primeiro, valorParcela: valorParcela ? paraNumero(valorParcela) : null, pagas: Number(pagas) || 0 },
+        acordo: travado ? null : { valorTotal: paraNumero(total), numParcelas: nNum, primeiroVencimento: primeiro, valorParcela: valorParcela ? paraNumero(valorParcela) : null, pagas: Number(pagas) || 0, entradaValor: entradaNum || null, entradaData: entradaNum ? entradaData : null, entradaPaga },
       });
       if ("erro" in r) return setErro(r.erro);
       fechar();
@@ -82,7 +86,18 @@ function FormProcesso({ inquilinos, hoje, inicial, fechar }: { inquilinos: Op[];
                 <input id="pj-total" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value.replace(/[^\d,.]/g, ""))} required />
               </div>
               <div className="campo">
-                <label htmlFor="pj-n">Nº de parcelas</label>
+                <label htmlFor="pj-ent">Entrada (R$, opcional)</label>
+                <input id="pj-ent" inputMode="decimal" value={entrada} onChange={(e) => setEntrada(e.target.value.replace(/[^\d,.]/g, ""))} placeholder="sem entrada" />
+              </div>
+              <div className="campo">
+                <label htmlFor="pj-entd">Data da entrada</label>
+                <div className="modo-conta">
+                  <input id="pj-entd" type="date" value={entradaData} onChange={(e) => setEntradaData(e.target.value)} disabled={!entradaNum} />
+                  <label className="marcar" style={{ whiteSpace: "nowrap", fontSize: 13 }}><input type="checkbox" checked={entradaPaga} onChange={(e) => setEntradaPaga(e.target.checked)} disabled={!entradaNum} /> paga</label>
+                </div>
+              </div>
+              <div className="campo">
+                <label htmlFor="pj-n">Nº de parcelas (sem a entrada)</label>
                 <input id="pj-n" type="number" min={1} max={240} value={n} onChange={(e) => setN(e.target.value)} required />
               </div>
               <div className="campo">
@@ -92,7 +107,7 @@ function FormProcesso({ inquilinos, hoje, inicial, fechar }: { inquilinos: Op[];
               <div className="campo">
                 <label htmlFor="pj-vp">Valor de cada parcela (opcional)</label>
                 <input id="pj-vp" inputMode="decimal" value={valorParcela} onChange={(e) => setValorParcela(e.target.value.replace(/[^\d,.]/g, ""))} placeholder={parcelaCalc ? paraTexto(parcelaCalc) : "divide igual"} />
-                <span className="sutil dica">Vazio: divide o total igual. A última fecha o total.</span>
+                <span className="sutil dica">Vazio: divide o restante (total − entrada) igual.</span>
               </div>
               <div className="campo">
                 <label htmlFor="pj-pagas">Quantas já foram pagas?</label>
@@ -101,7 +116,7 @@ function FormProcesso({ inquilinos, hoje, inicial, fechar }: { inquilinos: Op[];
               </div>
             </>
           )}
-          <div className="campo g3">
+          <div className={travado ? "campo g3" : "campo g2"}>
             <label htmlFor="pj-obs">Observação (opcional)</label>
             <input id="pj-obs" value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: vara, advogado, condições do acordo" />
           </div>
@@ -144,7 +159,7 @@ export function ListaParcelas({ parcelas, hoje }: { parcelas: Parcela[]; hoje: s
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   function desfazer(p: Parcela) {
-    if (!window.confirm(`Desfazer a baixa da parcela ${p.numero}?`)) return;
+    if (!window.confirm(`Desfazer a baixa (${rotuloParcela(p.numero, p.total)})?`)) return;
     setErro(null);
     iniciar(async () => {
       const r = await desfazerParcela(p.id);
@@ -162,7 +177,7 @@ export function ListaParcelas({ parcelas, hoje }: { parcelas: Parcela[]; hoje: s
             const atrasada = !p.recebidaEm && p.vencimento < hoje;
             return (
               <li key={p.id}>
-                <span className="parc-num">{p.numero} de {p.total}</span>
+                <span className="parc-num">{rotuloParcela(p.numero, p.total)}</span>
                 <span className="ficha-item">
                   <b>{brl(p.recebidaEm ? p.valorPago ?? p.valor : p.valor)}</b>
                   <span className="sutil">vence {dataBR(p.vencimento)}{p.recebidaEm ? ` · recebida ${dataBR(p.recebidaEm)}` : ""}</span>
@@ -171,7 +186,7 @@ export function ListaParcelas({ parcelas, hoje }: { parcelas: Parcela[]; hoje: s
                   {p.recebidaEm ? (
                     <>
                       <span className="selo ok">Recebida</span>
-                      {p.comprovanteUrl && <Ver href={p.comprovanteUrl} titulo={`Comprovante da parcela ${p.numero}`} className="link">comprovante</Ver>}
+                      {p.comprovanteUrl && <Ver href={p.comprovanteUrl} titulo={`Comprovante · ${rotuloParcela(p.numero, p.total)}`} className="link">comprovante</Ver>}
                       <button type="button" className="link sutil" disabled={pendente} onClick={() => desfazer(p)}>desfazer</button>
                     </>
                   ) : (
@@ -215,7 +230,7 @@ export function BaixaParcela({ p, hoje, fechar, titulo }: { p: Parcela; hoje: st
     });
   }
   return (
-    <Janela titulo={titulo ?? `Parcela ${p.numero} de ${p.total}`} rotulo="Dar baixa no acordo" sub={`Vence ${dataBR(p.vencimento)} · ${brl(p.valor)}`} fechar={fechar} travada={pendente}>
+    <Janela titulo={titulo ?? (p.numero === 0 ? "Entrada do acordo" : `Parcela ${p.numero} de ${p.total}`)} rotulo="Dar baixa no acordo" sub={`Vence ${dataBR(p.vencimento)} · ${brl(p.valor)}`} fechar={fechar} travada={pendente}>
       <form onSubmit={confirmar}>
         <div className="duas-colunas">
           <div className="campo">
@@ -271,7 +286,7 @@ function EditarParcela({ p, fechar }: { p: Parcela; fechar: () => void }) {
     });
   }
   return (
-    <Janela titulo={`Parcela ${p.numero} de ${p.total}`} rotulo="Editar parcela" fechar={fechar} travada={pendente}>
+    <Janela titulo={p.numero === 0 ? "Entrada do acordo" : `Parcela ${p.numero} de ${p.total}`} rotulo="Editar parcela" fechar={fechar} travada={pendente}>
       <form onSubmit={salvar}>
         <div className="duas-colunas">
           <div className="campo">
