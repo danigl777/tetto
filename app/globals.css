@@ -212,18 +212,21 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 }
 @media (min-width: 1200px) { .grade-cartoes { grid-template-columns: repeat(3, 1fr); } }
 
-/* Abertura preta com a logo */
+/* Abertura preta com a logo: aparece toda vez que o app é aberto.
+   0–1,6 s logo surge devagar · fica até 2,6 s · some devagar até 3,8 s · fundo preto se desfaz até 4,5 s */
 #abertura {
   position: fixed; inset: 0; z-index: 1000; background: #111; display: grid; place-items: center;
-  animation: abertura-some 1.1s cubic-bezier(0.4, 0, 0.2, 1) 2.3s forwards;
+  animation: abertura-fundo 0.7s ease-in-out 3.8s forwards;
 }
-.abertura-logo { color: #f4f1ea; font-size: clamp(56px, 14vw, 96px); opacity: 0; animation: abertura-logo 1.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s forwards; }
-html.sem-abertura #abertura { display: none; }
-@keyframes abertura-logo { from { opacity: 0; transform: scale(0.97); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes abertura-some { 0% { opacity: 1; } 99% { opacity: 0; } 100% { opacity: 0; visibility: hidden; pointer-events: none; } }
+.abertura-logo {
+  color: #f4f1ea; font-size: clamp(56px, 14vw, 96px); opacity: 0;
+  animation: abertura-logo-entra 1.6s ease-in-out 0s forwards, abertura-logo-sai 1.2s ease-in-out 2.6s forwards;
+}
+@keyframes abertura-logo-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes abertura-logo-sai { from { opacity: 1; } to { opacity: 0; } }
+@keyframes abertura-fundo { 0% { opacity: 1; } 99% { opacity: 0; } 100% { opacity: 0; visibility: hidden; pointer-events: none; } }
 @media (prefers-reduced-motion: reduce) {
-  #abertura { animation-duration: 0.01s; animation-delay: 1s; }
-  .abertura-logo { animation: none; opacity: 1; }
+  #abertura { animation-delay: 1.5s; animation-duration: 0.3s; }
 }
 
 /* Entrada cabe na tela, sem rolar */
