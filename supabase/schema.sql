@@ -222,3 +222,4 @@ create policy "arquivos do dono" on storage.objects for all
 -- supabase/migracoes/012_galpoes_pendencias.sql
 -- supabase/migracoes/013_parcelas.sql
 -- supabase/migracoes/014_judiciais.sql
+-- supabase/migracoes/015_venda_terreno.sql

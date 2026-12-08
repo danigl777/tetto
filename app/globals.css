@@ -924,3 +924,23 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .ficha-abas-corpo > .linha-dado:last-of-type { border-bottom: 1px solid var(--linha); }
 }
 .link-acordo { color: inherit; text-decoration: none; } .link-acordo:hover { text-decoration: underline; }
+
+/* venda de terreno */
+.venda-col { flex: 1; min-height: 0; }
+.venda-troca { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.venda-troca a { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--linha); color: inherit; text-decoration: none; }
+.venda-troca a.ativo { background: var(--texto); color: #fff; border-color: transparent; }
+.venda-tabela { table-layout: fixed; width: 100%; font-size: 13.5px; }
+.venda-tabela td, .venda-tabela th { padding-top: 6px; padding-bottom: 6px; vertical-align: middle; }
+.venda-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.venda-acoes .botao { padding: 4px 12px; font-size: 12.5px; }
+.venda-acoes .selo { font-size: 11px; padding: 2px 8px; white-space: nowrap; }
+.venda-acoes .link { font-size: 12.5px; }
+.imp-venda { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.imp-venda .linha { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; border-bottom: 1px solid var(--linha); padding: 5px 0; }
+@media (min-width: 960px) {
+  .fin-corpo.com-venda { display: grid; grid-template-columns: minmax(0, 1fr) 280px; grid-template-rows: minmax(0, 1fr); gap: 12px; }
+  .fin-corpo.com-venda > * { min-height: 0; height: auto; }
+  .imp-venda .planilha-rolagem { flex: 1; min-height: 0; overflow-y: auto; }
+}
+.com-venda .planilha td.sutil { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

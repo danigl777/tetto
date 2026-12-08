@@ -88,7 +88,7 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
       recibo: null,
     });
   }
-  entradas.sort((a, b) => a.pagamento.localeCompare(b.pagamento));
+  entradas.sort((a, b) => (a.pagamento ?? "").localeCompare(b.pagamento ?? ""));
 
   const saidas: Saida[] = (pags ?? []).map((p: any) => {
     const c: any = um(p.contas);

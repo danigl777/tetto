@@ -150,6 +150,20 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     });
   }
 
+  // venda de terreno: só aviso de parcela perto de vencer (fica fora do Financeiro; sem a migração 015, vem vazio)
+  const limiteVenda = new Date(Date.parse(hojeIso) + 3 * 86400000).toISOString().slice(0, 10);
+  const { data: vendaAbertas } = await supabase.from("vendas_parcelas").select("id, numero, vencimento, valor, vendas(descricao)").eq("owner_id", uid).is("recebida_em", null).lte("vencimento", limiteVenda);
+  for (const p of (vendaAbertas ?? []) as any[]) {
+    const v = Array.isArray(p.vendas) ? p.vendas[0] : p.vendas;
+    const faltam = Math.round((Date.parse(p.vencimento) - Date.parse(hojeIso)) / 86400000);
+    if (faltam > 3) continue;
+    avisos.push({
+      chave: `venda:${p.id}`,
+      texto: `${v?.descricao ?? "Venda de terreno"}: parcela ${p.numero} (${brl(Number(p.valor))}) ${faltam < 0 ? "venceu" : faltam === 0 ? "vence hoje" : faltam === 1 ? "vence amanhã" : `vence em ${faltam} dias`}`,
+      urgente: faltam < 0,
+    });
+  }
+
   for (const p of (pendAbertas ?? []) as any[]) {
     const quem = nomeCurto((Array.isArray(p.inquilinos) ? p.inquilinos[0] : p.inquilinos)?.nome ?? "Inquilino");
     avisos.push({

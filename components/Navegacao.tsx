@@ -8,6 +8,7 @@ export const AREAS = [
   { href: "/painel", nome: "Painel", icone: Icones.painel, celular: true },
   { href: "/inquilinos", nome: "Inquilinos", icone: Icones.inquilinos, celular: true },
   { href: "/galpoes", nome: "Galpões", icone: Icones.galpoes, celular: false },
+  { href: "/vendas", nome: "Venda de terreno", icone: Icones.terreno, celular: false },
   { href: "/financeiro", nome: "Financeiro", icone: Icones.financeiro, celular: true },
   { href: "/impostos", nome: "Impostos", icone: Icones.impostos, celular: false },
   { href: "/relatorios", nome: "Relatórios", icone: Icones.relatorios, celular: false },

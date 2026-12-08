@@ -2,7 +2,7 @@ import BaixarCSV from "@/components/BaixarCSV";
 import NavMes from "@/components/NavMes";
 import { contexto } from "@/lib/db";
 import { lerMes } from "@/lib/financeiro";
-import { brl, dataBR, hojeBR } from "@/lib/formatar";
+import { brl, dataBR, diasNoMes, hojeBR, iso } from "@/lib/formatar";
 import { calcularMes } from "@/lib/relatorio";
 
 const num = (v: number) => v.toFixed(2).replace(".", ",");
@@ -14,6 +14,24 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
   const d = await calcularMes(db, uid, m);
   const t = d.totais;
 
+  // venda de terreno: calculada à parte, pela data do recebimento (sem a migração 015, vem vazio)
+  const { data: vRaw } = await db
+    .from("vendas_parcelas")
+    .select("numero, valor, valor_pago, recebida_em, vendas(descricao, aliquota_pct)")
+    .eq("owner_id", uid)
+    .gte("recebida_em", iso(m.ano, m.mes, 1))
+    .lte("recebida_em", iso(m.ano, m.mes, diasNoMes(m.ano, m.mes)))
+    .order("recebida_em");
+  const vendas = ((vRaw ?? []) as any[]).map((x) => {
+    const v = Array.isArray(x.vendas) ? x.vendas[0] : x.vendas;
+    const valor = Number(x.valor_pago ?? x.valor);
+    const aliq = v?.aliquota_pct != null ? Number(v.aliquota_pct) : null;
+    return { descricao: v?.descricao ?? "Venda", numero: x.numero as number, data: x.recebida_em as string, valor, aliq, imposto: aliq != null ? Math.round(valor * aliq) / 100 : null };
+  });
+  const vTotal = vendas.reduce((a, x) => a + x.valor, 0);
+  const vImposto = vendas.reduce((a, x) => a + (x.imposto ?? 0), 0);
+  const semAliq = vendas.some((x) => x.aliq == null);
+
   const csv: (string | number)[][] = [
     ["Inquilino", "Imóvel", "Aluguel de", "Data do pagamento", "Valor recebido"],
     ...d.entradas.map((e) => [e.inquilino, e.imovel, e.referencia, dataBR(e.pagamento), num(e.valor)]),
@@ -22,6 +40,15 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
     ["", "", "", "PIS (0,65%)", num(t.pis)],
     ["", "", "", "COFINS (3%)", num(t.cofins)],
     ["", "", "", "Total a recolher (3,65%)", num(t.imposto)],
+    ...(vendas.length
+      ? [
+          [],
+          ["Venda de terreno (calculada à parte)"],
+          ["Venda", "Parcela", "Alíquota", "Data do recebimento", "Valor recebido", "Imposto"],
+          ...vendas.map((x) => [x.descricao, x.numero, x.aliq != null ? num(x.aliq) + "%" : "definir", dataBR(x.data), num(x.valor), x.imposto != null ? num(x.imposto) : ""]),
+          ["", "", "", "Total venda", num(vTotal), num(vImposto)],
+        ]
+      : []),
   ];
 
   return (
@@ -38,7 +65,7 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
         <div className="vidro"><span className="rotulo">PIS/COFINS a recolher</span><b className="texto-atraso">{brl(t.imposto)}</b><span className="sutil">total × 3,65% · guia vence {dataBR(d.vencimentoGuia)}</span></div>
       </div>
 
-      <div className="fin-corpo">
+      <div className="fin-corpo com-venda">
         <div className="vidro aluguel planilha-painel">
           <div className="planilha-topo"><span className="sutil">Aluguéis recebidos em {d.nomeMes.toLowerCase()}, pela data do pagamento</span></div>
           <div className="planilha-rolagem">
@@ -69,6 +96,24 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
               </table>
             )}
           </div>
+        </div>
+        <div className="vidro planilha-painel imp-venda">
+          <div className="planilha-topo"><b>Venda de terreno</b><span className="sutil" style={{ fontSize: 12.5 }}>à parte da locação</span></div>
+          <div className="planilha-rolagem">
+            {vendas.length === 0 ? (
+              <p className="sutil" style={{ fontSize: 13.5 }}>Nenhuma parcela da venda recebida neste mês.</p>
+            ) : (
+              vendas.map((x, i) => (
+                <div key={i} className="linha">
+                  <span>Parcela {x.numero} · {dataBR(x.data).slice(0, 5)}</span>
+                  <b>{brl(x.valor)}</b>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="linha"><span>Recebido</span><b>{brl(vTotal)}</b></div>
+          <div className="linha"><span>Imposto {vendas[0]?.aliq != null ? `(${String(vendas[0].aliq).replace(".", ",")}%)` : ""}</span><b className="texto-atraso">{brl(vImposto)}</b></div>
+          {semAliq && <p className="sutil" style={{ fontSize: 12.5, margin: 0 }}>Defina a alíquota em <a href="/vendas" className="link">Venda de terreno</a> (Editar venda).</p>}
         </div>
       </div>
     </div>
