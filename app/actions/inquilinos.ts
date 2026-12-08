@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { aplicarReembolsos } from "@/lib/reembolsos";
+import { vincularReembolsos } from "@/lib/reembolsos";
 import { redirect } from "next/navigation";
 import { contexto } from "@/lib/db";
 import { formatarDoc } from "@/lib/mascaras";
@@ -71,9 +71,8 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   };
   const multa = await opcional("multa_percentual");
   const reajusteValor = await opcional("reajuste_valor");
-  const condominioReemb = await opcional("condominio_reembolso");
-  const iptuReemb = await opcional("iptu_reembolso");
-  const temReembolsos = form.has("condominio_reembolso") || form.has("iptu_reembolso");
+  const temReembolsos = form.has("reembolso_presente");
+  const contasReembolso = form.getAll("reembolso_contas").map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 30);
   const juros = await opcional("juros_percentual_mes");
   const protesto = await opcional("protesto_dias");
   const caucao = await opcional("caucao_valor");
@@ -160,7 +159,7 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
     if (r2.error) return { erro: erroBanco(r2.error, "inquilino") };
     if (r3.error) return { erro: erroBanco(r3.error, "contrato") };
     if (temReembolsos) {
-      const e = await aplicarReembolsos(supabase, user.id, { inquilino_id: inquilinoId, imovel_id: imovelId, dia_vencimento: dia, imoveis: { nome: imovel.nome } }, condominioReemb, iptuReemb);
+      const e = await vincularReembolsos(supabase, user.id, inquilinoId, contasReembolso);
       if (e) return { erro: e };
     }
   } else {
@@ -196,10 +195,6 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
       await supabase.from("inquilinos").delete().eq("id", inq.id).eq("owner_id", user.id);
       await apagarImovel();
       return { erro: erroBanco(e3, "contrato") };
-    }
-    if (temReembolsos && (condominioReemb || iptuReemb)) {
-      const e = await aplicarReembolsos(supabase, uid, { inquilino_id: inq.id, imovel_id: im.id, dia_vencimento: dia, imoveis: { nome: (imovel as any).nome } }, condominioReemb, iptuReemb);
-      if (e) return { erro: "Inquilino salvo, mas: " + e };
     }
     const contratoPath = texto(form, "contrato_path");
     const meu = doDono;

@@ -1,46 +1,43 @@
 import "server-only";
-import { diasNoMes, hojeBR, iso } from "@/lib/formatar";
+import { hojeBR, iso } from "@/lib/formatar";
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+export type ContaOpcao = { id: string; descricao: string; categoria: string | null; valor: number; galpao: string | null; marcada: boolean; deOutro: string | null; doGalpao: boolean };
 
-/** Cria/atualiza as contas de condomínio e IPTU que o inquilino reembolsa no boleto. Devolve a mensagem de erro, se houver. */
-export async function aplicarReembolsos(
-  db: any,
-  uid: string,
-  c: { inquilino_id: string; imovel_id: string; dia_vencimento?: number | null; imoveis?: any },
-  condominio: number | null,
-  iptu: number | null,
-): Promise<string | null> {
-  const galpao = (Array.isArray(c.imoveis) ? c.imoveis[0] : c.imoveis)?.nome ?? "galpão";
-  const { data: existentes, error: e2 } = await db.from("contas").select("id, categoria, reembolso").eq("owner_id", uid).eq("inquilino_id", c.inquilino_id).in("categoria", ["Condomínio", "IPTU"]);
-  if (e2) return ("Não foi possível ler as contas.");
+/** Contas a pagar em vigor, para escolher quais o inquilino reembolsa no boleto. */
+export async function contasParaReembolso(db: any, uid: string, inquilinoId: string, imovelId: string | null): Promise<ContaOpcao[]> {
   const h = hojeBR();
-  for (const [categoria, valor] of [["Condomínio", condominio], ["IPTU", iptu]] as const) {
-    const atual = ((existentes ?? []) as any[]).find((x) => x.categoria === categoria);
-    if (valor && valor > 0) {
-      if (atual) {
-        const { error } = await db.from("contas").update({ valor: r2(valor), reembolso: true }).eq("id", atual.id).eq("owner_id", uid);
-        if (error) return (/reembolso/.test(error.message ?? "") ? "Rode a migração 017 no Supabase." : `Não foi possível salvar o ${categoria}.`);
-      } else {
-        const dia = Math.min(Number(c.dia_vencimento) || 10, diasNoMes(h.ano, h.mes));
-        const { error } = await db.from("contas").insert({
-          owner_id: uid,
-          origem: "proprietaria",
-          inquilino_id: c.inquilino_id,
-          imovel_id: c.imovel_id,
-          descricao: `${categoria} - ${galpao}`,
-          categoria,
-          valor: r2(valor),
-          vencimento: iso(h.ano, h.mes, dia),
-          repete_mensal: true,
-          reembolso: true,
-        });
-        if (error) return (/reembolso/.test(error.message ?? "") ? "Rode a migração 017 no Supabase." : `Não foi possível criar o ${categoria}.`);
-      }
-    } else if (atual?.reembolso) {
-      // deixou em branco: o inquilino deixa de reembolsar (a conta continua nas contas a pagar)
-      await db.from("contas").update({ reembolso: false }).eq("id", atual.id).eq("owner_id", uid);
-    }
+  const inicioMes = iso(h.ano, h.mes, 1);
+  const [{ data: contas }, { data: galpoes }, { data: contratos }] = await Promise.all([
+    db.from("contas").select("*").eq("owner_id", uid).eq("origem", "proprietaria"),
+    db.from("imoveis").select("id, nome").eq("owner_id", uid),
+    db.from("contratos").select("inquilino_id, inquilinos(nome)").eq("owner_id", uid).eq("ativo", true),
+  ]);
+  const nomeGalpao = new Map(((galpoes ?? []) as any[]).map((g) => [g.id, g.nome]));
+  const nomeInq = new Map(((contratos ?? []) as any[]).map((c) => [c.inquilino_id, (Array.isArray(c.inquilinos) ? c.inquilinos[0] : c.inquilinos)?.nome ?? "outro inquilino"]));
+  return ((contas ?? []) as any[])
+    .filter((c) => (c.repete_mensal ? !c.fim || c.fim >= inicioMes : c.vencimento >= inicioMes))
+    .map((c) => ({
+      id: c.id,
+      descricao: c.descricao,
+      categoria: c.categoria ?? null,
+      valor: Number(c.valor),
+      galpao: c.imovel_id ? nomeGalpao.get(c.imovel_id) ?? null : null,
+      marcada: !!c.reembolso && c.inquilino_id === inquilinoId,
+      deOutro: c.reembolso && c.inquilino_id && c.inquilino_id !== inquilinoId ? nomeInq.get(c.inquilino_id) ?? "outro inquilino" : null,
+      doGalpao: !!imovelId && c.imovel_id === imovelId,
+    }))
+    .sort((a, b) => Number(b.marcada) - Number(a.marcada) || Number(b.doGalpao) - Number(a.doGalpao) || a.descricao.localeCompare(b.descricao));
+}
+
+/** Liga ao inquilino as contas escolhidas (reembolsadas no boleto) e desliga as que foram desmarcadas. */
+export async function vincularReembolsos(db: any, uid: string, inquilinoId: string, ids: string[]): Promise<string | null> {
+  const { data: atuais, error } = await db.from("contas").select("id").eq("owner_id", uid).eq("inquilino_id", inquilinoId).eq("reembolso", true);
+  if (error) return /reembolso/.test(error.message ?? "") ? "Rode a migração 017 no Supabase." : "Não foi possível ler as contas.";
+  const tirar = ((atuais ?? []) as any[]).map((a) => a.id).filter((id) => !ids.includes(id));
+  if (tirar.length) await db.from("contas").update({ reembolso: false }).in("id", tirar).eq("owner_id", uid);
+  if (ids.length) {
+    const { error: e2 } = await db.from("contas").update({ reembolso: true, inquilino_id: inquilinoId }).in("id", ids).eq("owner_id", uid).eq("origem", "proprietaria");
+    if (e2) return "Não foi possível ligar as contas.";
   }
   return null;
 }

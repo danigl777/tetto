@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EscolherContas, type ContaOpcao } from "@/components/ComposicaoBoleto";
 import { startTransition, useActionState, useState } from "react";
 import { salvarInquilino } from "@/app/actions/inquilinos";
 import { subir } from "@/components/EnviarArquivo";
@@ -34,8 +35,7 @@ export type DadosInquilino = {
   fim?: string | null;
   indice_reajuste?: string;
   reajuste_valor?: number | null;
-  condominio_reembolso?: number | null;
-  iptu_reembolso?: number | null;
+  contas_reembolso?: ContaOpcao[];
   forma_pagamento?: "boleto" | "transferencia";
   dados_bancarios?: string | null;
   multa_percentual?: number | null;
@@ -151,6 +151,7 @@ export function instrucoesBoleto(multa: string, juros: string, protesto: string)
 export default function FormInquilino({ d = {}, preenchidosIA = [], children, imoveis = [] }: { d?: DadosInquilino; preenchidosIA?: string[]; children?: React.ReactNode; imoveis?: { id: string; endereco: string }[] }) {
   const [estado, acao, pendente] = useActionState(salvarInquilino, undefined);
   const ia = (campo: string) => preenchidosIA.includes(campo);
+  const [reembolsos, setReembolsos] = useState<string[]>((d.contas_reembolso ?? []).filter((c) => c.marcada).map((c) => c.id));
   const voltar = d.inquilino_id ? `/inquilinos/${d.inquilino_id}` : "/inquilinos";
 
   const [pessoa, setPessoa] = useState<"pf" | "pj">(d.tipo_pessoa ?? "pf");
@@ -288,11 +289,14 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
         <p className="sutil" style={{ margin: "-6px 0 14px", fontSize: 14 }}>
           Correção que já entrou no aluguel. Fica separada do valor base e soma no boleto e no recibo.
         </p>
-        <Campo nome="condominio_reembolso" rotulo="Condomínio reembolsado (R$ por mês)" valor={num(d.condominio_reembolso)} dica="ex.: 1.800,00" inputMode="decimal" />
-        <Campo nome="iptu_reembolso" rotulo="IPTU reembolsado (R$ por mês)" valor={num(d.iptu_reembolso)} dica="ex.: 950,00" inputMode="decimal" />
-        <p className="sutil" style={{ margin: "-6px 0 14px", fontSize: 14 }}>
-          A empresa paga e o inquilino devolve junto com o boleto do aluguel. Vazio = não reembolsa.
-        </p>
+        {d.contas_reembolso && (
+          <div className="campo">
+            <label>Contas que o inquilino reembolsa no boleto (condomínio, IPTU…)</label>
+            <input type="hidden" name="reembolso_presente" value="1" />
+            <EscolherContas contas={d.contas_reembolso} marcadas={reembolsos} mudar={setReembolsos} nome="reembolso_contas" />
+            <span className="sutil dica">Nós pagamos a conta e o valor dela entra no boleto do aluguel.</span>
+          </div>
+        )}
       </section>
 
       <section className="vidro bloco parte-2">

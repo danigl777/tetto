@@ -12,6 +12,7 @@ import Pendencias, { type Pendencia } from "@/components/Pendencias";
 import { brl, dataBR, hojeBR, iniciais, iso, nomeCurto } from "@/lib/formatar";
 import { carregarInquilino } from "./carregar";
 import ComposicaoBoleto from "@/components/ComposicaoBoleto";
+import { contasParaReembolso } from "@/lib/reembolsos";
 
 function Linha({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) {
   return (
@@ -53,9 +54,8 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
     ? await supabase.from("contratos").select("valor, ativo, inquilinos(id, nome)").eq("imovel_id", imovel.id).eq("owner_id", inq.owner_id).neq("inquilino_id", inq.id)
     : { data: [] as any[] };
   const dividem = (vizinhos ?? []).filter((v: any) => v.ativo && v.inquilinos);
-  // condomínio e IPTU reembolsados junto com o aluguel (sem a migração 017, vem vazio)
-  const { data: reembRaw } = await supabase.from("contas").select("categoria, valor").eq("inquilino_id", inq.id).eq("owner_id", inq.owner_id).eq("reembolso", true);
-  const reemb = (cat: string) => { const x = ((reembRaw ?? []) as any[]).find((r) => r.categoria === cat); return x ? Number(x.valor) : null; };
+  // contas a pagar que o inquilino pode reembolsar no boleto (condomínio, IPTU…)
+  const contasOpcoes = await contasParaReembolso(supabase, inq.owner_id, inq.id, imovel?.id ?? null);
   const pendencias: Pendencia[] = ((pendRaw ?? []) as any[])
     .map((p) => ({
       id: p.id,
@@ -205,7 +205,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
             <Linha rotulo="Vigência" valor={`${dataBR(contrato.inicio)} a ${contrato.fim ? dataBR(contrato.fim) : "sem data"}`} />
             {contrato.primeiro_aluguel && <Linha rotulo="Primeiro aluguel" valor={`vence em ${dataBR(contrato.primeiro_aluguel)} (carência até lá)`} />}
             <Linha rotulo="Reajuste" valor={contrato.indice_reajuste} />
-            <ComposicaoBoleto contratoId={contrato.id} aluguel={Number(contrato.valor)} indice={contrato.indice_reajuste ?? "IGP-M"} inicial={{ reajuste: contrato.reajuste_valor != null ? Number(contrato.reajuste_valor) : null, condominio: reemb("Condomínio"), iptu: reemb("IPTU") }} />
+            <ComposicaoBoleto contratoId={contrato.id} aluguel={Number(contrato.valor)} indice={contrato.indice_reajuste ?? "IGP-M"} reajusteInicial={contrato.reajuste_valor != null ? Number(contrato.reajuste_valor) : null} contas={contasOpcoes} />
             <div style={{ marginTop: 12 }}><Link href={`/inquilinos/${inq.id}/extrato`} className="botao secundario pequeno">Extrato de locação (atrasos e pagamentos)</Link></div>
             <form action={alternarContrato} style={{ marginTop: 14 }}>
               <input type="hidden" name="id" value={contrato.id} />
