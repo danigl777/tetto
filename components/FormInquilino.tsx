@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { salvarInquilino } from "@/app/actions/inquilinos";
 import { subir } from "@/components/EnviarArquivo";
 
@@ -166,7 +166,16 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
   const instrucoes = instrucoesBoleto(multa, juros, protesto);
 
   return (
-    <form action={acao} className="form-grade">
+    <form
+      className="form-grade"
+      onSubmit={(e) => {
+        // envia sem limpar o formulário: se der erro, nada do que foi digitado se perde
+        e.preventDefault();
+        const dados = new FormData(e.currentTarget);
+        startTransition(() => acao(dados));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }}
+    >
       <input type="hidden" name="inquilino_id" value={d.inquilino_id ?? ""} />
       <input type="hidden" name="imovel_id" value={d.imovel_id ?? ""} />
       <input type="hidden" name="contrato_id" value={d.contrato_id ?? ""} />

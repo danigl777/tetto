@@ -6,7 +6,7 @@ export const maxDuration = 120;
 export default function Page() {
   return (
     <>
-      <div className="saudacao"><h1>Novo inquilino</h1><p className="sutil">Depois de salvar, você ainda pode anexar a foto do imóvel, aditivos e o laudo de entrada.</p></div>
+      <div className="saudacao"><h1>Novo inquilino</h1><p className="sutil">Preencha os dados e anexe os documentos. Tudo é salvo junto quando você clicar em Salvar.</p></div>
       <NovoInquilino iaAtiva={!!process.env.ANTHROPIC_API_KEY} />
     </>
   );

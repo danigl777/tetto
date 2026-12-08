@@ -17,11 +17,14 @@ export async function parseValor(v: string | null) {
   return Number(limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
 }
 
-function erroBanco(e: { message?: string } | null) {
-  if (e?.message && /column|schema cache/i.test(e.message)) {
-    return "O banco de dados precisa de uma atualização (migração 002). Rode o arquivo no Supabase e tente de novo.";
+function erroBanco(e: { message?: string; code?: string } | null, etapa = "") {
+  const msg = e?.message ?? "";
+  console.error("Erro ao salvar", etapa, e);
+  if (/column|schema cache/i.test(msg)) {
+    return "O banco de dados precisa de uma atualização: rode a migração 003 no Supabase (SQL Editor) e clique em Salvar de novo. Seus dados continuam preenchidos.";
   }
-  return "Não foi possível salvar. Tente de novo.";
+  if (/row-level security|JWT|permission/i.test(msg)) return "Sua sessão expirou. Abra o app em outra aba, entre de novo e volte aqui para clicar em Salvar.";
+  return `Não foi possível salvar${etapa ? ` (${etapa})` : ""}. Detalhe técnico: ${msg || "sem resposta do banco"}. Seus dados continuam preenchidos.`;
 }
 
 async function usuario() {
@@ -135,22 +138,31 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
     const r1 = await supabase.from("imoveis").update(imovel).eq("id", imovelId);
     const r2 = await supabase.from("inquilinos").update(inquilino).eq("id", inquilinoId);
     const r3 = await supabase.from("contratos").update(contrato).eq("id", contratoId);
-    if (r1.error || r2.error || r3.error) return { erro: erroBanco(r1.error ?? r2.error ?? r3.error) };
+    if (r1.error) return { erro: erroBanco(r1.error, "imóvel") };
+    if (r2.error) return { erro: erroBanco(r2.error, "inquilino") };
+    if (r3.error) return { erro: erroBanco(r3.error, "contrato") };
   } else {
     const { data: im, error: e1 } = await supabase.from("imoveis").insert(imovel).select("id").single();
-    if (e1 || !im) return { erro: erroBanco(e1) };
+    if (e1 || !im) return { erro: erroBanco(e1, "imóvel") };
     const { data: inq, error: e2 } = await supabase
       .from("inquilinos")
       .insert({ ...inquilino, imovel_id: im.id })
       .select("id")
       .single();
-    if (e2 || !inq) return { erro: "Não foi possível salvar o inquilino. Tente de novo." };
+    if (e2 || !inq) {
+      await supabase.from("imoveis").delete().eq("id", im.id);
+      return { erro: erroBanco(e2, "inquilino") };
+    }
     const { data: ct, error: e3 } = await supabase
       .from("contratos")
       .insert({ ...contrato, inquilino_id: inq.id, imovel_id: im.id })
       .select("id")
       .single();
-    if (e3 || !ct) return { erro: "Não foi possível salvar o contrato. Tente de novo." };
+    if (e3 || !ct) {
+      await supabase.from("inquilinos").delete().eq("id", inq.id);
+      await supabase.from("imoveis").delete().eq("id", im.id);
+      return { erro: erroBanco(e3, "contrato") };
+    }
     const contratoPath = texto(form, "contrato_path");
     const { data: { user } } = await supabase.auth.getUser();
     const meu = (p: unknown): p is string => typeof p === "string" && !!user && p.startsWith(`${user.id}/`);
