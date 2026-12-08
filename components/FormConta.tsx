@@ -69,76 +69,76 @@ export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { 
   return (
     <Janela titulo={inicial?.id ? "Editar conta" : "Nova conta"} rotulo="Contas" fechar={fechar} travada={pendente}>
       <form onSubmit={salvar}>
-        <div className="campo">
-          <label htmlFor="ct-inq">Referente ao inquilino (opcional)</label>
-          <select id="ct-inq" value={inquilinoId} onChange={(e) => setInquilinoId(e.target.value)}>
-            <option value="">Nenhum / geral</option>
-            {inquilinos.map((i) => (
-              <option key={i.id} value={i.id}>{i.nome}</option>
-            ))}
-          </select>
-        </div>
-        <div className="campo">
-          <label htmlFor="ct-desc">Descrição</label>
-          <input id="ct-desc" value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: IPTU do galpão" required />
-        </div>
-        <div className="campo">
-          <label htmlFor="ct-cat">Categoria</label>
-          <input id="ct-cat" list="ct-categorias" value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Escolha ou escreva" />
-          <datalist id="ct-categorias">
-            {CATEGORIAS.map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-        </div>
-        <div className="duas-colunas">
+        <div className="grade-form">
+          <div className="campo g2">
+            <label htmlFor="ct-desc">Descrição</label>
+            <input id="ct-desc" value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: IPTU do galpão" required />
+          </div>
+          <div className="campo">
+            <label htmlFor="ct-cat">Categoria</label>
+            <input id="ct-cat" list="ct-categorias" value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Escolha ou escreva" />
+            <datalist id="ct-categorias">
+              {CATEGORIAS.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+          </div>
           <div className="campo">
             <label htmlFor="ct-valor">Valor (R$)</label>
             <input id="ct-valor" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value.replace(/[^\d,.]/g, ""))} required />
           </div>
           <div className="campo">
-            <label htmlFor="ct-venc">{repete ? "Primeiro vencimento" : "Vencimento"}</label>
+            <label htmlFor="ct-venc">{repete ? "1º vencimento" : "Vencimento"}</label>
             <input id="ct-venc" type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} required />
           </div>
-        </div>
-        <label className="marcar" style={{ marginBottom: 14 }}>
-          <input type="checkbox" checked={repete} onChange={(e) => setRepete(e.target.checked)} /> Repete todo mês
-        </label>
-        {repete && (
           <div className="campo">
-            <label htmlFor="ct-fim">Até quando (opcional)</label>
-            <input id="ct-fim" type="date" value={fim} onChange={(e) => setFim(e.target.value)} />
-            <span className="sutil" style={{ fontSize: 14 }}>Deixe vazio para repetir sem data para acabar. Se o valor variar (água, luz), informe o valor certo na hora de marcar como paga.</span>
+            <label htmlFor="ct-inq">Inquilino (opcional)</label>
+            <select id="ct-inq" value={inquilinoId} onChange={(e) => setInquilinoId(e.target.value)}>
+              <option value="">Nenhum / geral</option>
+              {inquilinos.map((i) => (
+                <option key={i.id} value={i.id}>{i.nome}</option>
+              ))}
+            </select>
           </div>
-        )}
-        <div className="campo">
-          <label>Boleto ou nota (opcional)</label>
-          <input
-            ref={seletor}
-            type="file"
-            accept="application/pdf,image/*"
-            multiple
-            hidden
-            onChange={(e) => {
-              const novos = Array.from(e.target.files ?? []);
-              e.target.value = "";
-              setArquivos((a) => [...a, ...novos]);
-            }}
-          />
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <button type="button" className="botao secundario pequeno" onClick={() => seletor.current?.click()}>Anexar arquivo</button>
-            {arquivos.map((f, i) => (
-              <span key={i} className="anexo-chip">
-                {f.name}
-                <button type="button" aria-label="Tirar" onClick={() => setArquivos((a) => a.filter((_, k) => k !== i))}>×</button>
-              </span>
-            ))}
+          <div className="campo">
+            <label className="marcar" style={{ minHeight: 22 }}>
+              <input type="checkbox" checked={repete} onChange={(e) => setRepete(e.target.checked)} /> Repete todo mês
+            </label>
+            {repete ? (
+              <input id="ct-fim" type="date" value={fim} onChange={(e) => setFim(e.target.value)} aria-label="Repete até" title="Até quando (vazio = sem fim)" />
+            ) : (
+              <span className="sutil dica">Marque para IPTU, condomínio…</span>
+            )}
+            {repete && <span className="sutil dica">Até quando (vazio = sem fim)</span>}
           </div>
-          {nomeMesArquivo && <span className="sutil" style={{ fontSize: 14 }}>Fica guardado em {nomeMesArquivo}.{repete ? " Nos outros meses, anexe pelo botão no cartão da conta." : ""}</span>}
-        </div>
-        <div className="campo">
-          <label htmlFor="ct-obs">Observação (opcional)</label>
-          <input id="ct-obs" value={obs} onChange={(e) => setObs(e.target.value)} />
+          <div className="campo g2">
+            <label htmlFor="ct-obs">Observação (opcional)</label>
+            <input id="ct-obs" value={obs} onChange={(e) => setObs(e.target.value)} />
+          </div>
+          <div className="campo g3">
+            <label>Boleto ou nota (opcional){nomeMesArquivo ? <span className="sutil dica"> · fica em {nomeMesArquivo}</span> : null}</label>
+            <input
+              ref={seletor}
+              type="file"
+              accept="application/pdf,image/*"
+              multiple
+              hidden
+              onChange={(e) => {
+                const novos = Array.from(e.target.files ?? []);
+                e.target.value = "";
+                setArquivos((a) => [...a, ...novos]);
+              }}
+            />
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <button type="button" className="botao secundario pequeno" onClick={() => seletor.current?.click()}>Anexar arquivo</button>
+              {arquivos.map((f, i) => (
+                <span key={i} className="anexo-chip">
+                  {f.name}
+                  <button type="button" aria-label="Tirar" onClick={() => setArquivos((a) => a.filter((_, k) => k !== i))}>×</button>
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
         {erro && <div className="aviso erro">{erro}</div>}
         <div className="janela-acoes">

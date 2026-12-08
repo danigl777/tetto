@@ -339,6 +339,7 @@ function DarBaixa({
 
         {passo === 1 && (
           <>
+<div className="grade-form">
             <div className="campo">
               <label htmlFor="bx-venc">Vencimento</label>
               <input id="bx-venc" type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
@@ -358,6 +359,9 @@ function DarBaixa({
                   setValorTxt(e.target.value.replace(/[^\d,.]/g, ""));
                 }}
               />
+            </div>
+            </div>
+            <p className="dica-baixa">
               {calculo.dias > 0 ? (
                 <span className="sutil" style={{ fontSize: 14 }}>
                   Pago {calculo.dias} {calculo.dias === 1 ? "dia" : "dias"} após o vencimento. Sugestão pelo contrato: {brl(l.valor)} + multa {brl(calculo.multa)} + juros {brl(calculo.juros)} = <b>{brl(calculo.total)}</b>.
@@ -371,7 +375,7 @@ function DarBaixa({
               ) : (
                 <span className="sutil" style={{ fontSize: 14 }}>Pago em dia, sem multa nem juros.</span>
               )}
-            </div>
+            </p>
             {erro && <div className="aviso erro">{erro}</div>}
             <div className="janela-acoes">
               <button type="button" className="botao secundario pequeno" onClick={fechar}>Cancelar</button>
