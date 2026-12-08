@@ -15,6 +15,7 @@ type Linha = {
   dia: number;
   situacao: "pago" | "atrasado" | "aberto" | "carencia";
   primeiro?: string;
+  href?: string;
 };
 
 function Pastas({ geral }: { geral: boolean }) {
@@ -183,16 +184,32 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   }));
   // ordem: atrasados, depois os próximos a vencer (dia mais perto primeiro), depois os pagos e a carência
   const ordemSit = { atrasado: 0, aberto: 1, pago: 2, carencia: 3 } as const;
-  const tabela = [...linhas, ...linhasCarencia].sort((a, b) => ordemSit[a.situacao] - ordemSit[b.situacao] || a.dia - b.dia);
+  // parcelas e entrada de acordo judicial que vencem neste mês entram na tabela junto com os aluguéis
+  const linhasAcordo: Linha[] = parcelas
+    .filter((p) => p.vencimento.slice(0, 7) === mesRef)
+    .map((p) => ({
+      id: `j:${p.id}`,
+      inquilino: nomeCurto(p.inquilino),
+      imovel: `Acordo · ${p.numero === 0 ? "entrada" : `parcela ${p.numero} de ${p.total}`}`,
+      valor: p.valor,
+      dia: Number(p.vencimento.slice(8, 10)),
+      situacao: p.recebidaEm ? "pago" : p.vencimento < hojeIso ? "atrasado" : "aberto",
+      href: `/judiciais/${p.processoId}`,
+    }));
+  const linhasMes = [...linhas, ...linhasAcordo];
+  const tabela = [...linhasMes, ...linhasCarencia].sort((a, b) => ordemSit[a.situacao] - ordemSit[b.situacao] || a.dia - b.dia);
 
   // recebido = o que entrou neste mês (pela data do pagamento), mesmo que seja aluguel de outro mês
   const { data: baixasMes } = await supabase.from("baixas").select("valor_pago").eq("owner_id", uid).gte("data_pagamento", referencia).lte("data_pagamento", fimDoMes);
-  const recebido = (baixasMes ?? []).reduce((s: number, b: any) => s + Number(b.valor_pago ?? 0), 0);
-  const previsto = linhas.reduce((s, l) => s + l.valor, 0);
-  const atraso = linhas.filter((l) => l.situacao === "atrasado").reduce((s, l) => s + l.valor, 0);
-  const aberto = linhas.filter((l) => l.situacao === "aberto").reduce((s, l) => s + l.valor, 0);
-  const n = (sit: Linha["situacao"]) => linhas.filter((l) => l.situacao === sit).length;
+  const recebido =
+    (baixasMes ?? []).reduce((s: number, b: any) => s + Number(b.valor_pago ?? 0), 0) +
+    parcelas.filter((p) => p.recebidaEm && p.recebidaEm.slice(0, 7) === mesRef).reduce((s, p) => s + (p.valorPago ?? p.valor), 0);
+  const previsto = linhasMes.reduce((s, l) => s + l.valor, 0);
+  const atraso = linhasMes.filter((l) => l.situacao === "atrasado").reduce((s, l) => s + l.valor, 0);
+  const aberto = linhasMes.filter((l) => l.situacao === "aberto").reduce((s, l) => s + l.valor, 0);
+  const n = (sit: Linha["situacao"]) => linhasMes.filter((l) => l.situacao === sit).length;
   const contratosTxt = (k: number) => `${k} ${k === 1 ? "contrato" : "contratos"}`;
+  const itensTxt = (k: number) => (linhasAcordo.length ? `${k} ${k === 1 ? "lançamento" : "lançamentos"}` : contratosTxt(k));
   const pct = previsto ? Math.min(100, ((recebido + aberto) / previsto) * 100) : 0;
 
   return (
@@ -220,10 +237,10 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
 
       {/* computador */}
       <section className="cards-totais" aria-label="Resumo do mês">
-        <div className="card-total escuro"><div>Aluguéis do mês</div><div className="num">{brl(previsto)}</div><div>{contratosTxt(linhas.length)} ativos</div></div>
-        <div className="card-total verde"><div>Recebido</div><div className="num">{brl(recebido)}</div><div>{contratosTxt(n("pago"))}</div></div>
-        <div className="card-total amarelo"><div>A receber</div><div className="num">{brl(aberto)}</div><div>{contratosTxt(n("aberto"))}</div></div>
-        <div className="card-total vermelho"><div>Em atraso</div><div className="num">{brl(atraso)}</div><div>{contratosTxt(n("atrasado"))}</div></div>
+        <div className="card-total escuro"><div>{linhasAcordo.length ? "Aluguéis e acordos" : "Aluguéis do mês"}</div><div className="num">{brl(previsto)}</div><div>{contratosTxt(linhas.length)} ativos{linhasAcordo.length ? ` + ${linhasAcordo.length} ${linhasAcordo.length === 1 ? "parcela" : "parcelas"}` : ""}</div></div>
+        <div className="card-total verde"><div>Recebido</div><div className="num">{brl(recebido)}</div><div>{itensTxt(n("pago"))}</div></div>
+        <div className="card-total amarelo"><div>A receber</div><div className="num">{brl(aberto)}</div><div>{itensTxt(n("aberto"))}</div></div>
+        <div className="card-total vermelho"><div>Em atraso</div><div className="num">{brl(atraso)}</div><div>{itensTxt(n("atrasado"))}</div></div>
       </section>
 
       <div className="painel-grade">
@@ -243,7 +260,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
                   {tabela.map((l) => (
                     <tr key={l.id}>
                       <td><b className="corta" title={l.inquilino}>{l.inquilino}</b><span className="sutil">{brl(l.valor)}</span></td>
-                      <td><span className="corta sutil" title={l.imovel}>{l.imovel}</span></td>
+                      <td>{l.href ? <Link href={l.href} className="corta sutil link-acordo" title={l.imovel}>{l.imovel}</Link> : <span className="corta sutil" title={l.imovel}>{l.imovel}</span>}</td>
                       <td>Dia {l.dia}</td>
                       <td style={{ textAlign: "right" }}>
                         {l.situacao === "pago" && <span className="selo ok">Pago</span>}
