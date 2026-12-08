@@ -92,13 +92,14 @@ export default async function Painel() {
       const quando = faltam < 0 ? "venceu" : faltam === 0 ? "vence hoje" : faltam === 1 ? "vence amanhã" : `vence em ${faltam} dias`;
       avisos.push({
         chave: `conta:${c.id}:${mesRef}`,
-        texto: `${quem}${c.descricao} ${quando} (${venc.split("-").reverse().join("/")})`,
+        texto: `${quem}${c.descricao}${c.obs ? ` · ${c.obs}` : ""} (${brl(Number(c.valor))}) ${quando} (${venc.split("-").reverse().join("/")})`,
         urgente: faltam < 0,
       });
     }
   }
 
-  if (!semRel && relPassado?.situacao !== "aprovado" && (contratos ?? []).length > 0) {
+  const inicioRelatorios = "2026-12-01"; // relatórios começam no primeiro mês de uso do app
+  if (!semRel && relPassado?.situacao !== "aprovado" && (contratos ?? []).length > 0 && iso(mesPassado.ano, mesPassado.mes, 1) >= inicioRelatorios) {
     const nome = new Date(Date.UTC(mesPassado.ano, mesPassado.mes - 1, 15)).toLocaleDateString("pt-BR", { month: "long", timeZone: "UTC" });
     avisos.push({
       chave: `relatorio:${mesPassado.ano}-${String(mesPassado.mes).padStart(2, "0")}:pendente`,
@@ -134,7 +135,7 @@ export default async function Painel() {
   const pct = previsto ? Math.min(100, ((recebido + aberto) / previsto) * 100) : 0;
 
   return (
-    <>
+    <div className="painel-tela">
       <div className="saudacao">
         <Logo />
         <h1>{saudacao()}</h1>
@@ -172,14 +173,15 @@ export default async function Painel() {
               <Link href="/inquilinos" className="botao ouro" style={{ maxWidth: 320, margin: "0 auto" }}>Ver Inquilinos</Link>
             </div>
           ) : (
-            <div className="vidro" style={{ padding: "24px 22px", overflowX: "auto" }}>
+            <div className="vidro tabela-painel">
               <table className="tabela">
-                <thead><tr><th>INQUILINO</th><th>IMÓVEL</th><th>VENCIMENTO</th><th style={{ textAlign: "right" }}>SITUAÇÃO</th></tr></thead>
+                <colgroup><col style={{ width: "34%" }} /><col /><col style={{ width: 96 }} /><col style={{ width: 150 }} /></colgroup>
+                <thead><tr><th>INQUILINO</th><th>IMÓVEL</th><th>VENCE</th><th style={{ textAlign: "right" }}>SITUAÇÃO</th></tr></thead>
                 <tbody>
                   {tabela.map((l) => (
                     <tr key={l.id}>
-                      <td><b>{iniciais(l.inquilino)} · {l.inquilino}</b><br />{brl(l.valor)}</td>
-                      <td>{l.imovel}</td>
+                      <td><b className="corta" title={l.inquilino}>{l.inquilino}</b><span className="sutil">{brl(l.valor)}</span></td>
+                      <td><span className="corta sutil" title={l.imovel}>{l.imovel}</span></td>
                       <td>Dia {l.dia}</td>
                       <td style={{ textAlign: "right" }}>
                         {l.situacao === "pago" && <span className="selo ok">Pago</span>}
@@ -197,9 +199,9 @@ export default async function Painel() {
 
         <section className="secao">
           <span className="rotulo">Precisa de atenção</span>
-          <ListaAvisos avisos={avisosAbertos} />
+          <div className="avisos-rolagem"><ListaAvisos avisos={avisosAbertos} /></div>
         </section>
       </div>
-    </>
+    </div>
   );
 }

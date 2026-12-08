@@ -108,7 +108,7 @@ export default function CalendarioFinanceiro({ itens, ano, mes, hoje, mesTxt }: 
         <div className="cal-legenda">
           <span><span className="bolinha receber" /> A receber</span>
           <span><span className="bolinha pagar" /> A pagar</span>
-          <span className="dica-arrastar">Arraste uma conta para outro dia para mudar o vencimento</span>
+          <span className="dica-arrastar">Arraste uma conta para outro dia: muda o vencimento só neste mês</span>
         </div>
       </div>
       <div className="cal-detalhe">
@@ -127,8 +127,6 @@ export default function CalendarioFinanceiro({ itens, ano, mes, hoje, mesTxt }: 
                     <input
                       type="date"
                       value={novaData}
-                      min={i.repete ? iso(ano, mes, 1) : undefined}
-                      max={i.repete ? iso(ano, mes, total) : undefined}
                       onChange={(e) => setNovaData(e.target.value)}
                       disabled={pendente}
                       aria-label="Novo vencimento"

@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <form action={sair}>
             <button className="botao secundario">Sair</button>
           </form>
-          <p className="sutil" style={{ margin: 0, fontSize: 14 }}>Cada proprietária vê só os próprios inquilinos.</p>
+          <p className="sutil so-celular" style={{ margin: 0, fontSize: 14 }}>Cada proprietária vê só os próprios inquilinos.</p>
         </div>
       </aside>
       <main className="conteudo">{children}</main>

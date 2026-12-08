@@ -675,3 +675,65 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 @media (min-width: 960px) {
   .ajustes-grade { grid-template-columns: minmax(0, 2.3fr) minmax(260px, 1fr); align-items: start; margin-top: 14px; }
 }
+
+/* Menu lateral e painel: mais simples e compactos (cabem sem rolar) */
+@media (min-width: 960px) {
+  .app { grid-template-columns: 232px minmax(0, 1fr); gap: 20px; padding: 20px; }
+  .lateral { padding: 22px 14px 16px; gap: 16px; top: 20px; height: calc(100dvh - 40px); overflow: hidden; border-radius: 22px; }
+  .lateral .logo { font-size: 26px; padding-left: 10px; }
+  .lateral .ola-menu { font-size: 13px; padding-left: 10px; margin-top: 4px !important; }
+  .lateral nav { gap: 1px; }
+  .lateral nav a { padding: 8px 10px; gap: 10px; font-size: 14.5px; border-radius: 10px; font-weight: 600; }
+  .lateral svg { width: 18px; height: 18px; }
+  .lateral .fim .botao { padding: 8px 12px; font-size: 14px; }
+  .fin { height: calc(100dvh - 40px - 16px); }
+
+  .painel-tela { height: calc(100dvh - 40px - 16px); display: flex; flex-direction: column; gap: 14px; }
+  .painel-tela .saudacao { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .painel-tela .saudacao h1 { font-size: 30px; }
+  .painel-tela .saudacao p { margin: 0; font-size: 14px; }
+  .painel-tela .cards-totais { margin-top: 0; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .card-total { border-radius: 18px; padding: 12px 16px; font-size: 13px; }
+  .card-total .num { font-size: 21px; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .painel-tela .painel-grade { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .painel-tela .secao { margin-top: 0; min-height: 0; display: flex; flex-direction: column; }
+  .painel-tela .secao > .rotulo { margin-bottom: 8px; font-size: 12px; }
+  .tabela-painel { padding: 8px 14px; overflow-y: auto; min-height: 0; border-radius: 18px; }
+  .tabela-painel .tabela { table-layout: fixed; font-size: 14px; }
+  .tabela-painel .tabela th { font-size: 11px; padding: 8px 8px; }
+  .tabela-painel .tabela td { padding: 9px 8px; vertical-align: middle; }
+  .tabela-painel td > b, .tabela-painel td > span.sutil { display: block; }
+  .tabela-painel td > span.sutil { font-size: 13px; }
+  .tabela-painel .selo { font-size: 12px; padding: 3px 8px; white-space: nowrap; }
+  .corta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .avisos-rolagem { overflow-y: auto; min-height: 0; display: grid; gap: 8px; align-content: start; }
+  .avisos-rolagem .item { margin: 0; padding: 9px 12px; gap: 10px; font-size: 13.5px; line-height: 1.35; border-radius: 14px; }
+  .avisos-rolagem .item .icone { width: 28px; height: 28px; }
+  .avisos-rolagem .item .icone svg { width: 15px; height: 15px; }
+  .avisos-rolagem .check-resolvido span { font-size: 11px; }
+  .avisos-rolagem .vazio { padding: 14px; }
+}
+@media (min-width: 960px) {
+  /* ficha do inquilino */
+  .cabecalho-inquilino { grid-template-columns: 150px 1fr; gap: 20px; padding: 12px; border-radius: 20px; }
+  .capa-mini { border-radius: 14px; }
+  .capa-mini .capa-iniciais { font-size: 34px; }
+  .cabecalho-info h1 { font-size: 30px; }
+  .cabecalho-info p { margin: 2px 0 10px; font-size: 14px; }
+  .cabecalho-acoes .botao { padding: 7px 14px; font-size: 14px; }
+  .pastas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+  .pastas > * { margin: 0 !important; }
+  .pasta summary { padding: 11px 16px; font-size: 15px; }
+  .pasta-resumo { font-size: 13px; }
+
+  /* relatórios */
+  .rel-grade { grid-template-columns: 190px minmax(0, 1fr); }
+  .rel-meses a { font-size: 14px; flex-wrap: wrap; gap: 4px; }
+  .rel-resumo .vidro { padding: 8px 12px; }
+  .rel-resumo b { font-size: 16px; }
+  .tabela.mini { table-layout: fixed; }
+  .tabela.mini td:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabela.mini td:nth-child(2) { width: 82px; white-space: nowrap; }
+  .tabela.mini td:nth-child(3) { width: 96px; }
+  .conferencia textarea { height: 56px; }
+}

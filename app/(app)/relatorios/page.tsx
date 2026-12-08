@@ -14,7 +14,9 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   const { db, uid } = await contexto();
   const hoje = hojeBR();
   const atual = { ano: hoje.ano, mes: hoje.mes };
-  const padrao = somarMes(atual, -1); // o mês que acabou é o que normalmente se confere
+  const INICIO = { ano: 2026, mes: 12 }; // relatórios começam no primeiro mês de uso do app
+  const anterior = somarMes(atual, -1); // o mês que acabou é o que normalmente se confere
+  const padrao = referencia(anterior) < referencia(INICIO) ? INICIO : anterior;
   const m = lerMes((await searchParams).mes, padrao);
   const mesTxt = chaveMes(m);
 
@@ -27,7 +29,9 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   const terminou = referencia(m) < referencia(atual);
 
   // últimos 12 meses (e qualquer mês mais antigo que já tenha relatório)
-  const meses = Array.from({ length: 12 }, (_, i) => chaveMes(somarMes(atual, -i)));
+  const meses = Array.from({ length: 12 }, (_, i) => somarMes(atual, -i))
+    .filter((mm) => referencia(mm) >= referencia(INICIO))
+    .map(chaveMes);
   for (const k of porMes.keys()) if (!meses.includes(k)) meses.push(k);
   meses.sort().reverse();
 
