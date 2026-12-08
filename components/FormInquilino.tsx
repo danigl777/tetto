@@ -172,10 +172,19 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
     return t + (Number.isFinite(n) ? n : 0);
   }, 0);
   const instrucoes = instrucoesBoleto(multa, juros, protesto);
+  // no computador o formulário fica em duas partes para caber na tela sem rolar
+  const [parte, setParte] = useState<1 | 2>(1);
 
   return (
     <form
       className="form-grade"
+      data-parte={parte}
+      onInvalidCapture={(e) => {
+        // campo obrigatório escondido na outra parte: mostra a parte certa
+        const alvo = e.target as HTMLElement;
+        if (alvo.closest(".parte-1")) setParte(1);
+        else if (alvo.closest(".parte-2")) setParte(2);
+      }}
       onSubmit={(e) => {
         // envia sem limpar o formulário: se der erro, nada do que foi digitado se perde
         e.preventDefault();
@@ -191,7 +200,12 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
 
       {estado?.erro && <div className="aviso erro" role="alert">{estado.erro}</div>}
 
-      <section className="vidro bloco">
+      <div className="partes-form" role="tablist">
+        <button type="button" className={parte === 1 ? "ativo" : ""} onClick={() => setParte(1)}>1. Inquilino, imóvel e contrato</button>
+        <button type="button" className={parte === 2 ? "ativo" : ""} onClick={() => setParte(2)}>2. Pagamento, caução e documentos</button>
+      </div>
+
+      <section className="vidro bloco parte-1 bloco-pessoa">
         <h2 className="rotulo legenda">Inquilino</h2>
         <Escolha nome="tipo_pessoa" valor={pessoa} mudar={setPessoa} opcoes={[["pf", "Pessoa física"], ["pj", "Pessoa jurídica"]]} />
         <Campo nome="nome" rotulo={pessoa === "pj" ? "Razão social" : "Nome completo"} valor={d.nome} obrigatorio ia={ia("nome")} />
@@ -208,7 +222,7 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
         )}
       </section>
 
-      <section className="vidro bloco">
+      <section className="vidro bloco parte-1">
         <h2 className="rotulo legenda">Imóvel</h2>
         {podeCompartilhar && (
           <div className="campo">
@@ -250,7 +264,7 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
         )}
       </section>
 
-      <section className="vidro bloco">
+      <section className="vidro bloco parte-1">
         <h2 className="rotulo legenda">Contrato</h2>
         <Campo nome="valor" rotulo={existente ? "Valor do aluguel deste inquilino (R$)" : "Valor do aluguel (R$)"} valor={num(d.valor)} obrigatorio dica="2.480,00" inputMode="decimal" ia={ia("valor")} />
         <Campo nome="dia_vencimento" rotulo="Dia do vencimento" valor={d.dia_vencimento} tipo="number" obrigatorio dica="10" inputMode="numeric" ia={ia("dia_vencimento")} />
@@ -269,7 +283,7 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
         </div>
       </section>
 
-      <section className="vidro bloco">
+      <section className="vidro bloco parte-2">
         <h2 className="rotulo legenda">Pagamento e atraso</h2>
         <div className="campo">
           <label>Forma de pagamento</label>
@@ -310,7 +324,7 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
         )}
       </section>
 
-      <section className="vidro bloco">
+      <section className="vidro bloco parte-2">
         <h2 className="rotulo legenda">Caução</h2>
         <div className="campo">
           <label>Foi parcelada?</label>
@@ -357,9 +371,14 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
         )}
       </section>
 
-      {children}
+      {children && <div className="parte-2 parte-anexos">{children}</div>}
 
       <div className="acoes-form">
+        {parte === 1 ? (
+          <button type="button" className="botao secundario so-computador" onClick={() => setParte(2)}>Continuar ›</button>
+        ) : (
+          <button type="button" className="botao secundario so-computador" onClick={() => setParte(1)}>‹ Voltar</button>
+        )}
         <Link href={voltar} className="botao secundario">Cancelar</Link>
         <button className="botao" disabled={pendente}>{pendente ? "Salvando…" : "Salvar"}</button>
       </div>
