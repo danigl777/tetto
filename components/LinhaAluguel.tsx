@@ -23,6 +23,8 @@ export type DadosLinha = {
   jurosPct: number | null;
   boletoUrl: string | null;
   enviado: boolean;
+  enviadoEm: string | null;
+  dataEnvio: string;
   situacao: "pago" | "atrasado" | "enviado" | "aberto";
   baixa: { numero: string; valorPago: number; dataPagamento: string; reciboUrl: string | null } | null;
 };
@@ -54,12 +56,14 @@ export default function LinhaAluguel({
   referencia,
   hoje,
   assinaturaPadrao,
+  modo = "completo",
 }: {
   l: DadosLinha;
   mes: string;
   referencia: string;
   hoje: string;
   assinaturaPadrao: string;
+  modo?: "completo" | "boleto";
 }) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
@@ -137,6 +141,47 @@ export default function LinhaAluguel({
       if (r && "erro" in r && r.erro) setErro(r.erro);
       router.refresh();
     });
+  }
+
+  if (modo === "boleto") {
+    const dias = Math.round((Date.parse(l.dataEnvio) - Date.parse(hoje)) / 86400000);
+    const prazo = l.enviado
+      ? null
+      : dias < 0
+        ? { cls: "atraso", txt: `Era para enviar em ${dataBR(l.dataEnvio)}` }
+        : dias === 0
+          ? { cls: "aberto", txt: "Enviar hoje" }
+          : { cls: "neutro", txt: `Enviar em ${dataBR(l.dataEnvio)}${dias === 1 ? " (amanhã)" : ` (em ${dias} dias)`}` };
+    const enviadoTxt = l.enviadoEm
+      ? new Date(l.enviadoEm).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " às")
+      : null;
+    return (
+      <div className={`vidro aluguel${l.enviado ? " boleto-feito" : ""}`}>
+        <div className="aluguel-topo">
+          <label className="marcar check-boleto">
+            <input type="checkbox" checked={l.enviado} onChange={alternarEnviado} disabled={ocupado || l.situacao === "pago"} />
+            <span className="aluguel-nome">{l.inquilino}</span>
+          </label>
+          {prazo ? <span className={`selo ${prazo.cls}`}>{prazo.txt}</span> : <span className="selo ok">Enviado</span>}
+        </div>
+        <div className="aluguel-valores">
+          <span><span className="sutil">Valor </span><b>{brl(l.valor)}</b></span>
+          <span><span className="sutil">Vence </span><b>{dataBR(l.vencimento)}</b></span>
+          {enviadoTxt && <span><span className="sutil">Enviado em </span><b>{enviadoTxt}</b></span>}
+        </div>
+        {l.situacao !== "pago" && (
+          <div className="aluguel-acoes">
+            {l.boletoUrl && <Ver href={l.boletoUrl} titulo={`Boleto ${referencia} - ${l.inquilino}`} className="botao secundario pequeno">Ver boleto</Ver>}
+            <input ref={arquivo} type="file" accept="application/pdf,image/*" hidden onChange={aoEscolherBoleto} />
+            <button type="button" className="botao secundario pequeno" onClick={() => arquivo.current?.click()} disabled={ocupado}>
+              {enviando ? "Enviando…" : l.boletoUrl ? "Trocar boleto" : "Anexar boleto"}
+            </button>
+            <button type="button" className="botao secundario pequeno" onClick={whatsBoleto} disabled={ocupado}>WhatsApp</button>
+          </div>
+        )}
+        {erro && <div className="aviso erro" style={{ marginTop: 12, marginBottom: 0 }}>{erro}</div>}
+      </div>
+    );
   }
 
   return (

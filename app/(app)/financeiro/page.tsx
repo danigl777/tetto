@@ -26,7 +26,7 @@ type Filtro = (typeof FILTROS)[number][0];
 
 const um = <T,>(x: T | T[] | null | undefined) => (Array.isArray(x) ? x[0] : x) ?? null;
 
-export default async function Financeiro({ searchParams }: { searchParams: Promise<{ mes?: string; ver?: string; filtro?: string }> }) {
+export default async function Financeiro({ searchParams }: { searchParams: Promise<{ mes?: string; ver?: string; filtro?: string; aba?: string }> }) {
   const { db, uid } = await contexto();
   const sp = await searchParams;
   const hoje = hojeBR();
@@ -35,8 +35,9 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const ref = referencia(m);
   const ver: Visao = VISOES.some(([v]) => v === sp.ver) ? (sp.ver as Visao) : "lista";
   const filtro: Filtro = FILTROS.some(([f]) => f === sp.filtro) ? (sp.filtro as Filtro) : "todas";
-  const url = (o: { mes?: string; ver?: string; filtro?: string }) => {
-    const p = new URLSearchParams({ mes: o.mes ?? chaveMes(m), ver: o.ver ?? ver, filtro: o.filtro ?? filtro });
+  const aba = sp.aba === "boletos" ? "boletos" : "receber";
+  const url = (o: { mes?: string; ver?: string; filtro?: string; aba?: string }) => {
+    const p = new URLSearchParams({ mes: o.mes ?? chaveMes(m), ver: o.ver ?? ver, filtro: o.filtro ?? filtro, aba: o.aba ?? aba });
     return `/financeiro?${p}`;
   };
 
@@ -81,6 +82,8 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       jurosPct: c.juros_percentual_mes != null ? Number(c.juros_percentual_mes) : null,
       boletoUrl: b?.pdf_path ? links[b.pdf_path] ?? null : null,
       enviado: !!b?.enviado_em,
+      enviadoEm: b?.enviado_em ?? null,
+      dataEnvio: new Date(Date.parse(vencimento) - (c.boleto_envio_dias ?? 10) * 86400000).toISOString().slice(0, 10),
       situacao: pago ? "pago" : vencimento < hojeIso ? "atrasado" : b?.enviado_em ? "enviado" : "aberto",
       baixa: pago
         ? { numero: bx.numero_recibo, valorPago: Number(bx.valor_pago), dataPagamento: bx.data_pagamento, reciboUrl: bx.recibo_pdf_path ? links[bx.recibo_pdf_path] ?? null : null }
@@ -176,19 +179,45 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     );
   const aReceberAbertos = alugueis.filter((l) => !l.baixa);
   const recebidos = alugueis.filter((l) => l.baixa);
+  const boletoCard = (l: DadosLinha) => <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao="" modo="boleto" />;
+  const comBoleto = alugueis.filter((l) => l.formaPagamento !== "transferencia");
+  const boletosAEnviar = comBoleto.filter((l) => !l.enviado && !l.baixa).sort((a, b) => a.dataEnvio.localeCompare(b.dataEnvio));
+  const boletosEnviados = comBoleto.filter((l) => l.enviado || l.baixa);
+  const boletosPendentes = boletosAEnviar.filter((l) => l.dataEnvio <= hojeIso).length;
   const contasAbertas = minhas.filter((d) => !d.pago);
   const contasPagas = minhas.filter((d) => d.pago);
   const colunas = [
     mostrar("receber") && (
       <section key="r" className="coluna-fin vidro">
-        <h2 className="titulo-coluna"><span className="bolinha receber" /> Aluguéis a receber <span className="sutil">{aReceberAbertos.length}</span></h2>
+        <div className="titulo-coluna">
+          <span className="bolinha receber" />
+          <div className="mini-abas">
+            <Link href={url({ aba: "receber" })} className={aba === "receber" ? "ativo" : ""}>Aluguéis a receber <span>{aReceberAbertos.length}</span></Link>
+            <Link href={url({ aba: "boletos" })} className={aba === "boletos" ? "ativo" : ""}>
+              Enviar boletos {boletosPendentes > 0 && <span className="contador">{boletosPendentes}</span>}
+            </Link>
+          </div>
+        </div>
         <div className="coluna-rolagem">
-          {alugueis.length === 0
-            ? vazio(`Nenhum aluguel a receber em ${nomeDoMes(m).toLowerCase()}.`)
-            : aReceberAbertos.length === 0
-              ? vazio("Todos os aluguéis do mês foram recebidos.")
-              : aReceberAbertos.map(aluguelCard)}
-          {pasta("Aluguéis recebidos", recebidos.reduce((s, l) => s + (l.baixa?.valorPago ?? 0), 0), recebidos.map(aluguelCard))}
+          {aba === "receber" ? (
+            <>
+              {alugueis.length === 0
+                ? vazio(`Nenhum aluguel a receber em ${nomeDoMes(m).toLowerCase()}.`)
+                : aReceberAbertos.length === 0
+                  ? vazio("Todos os aluguéis do mês foram recebidos.")
+                  : aReceberAbertos.map(aluguelCard)}
+              {pasta("Aluguéis recebidos", recebidos.reduce((s, l) => s + (l.baixa?.valorPago ?? 0), 0), recebidos.map(aluguelCard))}
+            </>
+          ) : (
+            <>
+              {comBoleto.length === 0
+                ? vazio("Nenhum boleto para enviar neste mês.")
+                : boletosAEnviar.length === 0
+                  ? vazio("Todos os boletos do mês foram enviados. ✓")
+                  : boletosAEnviar.map(boletoCard)}
+              {pasta("Boletos enviados", boletosEnviados.reduce((s, l) => s + l.valor, 0), boletosEnviados.map(boletoCard))}
+            </>
+          )}
         </div>
       </section>
     ),
