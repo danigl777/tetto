@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 /** Abre PDF ou imagem dentro do app, numa janela por cima da página. */
 export default function Ver({ href, titulo, children, className }: { href?: string; titulo?: string; children: React.ReactNode; className?: string }) {
@@ -38,7 +39,8 @@ export default function Ver({ href, titulo, children, className }: { href?: stri
       >
         {children}
       </a>
-      {aberto && (
+      {aberto &&
+        createPortal(
         <div className="visualizador" role="dialog" aria-modal="true" aria-label={titulo ?? "Documento"} onClick={() => setAberto(false)}>
           <div className="visualizador-topo" onClick={(e) => e.stopPropagation()}>
             <span>{titulo ?? "Documento"}</span>
@@ -55,8 +57,9 @@ export default function Ver({ href, titulo, children, className }: { href?: stri
               <img src={href} alt={titulo ?? "Imagem"} />
             )}
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }

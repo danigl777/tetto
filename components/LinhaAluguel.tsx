@@ -1,0 +1,378 @@
+"use client";
+
+import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import Ver from "@/components/Ver";
+import { subir } from "@/components/EnviarArquivo";
+import { anexarBoleto, darBaixa, desfazerBaixa, linkParaEnviar, marcarEnviado } from "@/app/actions/financeiro";
+import { brl, dataBR } from "@/lib/formatar";
+import { numeroWhatsApp, valorComAtraso } from "@/lib/financeiro";
+
+export type DadosLinha = {
+  contratoId: string;
+  inquilinoId: string;
+  inquilino: string;
+  telefone: string | null;
+  imovel: string;
+  valor: number;
+  vencimento: string;
+  formaPagamento: string;
+  multaPct: number | null;
+  jurosPct: number | null;
+  boletoUrl: string | null;
+  enviado: boolean;
+  situacao: "pago" | "atrasado" | "enviado" | "aberto";
+  baixa: { numero: string; valorPago: number; dataPagamento: string; reciboUrl: string | null } | null;
+};
+
+const SELOS = {
+  pago: ["ok", "Pago"],
+  atrasado: ["atraso", "Atrasado"],
+  enviado: ["aberto", "Boleto enviado"],
+  aberto: ["aberto", "A receber"],
+} as const;
+
+function primeiroNome(n: string) {
+  return n.trim().split(/\s+/)[0] ?? n;
+}
+
+/** Abre o WhatsApp. A janela é aberta antes de buscar o link, para o navegador não bloquear. */
+async function abrirWhatsApp(telefone: string | null, montar: () => Promise<string>) {
+  const numero = numeroWhatsApp(telefone);
+  const janela = window.open("", "_blank");
+  const texto = await montar();
+  const url = `https://wa.me/${numero ?? ""}?text=${encodeURIComponent(texto)}`;
+  if (janela) janela.location.href = url;
+  else window.location.href = url;
+}
+
+export default function LinhaAluguel({
+  l,
+  mes,
+  referencia,
+  hoje,
+  assinaturaPadrao,
+}: {
+  l: DadosLinha;
+  mes: string;
+  referencia: string;
+  hoje: string;
+  assinaturaPadrao: string;
+}) {
+  const router = useRouter();
+  const [pendente, iniciar] = useTransition();
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [baixaAberta, setBaixaAberta] = useState(false);
+  const arquivo = useRef<HTMLInputElement>(null);
+  const [selo, rotuloSelo] = SELOS[l.situacao];
+  const ocupado = pendente || enviando;
+
+  async function aoEscolherBoleto(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setErro(null);
+    setEnviando(true);
+    try {
+      const path = await subir(f, "boletos");
+      const r = await anexarBoleto(l.contratoId, mes, path);
+      if (r && "erro" in r && r.erro) throw new Error(r.erro);
+      router.refresh();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Erro ao enviar.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  function alternarEnviado() {
+    setErro(null);
+    iniciar(async () => {
+      const r = await marcarEnviado(l.contratoId, mes, !l.enviado);
+      if (r && "erro" in r && r.erro) setErro(r.erro);
+      router.refresh();
+    });
+  }
+
+  function whatsBoleto() {
+    if (!numeroWhatsApp(l.telefone)) {
+      setErro("Cadastre o telefone (WhatsApp) do inquilino para usar este botão.");
+      return;
+    }
+    abrirWhatsApp(l.telefone, async () => {
+      const r = l.boletoUrl ? await linkParaEnviar(l.contratoId, mes, "boleto") : {};
+      let t = `Olá, ${primeiroNome(l.inquilino)}! Segue o ${l.formaPagamento === "transferencia" ? "lembrete" : "boleto"} do aluguel de ${referencia.toLowerCase()}, no valor de ${brl(l.valor)}, com vencimento em ${dataBR(l.vencimento)}.`;
+      if (r.url) t += `\n\nBoleto: ${r.url}`;
+      t += "\n\nQualquer dúvida, estou à disposição.";
+      return t;
+    });
+    // marca como enviado ao abrir o WhatsApp
+    if (!l.enviado && l.situacao !== "pago") {
+      iniciar(async () => {
+        await marcarEnviado(l.contratoId, mes, true);
+        router.refresh();
+      });
+    }
+  }
+
+  function whatsRecibo(numero = l.baixa?.numero, valorPago = l.baixa?.valorPago) {
+    if (!numeroWhatsApp(l.telefone)) {
+      setErro("Cadastre o telefone (WhatsApp) do inquilino para usar este botão.");
+      return;
+    }
+    abrirWhatsApp(l.telefone, async () => {
+      const r = await linkParaEnviar(l.contratoId, mes, "recibo");
+      return `Olá, ${primeiroNome(l.inquilino)}! Recebi o pagamento do aluguel de ${referencia.toLowerCase()} (${brl(valorPago ?? l.valor)}). Obrigada!${r.url ? `\n\nRecibo${numero ? ` nº ${numero}` : ""}: ${r.url}` : ""}`;
+    });
+  }
+
+  function desfazer() {
+    if (!window.confirm("Desfazer a baixa? O recibo deste mês será apagado.")) return;
+    setErro(null);
+    iniciar(async () => {
+      const r = await desfazerBaixa(l.contratoId, mes);
+      if (r && "erro" in r && r.erro) setErro(r.erro);
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="vidro aluguel">
+      <div className="aluguel-topo">
+        <div className="aluguel-quem">
+          <Link href={`/inquilinos/${l.inquilinoId}`} className="aluguel-nome">{l.inquilino}</Link>
+          <span className="sutil">{l.imovel}</span>
+        </div>
+        <span className={`selo ${selo}`}>{rotuloSelo}</span>
+      </div>
+
+      <div className="aluguel-valores">
+        <span><span className="sutil">Valor </span><b>{brl(l.valor)}</b></span>
+        <span><span className="sutil">Vence </span><b>{dataBR(l.vencimento)}</b></span>
+        {l.baixa && (
+          <span><span className="sutil">Pago em </span><b>{dataBR(l.baixa.dataPagamento)}</b> · {brl(l.baixa.valorPago)}</span>
+        )}
+      </div>
+
+      <div className="aluguel-acoes">
+        {l.baixa ? (
+          <>
+            {l.baixa.reciboUrl && (
+              <Ver href={l.baixa.reciboUrl} titulo={`Recibo ${l.baixa.numero} - ${l.inquilino}`} className="botao secundario pequeno">
+                Recibo {l.baixa.numero}
+              </Ver>
+            )}
+            <button type="button" className="botao secundario pequeno" onClick={() => whatsRecibo()}>Recibo no WhatsApp</button>
+            <button type="button" className="link-discreto" onClick={desfazer} disabled={ocupado}>Desfazer baixa</button>
+          </>
+        ) : (
+          <>
+            {l.formaPagamento !== "transferencia" &&
+              (l.boletoUrl ? (
+                <Ver href={l.boletoUrl} titulo={`Boleto ${referencia} - ${l.inquilino}`} className="botao secundario pequeno">Ver boleto</Ver>
+              ) : null)}
+            {l.formaPagamento !== "transferencia" && (
+              <>
+                <input ref={arquivo} type="file" accept="application/pdf,image/*" hidden onChange={aoEscolherBoleto} />
+                <button type="button" className="botao secundario pequeno" onClick={() => arquivo.current?.click()} disabled={ocupado}>
+                  {enviando ? "Enviando…" : l.boletoUrl ? "Trocar boleto" : "Anexar boleto"}
+                </button>
+              </>
+            )}
+            <button type="button" className="botao secundario pequeno" onClick={whatsBoleto} disabled={ocupado}>WhatsApp</button>
+            <label className="marcar">
+              <input type="checkbox" checked={l.enviado} onChange={alternarEnviado} disabled={ocupado} /> Enviado
+            </label>
+            <button type="button" className="botao pequeno" onClick={() => setBaixaAberta(true)} disabled={ocupado}>Dar baixa</button>
+          </>
+        )}
+      </div>
+      {erro && <div className="aviso erro" style={{ marginTop: 12, marginBottom: 0 }}>{erro}</div>}
+
+      {baixaAberta && (
+        <DarBaixa
+          l={l}
+          mes={mes}
+          referencia={referencia}
+          hoje={hoje}
+          assinaturaPadrao={assinaturaPadrao}
+          fechar={() => setBaixaAberta(false)}
+          enviarWhats={whatsRecibo}
+        />
+      )}
+    </div>
+  );
+}
+
+function DarBaixa({
+  l,
+  mes,
+  referencia,
+  hoje,
+  assinaturaPadrao,
+  fechar,
+  enviarWhats,
+}: {
+  l: DadosLinha;
+  mes: string;
+  referencia: string;
+  hoje: string;
+  assinaturaPadrao: string;
+  fechar: () => void;
+  enviarWhats: (numero?: string, valor?: number) => void;
+}) {
+  const router = useRouter();
+  const [passo, setPasso] = useState(1);
+  const [vencimento, setVencimento] = useState(l.vencimento);
+  const [dataPag, setDataPag] = useState(hoje);
+  const calculo = valorComAtraso(l.valor, vencimento, dataPag, l.multaPct, l.jurosPct);
+  const [valorTxt, setValorTxt] = useState(String(calculo.total.toFixed(2)).replace(".", ","));
+  const [editouValor, setEditouValor] = useState(false);
+  const [nome, setNome] = useState(assinaturaPadrao);
+  const [declaro, setDeclaro] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [pendente, iniciar] = useTransition();
+  const [resultado, setResultado] = useState<{ url?: string; numero?: string } | null>(null);
+
+  // recalcula multa e juros quando as datas mudam (se a valor não foi digitado à mão)
+  useEffect(() => {
+    if (!editouValor) setValorTxt(calculo.total.toFixed(2).replace(".", ","));
+  }, [calculo.total, editouValor]);
+
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && !pendente && fechar();
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.body.style.overflow = "";
+      document.removeEventListener("keydown", esc);
+    };
+  }, [fechar, pendente]);
+
+  const valorNum = Number(valorTxt.replace(/\./g, "").replace(",", "."));
+
+  function avancar() {
+    setErro(null);
+    if (!vencimento || !dataPag) return setErro("Preencha as datas.");
+    if (!(valorNum > 0)) return setErro("Informe o valor pago.");
+    setPasso(2);
+  }
+
+  function confirmar() {
+    setErro(null);
+    if (nome.trim().length < 3) return setErro("Digite seu nome completo para assinar.");
+    if (!declaro) return setErro("Marque a declaração para assinar.");
+    iniciar(async () => {
+      const r = await darBaixa({ contratoId: l.contratoId, mes, vencimento, valorPago: valorNum, dataPagamento: dataPag, assinaturaNome: nome });
+      if ("erro" in r && r.erro) return setErro(r.erro);
+      if (r.ok) {
+        setResultado({ url: r.reciboUrl, numero: r.numero });
+        setPasso(3);
+      }
+    });
+  }
+
+  function concluir() {
+    fechar();
+    router.refresh();
+  }
+
+  return createPortal(
+    <div className="janela-fundo" role="dialog" aria-modal="true" aria-label="Dar baixa" onClick={() => !pendente && (passo === 3 ? concluir() : fechar())}>
+      <div className="janela vidro" onClick={(e) => e.stopPropagation()}>
+        <div className="janela-topo">
+          <div>
+            <span className="rotulo">Dar baixa · passo {passo} de 3</span>
+            <h2>{l.inquilino}</h2>
+            <span className="sutil">Aluguel de {referencia.toLowerCase()} · {brl(l.valor)}</span>
+          </div>
+          <button type="button" className="fechar" aria-label="Fechar" onClick={() => (passo === 3 ? concluir() : fechar())} disabled={pendente}>×</button>
+        </div>
+
+        {passo === 1 && (
+          <>
+            <div className="campo">
+              <label htmlFor="bx-venc">Vencimento</label>
+              <input id="bx-venc" type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
+            </div>
+            <div className="campo">
+              <label htmlFor="bx-data">Data do pagamento</label>
+              <input id="bx-data" type="date" value={dataPag} onChange={(e) => setDataPag(e.target.value)} />
+            </div>
+            <div className="campo">
+              <label htmlFor="bx-valor">Valor pago (R$)</label>
+              <input
+                id="bx-valor"
+                inputMode="decimal"
+                value={valorTxt}
+                onChange={(e) => {
+                  setEditouValor(true);
+                  setValorTxt(e.target.value.replace(/[^\d,.]/g, ""));
+                }}
+              />
+              {calculo.dias > 0 ? (
+                <span className="sutil" style={{ fontSize: 14 }}>
+                  Pago {calculo.dias} {calculo.dias === 1 ? "dia" : "dias"} após o vencimento. Sugestão pelo contrato: {brl(l.valor)} + multa {brl(calculo.multa)} + juros {brl(calculo.juros)} = <b>{brl(calculo.total)}</b>.
+                  {editouValor && (
+                    <>
+                      {" "}
+                      <button type="button" className="link-discreto" onClick={() => setEditouValor(false)}>Usar sugestão</button>
+                    </>
+                  )}
+                </span>
+              ) : (
+                <span className="sutil" style={{ fontSize: 14 }}>Pago em dia, sem multa nem juros.</span>
+              )}
+            </div>
+            {erro && <div className="aviso erro">{erro}</div>}
+            <div className="janela-acoes">
+              <button type="button" className="botao secundario pequeno" onClick={fechar}>Cancelar</button>
+              <button type="button" className="botao pequeno" onClick={avancar}>Continuar</button>
+            </div>
+          </>
+        )}
+
+        {passo === 2 && (
+          <>
+            <div className="conferir">
+              <div className="linha-dado"><span className="sutil">Vencimento</span><span>{dataBR(vencimento)}</span></div>
+              <div className="linha-dado"><span className="sutil">Pagamento</span><span>{dataBR(dataPag)}</span></div>
+              <div className="linha-dado"><span className="sutil">Valor pago</span><span><b>{brl(valorNum)}</b></span></div>
+            </div>
+            <div className="campo" style={{ marginTop: 16 }}>
+              <label htmlFor="bx-nome">Assinatura (seu nome completo)</label>
+              <input id="bx-nome" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" />
+            </div>
+            {nome.trim() && <div className="assinatura-previa">{nome.trim()}</div>}
+            <label className="marcar" style={{ alignItems: "flex-start", marginBottom: 16 }}>
+              <input type="checkbox" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} />
+              <span>Declaro que recebi {brl(valorNum || 0)} referente ao aluguel de {referencia.toLowerCase()} e dou quitação deste valor.</span>
+            </label>
+            {erro && <div className="aviso erro">{erro}</div>}
+            <div className="janela-acoes">
+              <button type="button" className="botao secundario pequeno" onClick={() => setPasso(1)} disabled={pendente}>Voltar</button>
+              <button type="button" className="botao pequeno" onClick={confirmar} disabled={pendente}>{pendente ? "Gerando recibo…" : "Assinar e gerar recibo"}</button>
+            </div>
+          </>
+        )}
+
+        {passo === 3 && resultado && (
+          <>
+            <div className="aviso ok">Baixa registrada. Recibo nº <b>{resultado.numero}</b> gerado.</div>
+            <div className="janela-acoes" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
+              {resultado.url && (
+                <Ver href={resultado.url} titulo={`Recibo ${resultado.numero} - ${l.inquilino}`} className="botao secundario pequeno">Ver e baixar recibo</Ver>
+              )}
+              <button type="button" className="botao secundario pequeno" onClick={() => enviarWhats(resultado.numero, valorNum)}>Enviar pelo WhatsApp</button>
+              <button type="button" className="botao pequeno" onClick={concluir}>Concluir</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
