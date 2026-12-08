@@ -34,6 +34,8 @@ export type DadosInquilino = {
   fim?: string | null;
   indice_reajuste?: string;
   reajuste_valor?: number | null;
+  condominio_reembolso?: number | null;
+  iptu_reembolso?: number | null;
   forma_pagamento?: "boleto" | "transferencia";
   dados_bancarios?: string | null;
   multa_percentual?: number | null;
@@ -285,6 +287,11 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
         <Campo nome="reajuste_valor" rotulo="Reajuste já aplicado (R$ por mês)" valor={num(d.reajuste_valor)} dica="ex.: 1.250,00" inputMode="decimal" />
         <p className="sutil" style={{ margin: "-6px 0 14px", fontSize: 14 }}>
           Correção que já entrou no aluguel. Fica separada do valor base e soma no boleto e no recibo.
+        </p>
+        <Campo nome="condominio_reembolso" rotulo="Condomínio reembolsado (R$ por mês)" valor={num(d.condominio_reembolso)} dica="ex.: 1.800,00" inputMode="decimal" />
+        <Campo nome="iptu_reembolso" rotulo="IPTU reembolsado (R$ por mês)" valor={num(d.iptu_reembolso)} dica="ex.: 950,00" inputMode="decimal" />
+        <p className="sutil" style={{ margin: "-6px 0 14px", fontSize: 14 }}>
+          A empresa paga e o inquilino devolve junto com o boleto do aluguel. Vazio = não reembolsa.
         </p>
       </section>
 

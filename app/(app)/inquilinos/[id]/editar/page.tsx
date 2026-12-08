@@ -3,7 +3,10 @@ import { carregarInquilino } from "../carregar";
 
 export default async function Editar({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { inq, imovel, contrato } = await carregarInquilino(id);
+  const { supabase, inq, imovel, contrato } = await carregarInquilino(id);
+  // condomínio e IPTU reembolsados no boleto (sem a migração 017, vem vazio)
+  const { data: reembRaw } = await supabase.from("contas").select("categoria, valor").eq("inquilino_id", inq.id).eq("owner_id", inq.owner_id).eq("reembolso", true);
+  const reemb = (cat: string) => { const x = ((reembRaw ?? []) as any[]).find((r) => r.categoria === cat); return x ? Number(x.valor) : null; };
   return (
     <>
       <div className="saudacao"><h1>Editar {inq.nome}</h1></div>
@@ -28,6 +31,8 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           site_condominio: imovel?.site_condominio,
           valor: contrato ? Number(contrato.valor) : undefined,
           reajuste_valor: contrato?.reajuste_valor != null ? Number(contrato.reajuste_valor) : null,
+          condominio_reembolso: reemb("Condomínio"),
+          iptu_reembolso: reemb("IPTU"),
           dia_vencimento: contrato?.dia_vencimento,
           inicio: contrato?.inicio,
           fim: contrato?.fim,
