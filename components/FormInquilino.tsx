@@ -38,7 +38,12 @@ export type DadosInquilino = {
   protesto_dias?: number | null;
   caucao_valor?: number | null;
   caucao_data?: string | null;
+  boleto_envio_dias?: number | null;
+  caucao_parcelada?: boolean;
+  caucao_parcelas?: { valor: number; data: string }[];
 };
+
+type Parcela = { valor: string; data: string };
 
 const TIPOS = ["Apartamento", "Casa", "Sala comercial", "Studio", "Galpão", "Loja", "Outro"];
 
@@ -112,6 +117,16 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
   const [juros, setJuros] = useState(pct(d.juros_percentual_mes));
   const [protesto, setProtesto] = useState(d.protesto_dias != null ? String(d.protesto_dias) : "");
   const [copiado, setCopiado] = useState(false);
+  const [envioDias, setEnvioDias] = useState(String(d.boleto_envio_dias ?? 10));
+  const [parcelada, setParcelada] = useState<"sim" | "nao">(d.caucao_parcelada ? "sim" : "nao");
+  const [parcelas, setParcelas] = useState<Parcela[]>(
+    d.caucao_parcelas?.length ? d.caucao_parcelas.map((p) => ({ valor: num(p.valor), data: p.data })) : [{ valor: "", data: "" }, { valor: "", data: "" }],
+  );
+  const mudarParcela = (i: number, campo: keyof Parcela, v: string) => setParcelas((ps) => ps.map((p, j) => (j === i ? { ...p, [campo]: v } : p)));
+  const totalParcelas = parcelas.reduce((t, p) => {
+    const n = Number(p.valor.replace(/\./g, "").replace(",", "."));
+    return t + (Number.isFinite(n) ? n : 0);
+  }, 0);
   const instrucoes = instrucoesBoleto(multa, juros, protesto);
 
   return (
@@ -192,6 +207,15 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
           <Campo nome="protesto_dias" rotulo="Protesto após (dias)" valor={protesto} dica="30" inputMode="numeric" onChange={setProtesto} />
         </div>
         {forma === "boleto" && (
+          <div className="campo">
+            <label htmlFor="boleto_envio_dias">Encaminhar o boleto quantos dias antes do vencimento?</label>
+            <input id="boleto_envio_dias" name="boleto_envio_dias" type="number" min={1} max={30} inputMode="numeric" value={envioDias} onChange={(e) => setEnvioDias(e.target.value)} style={{ maxWidth: 140 }} />
+            <span className="sutil" style={{ fontSize: 14 }}>
+              O Painel avisa você a partir de {Number(envioDias) > 0 ? envioDias : "—"} dias antes de cada vencimento, até você marcar o boleto como enviado.
+            </span>
+          </div>
+        )}
+        {forma === "boleto" && (
           <div className="instrucoes">
             <span className="rotulo">Instruções para o boleto</span>
             <p>{instrucoes}</p>
@@ -208,8 +232,40 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
 
       <section className="vidro bloco">
         <h2 className="rotulo legenda">Caução</h2>
-        <Campo nome="caucao_valor" rotulo="Valor da caução (R$)" valor={num(d.caucao_valor)} dica="7.440,00" inputMode="decimal" />
-        <Campo nome="caucao_data" rotulo="Data do depósito" valor={d.caucao_data} tipo="date" />
+        <div className="campo">
+          <label>Foi parcelada?</label>
+          <Escolha nome="caucao_parcelada" valor={parcelada} mudar={setParcelada} opcoes={[["nao", "Não"], ["sim", "Sim"]]} />
+        </div>
+        {parcelada === "nao" ? (
+          <>
+            <Campo nome="caucao_valor" rotulo="Valor da caução (R$)" valor={num(d.caucao_valor)} dica="7.440,00" inputMode="decimal" />
+            <Campo nome="caucao_data" rotulo="Data do pagamento" valor={d.caucao_data} tipo="date" />
+          </>
+        ) : (
+          <>
+            <input type="hidden" name="caucao_parcelas" value={JSON.stringify(parcelas)} />
+            {parcelas.map((p, i) => (
+              <div key={i} className="parcela-linha">
+                <span className="rotulo">{i + 1}ª</span>
+                <div className="campo">
+                  <label htmlFor={`parc-v-${i}`}>Valor (R$)</label>
+                  <input id={`parc-v-${i}`} inputMode="decimal" placeholder="2.480,00" value={p.valor} onChange={(e) => mudarParcela(i, "valor", e.target.value)} />
+                </div>
+                <div className="campo">
+                  <label htmlFor={`parc-d-${i}`}>Data do pagamento</label>
+                  <input id={`parc-d-${i}`} type="date" value={p.data} onChange={(e) => mudarParcela(i, "data", e.target.value)} />
+                </div>
+                {parcelas.length > 1 && (
+                  <button type="button" className="link sutil" onClick={() => setParcelas((ps) => ps.filter((_, j) => j !== i))} aria-label={`Remover parcela ${i + 1}`}>remover</button>
+                )}
+              </div>
+            ))}
+            <div className="topo-acoes">
+              <button type="button" className="botao secundario pequeno" onClick={() => setParcelas((ps) => [...ps, { valor: "", data: "" }])}>+ Parcela</button>
+              <b>Total: {totalParcelas.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</b>
+            </div>
+          </>
+        )}
       </section>
 
       {children}

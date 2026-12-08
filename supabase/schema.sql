@@ -210,3 +210,4 @@ create policy "arquivos do dono" on storage.objects for all
 
 -- Migrações posteriores (rode também em instalações novas):
 -- supabase/migracoes/002_cadastro_completo.sql
+-- supabase/migracoes/003_boleto_caucao_parcelada.sql

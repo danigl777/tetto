@@ -22,7 +22,7 @@ export default async function Painel() {
   const [{ data: contratos }, { data: boletos }] = await Promise.all([
     supabase
       .from("contratos")
-      .select("id, valor, dia_vencimento, inquilinos(nome), imoveis(nome)")
+      .select("id, valor, dia_vencimento, forma_pagamento, boleto_envio_dias, inquilinos(nome), imoveis(nome)")
       .eq("ativo", true)
       .order("dia_vencimento"),
     supabase.from("boletos").select("id, contrato_id, situacao, vencimento, valor, pdf_path, enviado_em, baixas(valor_pago)").eq("referencia", referencia),
@@ -40,9 +40,12 @@ export default async function Painel() {
     else if (vencimento < hojeIso) situacao = "atrasado";
 
     if (situacao === "atrasado") avisos.push(`${nome}: aluguel de ${nomeMes()} em atraso`);
-    else if (situacao === "aberto" && !b?.enviado_em) {
+    else if (situacao === "aberto" && !b?.enviado_em && c.forma_pagamento !== "transferencia") {
       const faltam = dia - hoje.dia;
-      if (faltam <= 10) avisos.push(`${nome}: emitir boleto até ${String(dia).padStart(2, "0")}/${String(hoje.mes).padStart(2, "0")}`);
+      const antecedencia = c.boleto_envio_dias ?? 10;
+      if (faltam <= antecedencia) {
+        avisos.push(`${nome}: encaminhar o boleto (vence ${String(dia).padStart(2, "0")}/${String(hoje.mes).padStart(2, "0")}${faltam === 0 ? ", hoje" : faltam === 1 ? ", amanhã" : `, em ${faltam} dias`})`);
+      }
     }
     return { id: c.id, inquilino: nome, imovel: c.imoveis?.nome ?? "—", valor: Number(c.valor), dia: c.dia_vencimento, situacao };
   });

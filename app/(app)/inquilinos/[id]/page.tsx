@@ -25,6 +25,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
   );
   const links = await linksTemporarios(supabase, [
     imovel?.foto_path,
+    imovel?.planta_path,
     ...documentos.map((d) => d.arquivo_path),
     ...laudos.flatMap((l) => l.fotos ?? []),
   ]);
@@ -71,6 +72,8 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           <span className="rotulo">Imóvel</span>
           <Linha rotulo="Endereço" valor={imovel?.endereco} />
           <Linha rotulo="IPTU" valor={imovel?.iptu} />
+          <Linha rotulo="Planta" valor={imovel?.planta_path && <a href={links[imovel.planta_path]} target="_blank" rel="noreferrer">Abrir planta</a>} />
+          {imovel && <div style={{ marginTop: 10 }}><EnviarArquivo tipo="planta_imovel" alvoId={imovel.id} rotulo={imovel.planta_path ? "Trocar planta" : "+ Planta"} aceita="application/pdf,image/*" /></div>}
           <Linha rotulo="Prefeitura" valor={imovel?.site_prefeitura && <a href={imovel.site_prefeitura} target="_blank" rel="noreferrer">Abrir site</a>} />
           <Linha
             rotulo="Condomínio"
@@ -90,7 +93,21 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
             <Linha rotulo="Multa" valor={contrato.multa_percentual != null ? `${String(contrato.multa_percentual).replace(".", ",")}%` : null} />
             <Linha rotulo="Juros" valor={contrato.juros_percentual_mes != null ? `${String(contrato.juros_percentual_mes).replace(".", ",")}% ao mês` : null} />
             <Linha rotulo="Protesto" valor={contrato.protesto_dias != null ? `após ${contrato.protesto_dias} dias` : null} />
-            <Linha rotulo="Caução" valor={contrato.caucao_valor != null ? `${brl(Number(contrato.caucao_valor))}${contrato.caucao_data ? ` · depositada em ${dataBR(contrato.caucao_data)}` : ""}` : null} />
+            {contrato.forma_pagamento !== "transferencia" && <Linha rotulo="Enviar boleto" valor={`${contrato.boleto_envio_dias ?? 10} dias antes do vencimento`} />}
+            {contrato.caucao_parcelada ? (
+              <Linha
+                rotulo={`Caução parcelada (${brl(Number(contrato.caucao_valor ?? 0))})`}
+                valor={
+                  <span>
+                    {(contrato.caucao_parcelas ?? []).map((p: any, i: number) => (
+                      <span key={i} style={{ display: "block" }}>{i + 1}ª {brl(Number(p.valor))}{p.data ? ` · paga em ${dataBR(p.data)}` : ""}</span>
+                    ))}
+                  </span>
+                }
+              />
+            ) : (
+              <Linha rotulo="Caução" valor={contrato.caucao_valor != null ? `${brl(Number(contrato.caucao_valor))}${contrato.caucao_data ? ` · paga em ${dataBR(contrato.caucao_data)}` : ""}` : null} />
+            )}
             <form action={alternarContrato} style={{ marginTop: 14 }}>
               <input type="hidden" name="id" value={contrato.id} />
               <input type="hidden" name="ativo" value={String(!contrato.ativo)} />

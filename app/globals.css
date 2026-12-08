@@ -279,3 +279,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .instrucoes { background: rgba(201,162,75,.12); border-radius: 16px; padding: 14px 16px; }
 .instrucoes p { margin: 6px 0 8px; }
 .bloco .segmentos { margin-bottom: 16px; }
+
+.parcela-linha { display: grid; grid-template-columns: 34px 1fr 1fr auto; gap: 10px; align-items: center; }
+.parcela-linha .campo { margin-bottom: 10px; }
+@media (max-width: 520px) { .parcela-linha { grid-template-columns: 30px 1fr; } .parcela-linha .campo:last-of-type { grid-column: 2; } .parcela-linha > .link { grid-column: 2; justify-self: start; } }

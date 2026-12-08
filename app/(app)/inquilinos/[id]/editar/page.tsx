@@ -38,6 +38,9 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           protesto_dias: contrato?.protesto_dias,
           caucao_valor: contrato?.caucao_valor != null ? Number(contrato.caucao_valor) : null,
           caucao_data: contrato?.caucao_data,
+          boleto_envio_dias: contrato?.boleto_envio_dias,
+          caucao_parcelada: !!contrato?.caucao_parcelada,
+          caucao_parcelas: (contrato?.caucao_parcelas ?? []).map((p: any) => ({ valor: Number(p.valor), data: p.data ?? "" })),
         }}
       />
     </>

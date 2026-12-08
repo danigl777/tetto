@@ -64,6 +64,22 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   if (multa != null && (multa < 0 || multa > 100)) return { erro: "A multa deve ser um percentual entre 0 e 100." };
   if (juros != null && (juros < 0 || juros > 100)) return { erro: "Os juros devem ser um percentual entre 0 e 100." };
 
+  const caucaoParcelada = form.get("caucao_parcelada") === "sim";
+  let caucaoParcelas: { valor: number; data: string | null }[] = [];
+  if (caucaoParcelada) {
+    try {
+      const brutas = JSON.parse(String(form.get("caucao_parcelas") ?? "[]")) as { valor: string; data: string }[];
+      for (const p of brutas) {
+        const v = await parseValor(String(p?.valor ?? ""));
+        if (!Number.isFinite(v) || v <= 0) continue;
+        caucaoParcelas.push({ valor: v, data: /^\d{4}-\d{2}-\d{2}$/.test(String(p?.data)) ? p.data : null });
+      }
+    } catch {
+      caucaoParcelas = [];
+    }
+  }
+  const envioDias = Number(texto(form, "boleto_envio_dias") ?? 10);
+
   const pj = form.get("tipo_pessoa") === "pj";
   const emCondominio = form.get("em_condominio") === "sim";
   const transferencia = form.get("forma_pagamento") === "transferencia";
@@ -98,8 +114,11 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
     multa_percentual: multa,
     juros_percentual_mes: juros,
     protesto_dias: protesto != null ? Math.round(protesto) : null,
-    caucao_valor: caucao,
-    caucao_data: texto(form, "caucao_data"),
+    caucao_parcelada: caucaoParcelada,
+    caucao_parcelas: caucaoParcelas,
+    caucao_valor: caucaoParcelada ? caucaoParcelas.reduce((t, p) => t + p.valor, 0) || null : caucao,
+    caucao_data: caucaoParcelada ? null : texto(form, "caucao_data"),
+    boleto_envio_dias: Number.isInteger(envioDias) && envioDias >= 1 && envioDias <= 30 ? envioDias : 10,
   };
 
   let idFinal = inquilinoId;
@@ -132,11 +151,12 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
         .insert({ contrato_id: ct.id, tipo: "contrato", nome: "Contrato de locação", arquivo_path: contratoPath });
     }
     // anexos enviados na mesma página: foto, aditivos e laudo de entrada
-    let anexos: { foto?: string; aditivos?: { path: string; nome: string }[]; laudoFotos?: string[] } = {};
+    let anexos: { foto?: string; planta?: string; aditivos?: { path: string; nome: string }[]; laudoFotos?: string[] } = {};
     try {
       anexos = JSON.parse(String(form.get("anexos") ?? "{}"));
     } catch {}
     if (meu(anexos.foto)) await supabase.from("imoveis").update({ foto_path: anexos.foto }).eq("id", im.id);
+    if (meu(anexos.planta)) await supabase.from("imoveis").update({ planta_path: anexos.planta }).eq("id", im.id);
     const aditivos = (anexos.aditivos ?? []).filter((a) => meu(a?.path));
     if (aditivos.length) {
       await supabase
@@ -156,14 +176,19 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   redirect(`/inquilinos/${idFinal}`);
 }
 
-type Arquivo = { tipo: "foto_imovel" | "contrato" | "aditivo"; alvoId: string; path: string; nome?: string };
+type Arquivo = { tipo: "foto_imovel" | "planta_imovel" | "contrato" | "aditivo"; alvoId: string; path: string; nome?: string };
 
 /** Depois que o navegador sobe o arquivo para o Storage, registra no banco. */
 export async function registrarArquivo(a: Arquivo) {
   const { supabase, user } = await usuario();
   if (!a.path.startsWith(`${user.id}/`)) return { erro: "Caminho inválido." };
 
-  if (a.tipo === "foto_imovel") {
+  if (a.tipo === "planta_imovel") {
+    const { data: antigo } = await supabase.from("imoveis").select("planta_path").eq("id", a.alvoId).single();
+    const { error } = await supabase.from("imoveis").update({ planta_path: a.path }).eq("id", a.alvoId);
+    if (error) return { erro: "Não foi possível salvar a planta." };
+    if (antigo?.planta_path && antigo.planta_path !== a.path) await supabase.storage.from("arquivos").remove([antigo.planta_path]);
+  } else if (a.tipo === "foto_imovel") {
     const { data: antigo } = await supabase.from("imoveis").select("foto_path").eq("id", a.alvoId).single();
     const { error } = await supabase.from("imoveis").update({ foto_path: a.path }).eq("id", a.alvoId);
     if (error) return { erro: "Não foi possível salvar a foto." };
