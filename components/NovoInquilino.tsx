@@ -6,7 +6,7 @@ import { lerContratoComIA } from "@/app/actions/inquilinos";
 import { subir } from "@/components/EnviarArquivo";
 import AnexosNovos, { anexosVazios, type Anexos } from "@/components/AnexosNovos";
 
-export default function NovoInquilino() {
+export default function NovoInquilino({ iaAtiva }: { iaAtiva: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [dados, setDados] = useState<DadosInquilino>({});
   const [preenchidos, setPreenchidos] = useState<string[]>([]);
@@ -27,6 +27,11 @@ export default function NovoInquilino() {
     try {
       setEtapa("enviando");
       const path = await subir(arquivo, "contratos");
+      if (!iaAtiva) {
+        setDados((d) => ({ ...d, contrato_path: path }));
+        setEtapa("pronto");
+        return;
+      }
       setEtapa("lendo");
       const r = await lerContratoComIA(path);
       if (!r.ok) {
@@ -76,7 +81,9 @@ export default function NovoInquilino() {
       <section className="vidro importar" style={{ marginTop: 24 }}>
         <h2>Contrato de locação</h2>
         <p className="sutil" style={{ margin: 0 }}>
-          Envie o contrato em PDF ou foto. A IA lê o documento, preenche os campos abaixo e aponta o que você precisa conferir. Nada é salvo antes de você revisar e clicar em Salvar.
+          {iaAtiva
+            ? "Envie o contrato em PDF ou foto. A IA lê o documento, preenche os campos abaixo e aponta o que você precisa conferir. Nada é salvo antes de você revisar e clicar em Salvar."
+            : "Envie o contrato em PDF ou foto. Ele fica anexado ao cadastro quando você clicar em Salvar."}
         </p>
         <input ref={input} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" hidden onChange={aoEscolher} />
         <div style={{ marginTop: 14, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
@@ -86,7 +93,10 @@ export default function NovoInquilino() {
           {nomeArquivo && !ocupado && <span className="sutil">{nomeArquivo}</span>}
         </div>
         {erro && <div className="aviso erro" style={{ marginTop: 14, marginBottom: 0 }}>{erro}</div>}
-        {etapa === "pronto" && !erro && (
+        {etapa === "pronto" && !erro && !iaAtiva && (
+          <div className="aviso ok" style={{ marginTop: 14, marginBottom: 0 }}>Contrato enviado. Agora preencha os campos abaixo e clique em Salvar.</div>
+        )}
+        {etapa === "pronto" && !erro && iaAtiva && (
           <div className="aviso ok" style={{ marginTop: 14, marginBottom: 0 }}>
             Pronto. Os campos marcados em dourado foram lidos pela IA: confira cada um antes de salvar.
             {alertas.length > 0 && (
