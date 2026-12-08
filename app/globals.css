@@ -850,7 +850,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .visao-tela { display: flex; flex-direction: column; gap: 10px; }
 .visao-topo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .visao-topo h1 { margin: 0; font-size: 30px; }
-.visao-topo .navegar-mes b { min-width: 150px; text-align: center; }
+.visao-topo .navegar-mes b { min-width: 170px; text-align: center; }
 .visao-resumo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; font-size: 13px; }
 .chip-sit { padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12.5px; }
 .chip-sit.pago, .sit.pago { background: #dcefdc; color: #2f6b34; }

@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { contexto } from "@/lib/db";
 import BaixarCSV from "@/components/BaixarCSV";
-import { chaveMes, cobraNoMes, lerMes, referencia, somarMes, vencimentoNoMes, type Mes } from "@/lib/financeiro";
+import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes, type Mes } from "@/lib/financeiro";
 import { contaNoMes, parcelaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
 import { brl, hojeBR, iso, nomeCurto } from "@/lib/formatar";
 
 type Sit = "pago" | "pendente" | "avencer" | "na";
 type Linha = { id: string; categoria: string; detalhe?: string; valor: number; dia: number; responsavel: string; obs: string; locatario: string; locTitulo: string; meses: Sit[]; receber: boolean };
 
-const MESES = 6;
+const MESES = 1;
 const NOME_SIT: Record<Sit, string> = { pago: "pago", pendente: "pendente", avencer: "a vencer", na: "—" };
 const mesCurto = (m: Mes) => new Date(Date.UTC(m.ano, m.mes - 1, 15)).toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }).replace(".", "");
 const PARTICULAS = new Set(["de", "da", "do", "das", "dos", "e", "ltda", "ltda.", "me", "epp", "eireli", "sa", "s.a."]);
@@ -23,9 +23,8 @@ export default async function VisaoGeral({ searchParams }: { searchParams: Promi
   const h = hojeBR();
   const hoje = iso(h.ano, h.mes, h.dia);
   const atual = { ano: h.ano, mes: h.mes };
-  // janela: 2 meses para trás e 3 para frente (nunca antes do início do app)
-  const padrao = somarMes(atual, -2);
-  const de = lerMes(sp.de, chaveMes(padrao) < chaveMes(INICIO) ? INICIO : padrao);
+  // mostra um mês por vez (o mês corrente, ou o escolhido nas setas)
+  const de = lerMes(sp.de, atual);
   const meses = Array.from({ length: MESES }, (_, i) => somarMes(de, i));
   const ate = meses[MESES - 1];
   const antesDoApp = (m: Mes) => chaveMes(m) < chaveMes(INICIO);
@@ -97,9 +96,8 @@ export default async function VisaoGeral({ searchParams }: { searchParams: Promi
   const ultimo = idxAtual >= 0 ? idxAtual : MESES - 1;
   const mesResumo = meses[ultimo];
   const conta = (s: Sit) => linhas.filter((l) => l.meses[ultimo] === s).length;
-  const totalPendentes = linhas.reduce((t, l) => t + l.meses.filter((s) => s === "pendente").length, 0);
   const pendAnteriores = ((pend ?? []) as any[]).reduce((t, p) => t + Number(p.valor), 0);
-  const nomeJanela = `${mesCurto(meses[0])} ${meses[0].ano !== ate.ano ? meses[0].ano + " " : ""}a ${mesCurto(ate)} ${ate.ano}`;
+  const nomeJanela = nomeDoMes(de);
 
   const csv: (string | number)[][] = [
     ["Categoria", "Observação", "Valor", "Vencimento", "Responsável", "Tipo", "Locatário", ...meses.map((m) => `${mesCurto(m)}/${m.ano}`)],
@@ -115,15 +113,15 @@ export default async function VisaoGeral({ searchParams }: { searchParams: Promi
           <b>{nomeJanela}</b>
           <Link href={`/visao-geral?de=${chaveMes(somarMes(de, 1))}`} className="botao secundario pequeno" aria-label="Avançar um mês">›</Link>
         </div>
+        {chaveMes(de) !== chaveMes(atual) && <Link href="/visao-geral" className="link">Mês atual</Link>}
         <div className="visao-resumo">
           <span className="chip-sit pago">{conta("pago")} pagos</span>
           <span className="chip-sit pendente">{conta("pendente")} pendentes</span>
           <span className="chip-sit avencer">{conta("avencer")} a vencer</span>
           <span className="sutil">em {mesCurto(mesResumo)}</span>
-          {totalPendentes > conta("pendente") && <span className="sutil">· {totalPendentes} pendências na janela</span>}
           {pendAnteriores > 0 && <Link href="/inquilinos" className="sutil link">· pendências anteriores {brl(pendAnteriores)}</Link>}
         </div>
-        <BaixarCSV linhas={csv} nome={`visao-geral-${chaveMes(de)}-a-${chaveMes(ate)}`} rotulo="Baixar (Excel)" />
+        <BaixarCSV linhas={csv} nome={`visao-geral-${chaveMes(de)}`} rotulo="Baixar (Excel)" />
       </div>
 
       <div className="vidro visao-tabela">
@@ -138,7 +136,7 @@ export default async function VisaoGeral({ searchParams }: { searchParams: Promi
             <thead>
               <tr>
                 <th>Categoria</th><th className="num">Valor</th><th className="num">Dia</th><th>Responsável</th><th>Tipo</th><th>Locatário</th>
-                {meses.map((m) => <th key={chaveMes(m)} className={`mes${chaveMes(m) === chaveMes(atual) ? " atual" : ""}`}>{mesCurto(m)}</th>)}
+                {meses.map((m) => <th key={chaveMes(m)} className="mes">Situação</th>)}
               </tr>
             </thead>
             <tbody>
@@ -159,7 +157,7 @@ export default async function VisaoGeral({ searchParams }: { searchParams: Promi
           </table>
         )}
       </div>
-      <p className="sutil visao-legenda">Linhas com fundo dourado são aluguéis a receber; as outras são contas a pagar. Para marcar como pago, use o Financeiro. Meses antes de dezembro/2026 (início do app) aparecem com "—".</p>
+      <p className="sutil visao-legenda">Linhas com fundo dourado são aluguéis a receber; as outras são contas a pagar. Para marcar como pago, use o Financeiro.</p>
     </div>
   );
 }
