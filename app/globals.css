@@ -991,11 +991,15 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .composicao-input { width: 120px; text-align: right; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--linha); font: inherit; background: #fff; }
 .composicao-total { border-top: 2px solid var(--linha); }
 .composicao-lista { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.escolher-contas { display: flex; flex-direction: column; max-height: 170px; overflow-y: auto; border: 1px solid var(--linha); border-radius: 10px; }
+.escolher-contas { display: flex; flex-direction: column; border: 1px solid var(--linha); border-radius: 10px; }
 .conta-opcao { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--linha); cursor: pointer; font-size: 13.5px; min-width: 0; }
 .conta-opcao:last-child { border-bottom: 0; }
 .conta-opcao.ocupada { opacity: .5; cursor: default; }
 .conta-opcao-nome { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.conta-opcao-nome b, .conta-opcao-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conta-opcao-nome b, .conta-opcao-nome small { overflow-wrap: anywhere; line-height: 1.3; }
+.conta-opcao-nome b { font-size: 13.5px; }
+.conta-opcao-nome small { font-size: 12px; }
+.escolher-contas input[type="checkbox"], .campo .escolher-contas input[type="checkbox"] { width: 18px; height: 18px; flex: none; padding: 0; margin: 0; }
+.campo label.conta-opcao { font-size: 13.5px; }
 .conta-opcao-valor { white-space: nowrap; font-weight: 600; }
 @media (min-width: 960px) { .composicao-corpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
