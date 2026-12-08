@@ -95,14 +95,28 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
         <section className="vidro bloco">
           <span className="rotulo">Imóvel</span>
           <Linha rotulo="Endereço" valor={imovel?.endereco} />
-          <Linha rotulo="IPTU" valor={imovel?.iptu} />
-          <Linha rotulo="Planta" valor={imovel?.planta_path && <Ver href={links[imovel.planta_path]} titulo="Planta do imóvel">Abrir planta</Ver>} />
-          {imovel && <div style={{ marginTop: 10 }}><EnviarArquivo tipo="planta_imovel" alvoId={imovel.id} rotulo={imovel.planta_path ? "Trocar planta" : "+ Planta"} aceita="application/pdf,image/*" /></div>}
-          <Linha rotulo="Prefeitura" valor={imovel?.site_prefeitura && <a href={imovel.site_prefeitura} target="_blank" rel="noreferrer">Abrir site</a>} />
+          <Linha
+            rotulo="IPTU"
+            valor={
+              imovel?.iptu || imovel?.site_prefeitura ? (
+                <span>
+                  {imovel?.iptu ?? ""}
+                  {imovel?.site_prefeitura && (
+                    <>
+                      {imovel?.iptu ? " · " : ""}
+                      <a href={imovel.site_prefeitura} target="_blank" rel="noreferrer">site da prefeitura</a>
+                    </>
+                  )}
+                </span>
+              ) : null
+            }
+          />
           <Linha
             rotulo="Condomínio"
             valor={imovel?.em_condominio || imovel?.site_condominio ? (imovel?.site_condominio ? <a href={imovel.site_condominio} target="_blank" rel="noreferrer">Sim · abrir site</a> : "Sim") : "Não"}
           />
+          <Linha rotulo="Planta" valor={imovel?.planta_path && <Ver href={links[imovel.planta_path]} titulo="Planta do imóvel">Abrir planta</Ver>} />
+          {imovel && <div style={{ marginTop: 10 }}><EnviarArquivo tipo="planta_imovel" alvoId={imovel.id} rotulo={imovel.planta_path ? "Trocar planta" : "+ Planta"} aceita="application/pdf,image/*" /></div>}
         </section>
 
         {contrato && (
