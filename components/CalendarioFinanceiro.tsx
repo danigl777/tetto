@@ -40,10 +40,6 @@ export default function CalendarioFinanceiro({ itens, ano, mes, hoje, mesTxt }: 
         setAviso({ ok: false, txt: r.erro });
         return;
       }
-      setAviso({
-        ok: true,
-        txt: `${item.descricao} agora vence em ${dataBR(novaData)}${item.repete ? ", e os próximos meses também passam para o dia " + Number(novaData.slice(8)) : ""}.`,
-      });
       setMudando(null);
       if (novaData.startsWith(mesTxt)) setDia(novaData);
       router.refresh();
