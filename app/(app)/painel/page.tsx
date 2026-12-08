@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import { Icones } from "@/components/Icones";
-import { createClient } from "@/lib/supabase/server";
+import { contexto } from "@/lib/db";
 import { brl, dataLonga, diasNoMes, hojeBR, iniciais, iso, mesAno, nomeMes, saudacao } from "@/lib/formatar";
 
 type Linha = {
@@ -14,15 +14,15 @@ type Linha = {
 };
 
 export default async function Painel() {
-  const supabase = await createClient();
+  const { db: supabase, uid } = await contexto();
   const hoje = hojeBR();
   const hojeIso = iso(hoje.ano, hoje.mes, hoje.dia);
   const referencia = iso(hoje.ano, hoje.mes, 1);
 
   // select("*") continua funcionando mesmo se uma migração nova ainda não tiver sido rodada
   const [{ data: contratos }, { data: boletos }] = await Promise.all([
-    supabase.from("contratos").select("*, inquilinos(nome), imoveis(nome)").eq("ativo", true).order("dia_vencimento"),
-    supabase.from("boletos").select("id, contrato_id, situacao, vencimento, valor, pdf_path, enviado_em, baixas(valor_pago)").eq("referencia", referencia),
+    supabase.from("contratos").select("*, inquilinos(nome), imoveis(nome)").eq("owner_id", uid).eq("ativo", true).order("dia_vencimento"),
+    supabase.from("boletos").select("id, contrato_id, situacao, vencimento, valor, pdf_path, enviado_em, baixas(valor_pago)").eq("owner_id", uid).eq("referencia", referencia),
   ]);
 
   const ultimoDia = diasNoMes(hoje.ano, hoje.mes);

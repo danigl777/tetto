@@ -1,13 +1,14 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { contexto } from "@/lib/db";
 
 export async function carregarInquilino(id: string) {
-  const supabase = await createClient();
+  const { db: supabase, uid } = await contexto();
   const { data: inq } = await supabase
     .from("inquilinos")
     .select("*, imoveis(*), contratos(*, contrato_documentos(*), laudos(*))")
     .eq("id", id)
+    .eq("owner_id", uid)
     .maybeSingle();
   if (!inq) notFound();
   const contratos = ((inq as any).contratos ?? []) as any[];

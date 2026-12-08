@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { contexto } from "@/lib/db";
 
 export type FormState = { erro?: string } | undefined;
 
@@ -23,22 +23,24 @@ function erroBanco(e: { message?: string; code?: string } | null, etapa = "") {
   if (/column|schema cache/i.test(msg)) {
     return "O banco de dados precisa de uma atualização: rode a migração 003 no Supabase (SQL Editor) e clique em Salvar de novo. Seus dados continuam preenchidos.";
   }
-  if (/row-level security|JWT|permission/i.test(msg)) return "Sua sessão expirou. Abra o app em outra aba, entre de novo e volte aqui para clicar em Salvar.";
   return `Não foi possível salvar${etapa ? ` (${etapa})` : ""}. Detalhe técnico: ${msg || "sem resposta do banco"}. Seus dados continuam preenchidos.`;
 }
 
 async function usuario() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/entrar");
-  return { supabase, user };
+  const { db, user } = await contexto();
+  return { supabase: db, user };
+}
+
+/** Confere se o contrato é da proprietária logada antes de anexar algo a ele. */
+async function contratoEhDela(supabase: Awaited<ReturnType<typeof usuario>>["supabase"], contratoId: string, uid: string) {
+  const { data } = await supabase.from("contratos").select("id").eq("id", contratoId).eq("owner_id", uid).maybeSingle();
+  return !!data;
 }
 
 /** Cria ou atualiza inquilino + imóvel + contrato num formulário só. */
 export async function salvarInquilino(_: FormState, form: FormData): Promise<FormState> {
-  const { supabase } = await usuario();
+  const { supabase, user } = await usuario();
+  const uid = user.id;
   const inquilinoId = texto(form, "inquilino_id");
   const imovelId = texto(form, "imovel_id");
   const contratoId = texto(form, "contrato_id");
@@ -68,10 +70,7 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   if (juros != null && (juros < 0 || juros > 100)) return { erro: "Os juros devem ser um percentual entre 0 e 100." };
 
   const caucaoParcelada = form.get("caucao_parcelada") === "sim";
-  const {
-    data: { user: dono },
-  } = await supabase.auth.getUser();
-  const doDono = (p: unknown): p is string => typeof p === "string" && !!dono && p.startsWith(`${dono.id}/`);
+  const doDono = (p: unknown): p is string => typeof p === "string" && p.startsWith(`${uid}/`);
   let caucaoParcelas: { valor: number; data: string | null; comprovante: string | null }[] = [];
   if (caucaoParcelada) {
     try {
@@ -135,59 +134,58 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
 
   let idFinal = inquilinoId;
   if (inquilinoId && imovelId && contratoId) {
-    const r1 = await supabase.from("imoveis").update(imovel).eq("id", imovelId);
-    const r2 = await supabase.from("inquilinos").update(inquilino).eq("id", inquilinoId);
-    const r3 = await supabase.from("contratos").update(contrato).eq("id", contratoId);
+    const r1 = await supabase.from("imoveis").update(imovel).eq("id", imovelId).eq("owner_id", user.id);
+    const r2 = await supabase.from("inquilinos").update(inquilino).eq("id", inquilinoId).eq("owner_id", user.id);
+    const r3 = await supabase.from("contratos").update(contrato).eq("id", contratoId).eq("owner_id", user.id);
     if (r1.error) return { erro: erroBanco(r1.error, "imóvel") };
     if (r2.error) return { erro: erroBanco(r2.error, "inquilino") };
     if (r3.error) return { erro: erroBanco(r3.error, "contrato") };
   } else {
-    const { data: im, error: e1 } = await supabase.from("imoveis").insert(imovel).select("id").single();
+    const { data: im, error: e1 } = await supabase.from("imoveis").insert({ ...imovel, owner_id: uid }).select("id").single();
     if (e1 || !im) return { erro: erroBanco(e1, "imóvel") };
     const { data: inq, error: e2 } = await supabase
       .from("inquilinos")
-      .insert({ ...inquilino, imovel_id: im.id })
+      .insert({ ...inquilino, imovel_id: im.id, owner_id: uid })
       .select("id")
       .single();
     if (e2 || !inq) {
-      await supabase.from("imoveis").delete().eq("id", im.id);
+      await supabase.from("imoveis").delete().eq("id", im.id).eq("owner_id", user.id);
       return { erro: erroBanco(e2, "inquilino") };
     }
     const { data: ct, error: e3 } = await supabase
       .from("contratos")
-      .insert({ ...contrato, inquilino_id: inq.id, imovel_id: im.id })
+      .insert({ ...contrato, inquilino_id: inq.id, imovel_id: im.id, owner_id: uid })
       .select("id")
       .single();
     if (e3 || !ct) {
-      await supabase.from("inquilinos").delete().eq("id", inq.id);
-      await supabase.from("imoveis").delete().eq("id", im.id);
+      await supabase.from("inquilinos").delete().eq("id", inq.id).eq("owner_id", user.id);
+      await supabase.from("imoveis").delete().eq("id", im.id).eq("owner_id", user.id);
       return { erro: erroBanco(e3, "contrato") };
     }
     const contratoPath = texto(form, "contrato_path");
-    const { data: { user } } = await supabase.auth.getUser();
-    const meu = (p: unknown): p is string => typeof p === "string" && !!user && p.startsWith(`${user.id}/`);
+    const meu = doDono;
     if (meu(contratoPath)) {
       await supabase
         .from("contrato_documentos")
-        .insert({ contrato_id: ct.id, tipo: "contrato", nome: "Contrato de locação", arquivo_path: contratoPath });
+        .insert({ contrato_id: ct.id, tipo: "contrato", nome: "Contrato de locação", arquivo_path: contratoPath, owner_id: uid });
     }
     // anexos enviados na mesma página: foto, aditivos e laudo de entrada
     let anexos: { foto?: string; planta?: string; aditivos?: { path: string; nome: string }[]; laudoFotos?: string[] } = {};
     try {
       anexos = JSON.parse(String(form.get("anexos") ?? "{}"));
     } catch {}
-    if (meu(anexos.foto)) await supabase.from("imoveis").update({ foto_path: anexos.foto }).eq("id", im.id);
-    if (meu(anexos.planta)) await supabase.from("imoveis").update({ planta_path: anexos.planta }).eq("id", im.id);
+    if (meu(anexos.foto)) await supabase.from("imoveis").update({ foto_path: anexos.foto }).eq("id", im.id).eq("owner_id", user.id);
+    if (meu(anexos.planta)) await supabase.from("imoveis").update({ planta_path: anexos.planta }).eq("id", im.id).eq("owner_id", user.id);
     const aditivos = (anexos.aditivos ?? []).filter((a) => meu(a?.path));
     if (aditivos.length) {
       await supabase
         .from("contrato_documentos")
-        .insert(aditivos.map((a) => ({ contrato_id: ct.id, tipo: "aditivo", nome: String(a.nome ?? "Aditivo").slice(0, 200), arquivo_path: a.path })));
+        .insert(aditivos.map((a) => ({ owner_id: uid, contrato_id: ct.id, tipo: "aditivo", nome: String(a.nome ?? "Aditivo").slice(0, 200), arquivo_path: a.path })));
     }
     // laudo de entrada: feito fora do app e assinado pelas partes, aqui só é anexado
     const laudoArquivos = (anexos.laudoFotos ?? []).filter(meu);
     if (laudoArquivos.length) {
-      await supabase.from("laudos").insert({ contrato_id: ct.id, tipo: "laudo_entrada", texto: null, fotos: laudoArquivos });
+      await supabase.from("laudos").insert({ owner_id: uid, contrato_id: ct.id, tipo: "laudo_entrada", texto: null, fotos: laudoArquivos });
     }
     idFinal = inq.id;
   }
@@ -205,19 +203,20 @@ export async function registrarArquivo(a: Arquivo) {
   if (!a.path.startsWith(`${user.id}/`)) return { erro: "Caminho inválido." };
 
   if (a.tipo === "planta_imovel") {
-    const { data: antigo } = await supabase.from("imoveis").select("planta_path").eq("id", a.alvoId).single();
-    const { error } = await supabase.from("imoveis").update({ planta_path: a.path }).eq("id", a.alvoId);
+    const { data: antigo } = await supabase.from("imoveis").select("planta_path").eq("id", a.alvoId).eq("owner_id", user.id).single();
+    const { error } = await supabase.from("imoveis").update({ planta_path: a.path }).eq("id", a.alvoId).eq("owner_id", user.id);
     if (error) return { erro: "Não foi possível salvar a planta." };
     if (antigo?.planta_path && antigo.planta_path !== a.path) await supabase.storage.from("arquivos").remove([antigo.planta_path]);
   } else if (a.tipo === "foto_imovel") {
-    const { data: antigo } = await supabase.from("imoveis").select("foto_path").eq("id", a.alvoId).single();
-    const { error } = await supabase.from("imoveis").update({ foto_path: a.path }).eq("id", a.alvoId);
+    const { data: antigo } = await supabase.from("imoveis").select("foto_path").eq("id", a.alvoId).eq("owner_id", user.id).single();
+    const { error } = await supabase.from("imoveis").update({ foto_path: a.path }).eq("id", a.alvoId).eq("owner_id", user.id);
     if (error) return { erro: "Não foi possível salvar a foto." };
     if (antigo?.foto_path && antigo.foto_path !== a.path) await supabase.storage.from("arquivos").remove([antigo.foto_path]);
   } else {
+    if (!(await contratoEhDela(supabase, a.alvoId, user.id))) return { erro: "Contrato não encontrado." };
     const { error } = await supabase
       .from("contrato_documentos")
-      .insert({ contrato_id: a.alvoId, tipo: a.tipo, nome: a.nome ?? null, arquivo_path: a.path });
+      .insert({ owner_id: user.id, contrato_id: a.alvoId, tipo: a.tipo, nome: a.nome ?? null, arquivo_path: a.path });
     if (error) return { erro: "Não foi possível salvar o documento." };
   }
   revalidatePath("/inquilinos", "layout");
@@ -225,9 +224,9 @@ export async function registrarArquivo(a: Arquivo) {
 }
 
 export async function removerDocumento(form: FormData) {
-  const { supabase } = await usuario();
+  const { supabase, user } = await usuario();
   const id = String(form.get("id"));
-  const { data } = await supabase.from("contrato_documentos").delete().eq("id", id).select("arquivo_path").single();
+  const { data } = await supabase.from("contrato_documentos").delete().eq("id", id).eq("owner_id", user.id).select("arquivo_path").single();
   if (data?.arquivo_path) await supabase.storage.from("arquivos").remove([data.arquivo_path]);
   revalidatePath("/inquilinos", "layout");
 }
@@ -236,27 +235,28 @@ export async function salvarLaudo(l: { contratoId: string; tipo: "laudo_entrada"
   const { supabase, user } = await usuario();
   if (l.fotos.some((f) => !f.startsWith(`${user.id}/`))) return { erro: "Foto inválida." };
   if (!l.texto.trim() && l.fotos.length === 0) return { erro: "Escreva um texto ou adicione fotos." };
+  if (!(await contratoEhDela(supabase, l.contratoId, user.id))) return { erro: "Contrato não encontrado." };
   const { error } = await supabase
     .from("laudos")
-    .insert({ contrato_id: l.contratoId, tipo: l.tipo, texto: l.texto.trim() || null, data: l.data, fotos: l.fotos });
+    .insert({ owner_id: user.id, contrato_id: l.contratoId, tipo: l.tipo, texto: l.texto.trim() || null, data: l.data, fotos: l.fotos });
   if (error) return { erro: "Não foi possível salvar. Tente de novo." };
   revalidatePath("/inquilinos", "layout");
   return { ok: true };
 }
 
 export async function removerLaudo(form: FormData) {
-  const { supabase } = await usuario();
+  const { supabase, user } = await usuario();
   const id = String(form.get("id"));
-  const { data } = await supabase.from("laudos").delete().eq("id", id).select("fotos").single();
+  const { data } = await supabase.from("laudos").delete().eq("id", id).eq("owner_id", user.id).select("fotos").single();
   if (data?.fotos?.length) await supabase.storage.from("arquivos").remove(data.fotos);
   revalidatePath("/inquilinos", "layout");
 }
 
 export async function alternarContrato(form: FormData) {
-  const { supabase } = await usuario();
+  const { supabase, user } = await usuario();
   const id = String(form.get("id"));
   const ativo = form.get("ativo") === "true";
-  await supabase.from("contratos").update({ ativo }).eq("id", id);
+  await supabase.from("contratos").update({ ativo }).eq("id", id).eq("owner_id", user.id);
   revalidatePath("/inquilinos", "layout");
   revalidatePath("/painel");
 }

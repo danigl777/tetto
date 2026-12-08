@@ -1,12 +1,9 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { contexto } from "@/lib/db";
 import { sair } from "@/app/actions/auth";
 
 export default async function Ajustes() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { db: supabase, user } = await contexto();
   const { data: perfil } = await supabase.from("profiles").select("nome").eq("id", user!.id).maybeSingle();
 
   return (

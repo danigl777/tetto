@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { contexto } from "@/lib/db";
 import { linksTemporarios } from "@/lib/arquivos";
 import { brl, iniciais } from "@/lib/formatar";
 
 export default async function Inquilinos() {
-  const supabase = await createClient();
+  const { db: supabase, uid } = await contexto();
   const { data } = await supabase
     .from("inquilinos")
     .select("id, nome, telefone, imoveis(nome, tipo, foto_path), contratos(valor, dia_vencimento, ativo)")
+    .eq("owner_id", uid)
     .order("nome");
 
   const lista = (data ?? []) as any[];
