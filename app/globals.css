@@ -300,3 +300,8 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .visualizador-corpo iframe { width: 100%; height: 100%; border: 0; }
 .visualizador-corpo img { max-width: 100%; max-height: 100%; object-fit: contain; }
 @media (min-width: 960px) { .visualizador { padding: 32px 60px; } }
+
+.selo.carencia { background: rgba(0,0,0,.06); color: var(--cinza); white-space: nowrap; }
+.item.urgente .icone { background: var(--vermelho-bg); color: var(--vermelho); }
+.check-resolvido { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--cinza); cursor: pointer; flex: none; }
+.check-resolvido input { width: 22px; height: 22px; accent-color: var(--ouro); cursor: pointer; }

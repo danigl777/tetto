@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
-import { Icones } from "@/components/Icones";
+import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
 import { contexto } from "@/lib/db";
 import { brl, dataLonga, diasNoMes, hojeBR, iniciais, iso, mesAno, nomeMes, saudacao } from "@/lib/formatar";
 
@@ -10,7 +10,8 @@ type Linha = {
   imovel: string;
   valor: number;
   dia: number;
-  situacao: "pago" | "atrasado" | "aberto";
+  situacao: "pago" | "atrasado" | "aberto" | "carencia";
+  primeiro?: string;
 };
 
 export default async function Painel() {
@@ -26,7 +27,8 @@ export default async function Painel() {
   ]);
 
   const ultimoDia = diasNoMes(hoje.ano, hoje.mes);
-  const avisos: string[] = [];
+  const avisos: Aviso[] = [];
+  const mesRef = `${hoje.ano}-${String(hoje.mes).padStart(2, "0")}`;
   // contratos em carência (primeiro aluguel depois deste mês) ou que ainda não começaram ficam fora do mês
   const fimDoMes = iso(hoje.ano, hoje.mes, ultimoDia);
   const emCobranca = (contratos ?? []).filter((c: any) => {
@@ -35,7 +37,12 @@ export default async function Painel() {
   });
   const emCarencia = (contratos ?? []).filter((c: any) => !emCobranca.includes(c));
   for (const c of emCarencia as any[]) {
-    if (c.primeiro_aluguel) avisos.push(`${c.inquilinos?.nome ?? "Inquilino"}: em carência, primeiro aluguel vence em ${c.primeiro_aluguel.split("-").reverse().join("/")}`);
+    if (c.primeiro_aluguel) {
+      avisos.push({
+        chave: `carencia:${c.id}:${c.primeiro_aluguel}`,
+        texto: `${c.inquilinos?.nome ?? "Inquilino"}: em carência, primeiro aluguel vence em ${c.primeiro_aluguel.split("-").reverse().join("/")}`,
+      });
+    }
   }
   const linhas: Linha[] = emCobranca.map((c: any) => {
     const b: any = (boletos ?? []).find((x: any) => x.contrato_id === c.id);
@@ -46,16 +53,35 @@ export default async function Painel() {
     if (b?.situacao === "pago") situacao = "pago";
     else if (vencimento < hojeIso) situacao = "atrasado";
 
-    if (situacao === "atrasado") avisos.push(`${nome}: aluguel de ${nomeMes()} em atraso`);
+    if (situacao === "atrasado") avisos.push({ chave: `atraso:${c.id}:${mesRef}`, texto: `${nome}: aluguel de ${nomeMes()} em atraso`, urgente: true });
     else if (situacao === "aberto" && !b?.enviado_em && c.forma_pagamento !== "transferencia") {
       const faltam = dia - hoje.dia;
       const antecedencia = c.boleto_envio_dias ?? 10;
       if (faltam <= antecedencia) {
-        avisos.push(`${nome}: encaminhar o boleto (vence ${String(dia).padStart(2, "0")}/${String(hoje.mes).padStart(2, "0")}${faltam === 0 ? ", hoje" : faltam === 1 ? ", amanhã" : `, em ${faltam} dias`})`);
+        avisos.push({
+          chave: `boleto:${c.id}:${mesRef}`,
+          texto: `${nome}: encaminhar o boleto (vence ${String(dia).padStart(2, "0")}/${String(hoje.mes).padStart(2, "0")}${faltam === 0 ? ", hoje" : faltam === 1 ? ", amanhã" : `, em ${faltam} dias`})`,
+        });
       }
     }
     return { id: c.id, inquilino: nome, imovel: c.imoveis?.nome ?? "—", valor: Number(c.valor), dia: c.dia_vencimento, situacao };
   });
+
+  // avisos já marcados como resolvidos não voltam (se a migração 006 não rodou, nada é filtrado)
+  const { data: resolvidos } = await supabase.from("avisos_resolvidos").select("chave").eq("owner_id", uid);
+  const feitos = new Set((resolvidos ?? []).map((r: any) => r.chave));
+  const avisosAbertos = avisos.filter((a) => !feitos.has(a.chave));
+
+  const linhasCarencia: Linha[] = (emCarencia as any[]).map((c) => ({
+    id: c.id,
+    inquilino: c.inquilinos?.nome ?? "Inquilino",
+    imovel: c.imoveis?.nome ?? "—",
+    valor: Number(c.valor),
+    dia: c.dia_vencimento,
+    situacao: "carencia",
+    primeiro: c.primeiro_aluguel ?? c.inicio,
+  }));
+  const tabela = [...linhas, ...linhasCarencia];
 
   const recebido = (boletos ?? []).reduce((s: number, b: any) => {
     const baixa = Array.isArray(b.baixas) ? b.baixas[0] : b.baixas;
@@ -100,7 +126,7 @@ export default async function Painel() {
 
       <div className="painel-grade">
         <section className="secao">
-          {linhas.length === 0 ? (
+          {tabela.length === 0 ? (
             <div className="vidro vazio">
               <h2>Nenhum inquilino ainda</h2>
               <p className="sutil">Quando você cadastrar imóveis, inquilinos e contratos, os aluguéis de {mesAno().toLowerCase()} aparecem aqui.</p>
@@ -111,7 +137,7 @@ export default async function Painel() {
               <table className="tabela">
                 <thead><tr><th>INQUILINO</th><th>IMÓVEL</th><th>VENCIMENTO</th><th style={{ textAlign: "right" }}>SITUAÇÃO</th></tr></thead>
                 <tbody>
-                  {linhas.map((l) => (
+                  {tabela.map((l) => (
                     <tr key={l.id}>
                       <td><b>{iniciais(l.inquilino)} · {l.inquilino}</b><br />{brl(l.valor)}</td>
                       <td>{l.imovel}</td>
@@ -120,6 +146,7 @@ export default async function Painel() {
                         {l.situacao === "pago" && <span className="selo ok">Pago</span>}
                         {l.situacao === "aberto" && <span className="selo aberto">Em dia</span>}
                         {l.situacao === "atrasado" && <span className="selo atraso">Atrasado</span>}
+                        {l.situacao === "carencia" && <span className="selo carencia">Carência até {l.primeiro?.split("-").reverse().join("/")}</span>}
                       </td>
                     </tr>
                   ))}
@@ -131,16 +158,7 @@ export default async function Painel() {
 
         <section className="secao">
           <span className="rotulo">Precisa de atenção</span>
-          {avisos.length === 0 ? (
-            <div className="vidro vazio"><p className="sutil" style={{ margin: 0 }}>Nada pendente agora.</p></div>
-          ) : (
-            avisos.map((a, i) => (
-              <div key={i} className="vidro item">
-                <span className="icone">{Icones.alerta}</span>
-                <span>{a}</span>
-              </div>
-            ))
-          )}
+          <ListaAvisos avisos={avisosAbertos} />
         </section>
       </div>
     </>
