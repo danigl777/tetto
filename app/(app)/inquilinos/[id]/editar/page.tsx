@@ -27,6 +27,7 @@ export default async function Editar({ params }: { params: Promise<{ id: string 
           em_condominio: !!imovel?.em_condominio || !!imovel?.site_condominio,
           site_condominio: imovel?.site_condominio,
           valor: contrato ? Number(contrato.valor) : undefined,
+          reajuste_valor: contrato?.reajuste_valor != null ? Number(contrato.reajuste_valor) : null,
           dia_vencimento: contrato?.dia_vencimento,
           inicio: contrato?.inicio,
           fim: contrato?.fim,

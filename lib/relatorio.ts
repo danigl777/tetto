@@ -106,7 +106,7 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
   const pendentes: Pendente[] = [
     ...(contratos ?? [])
       .filter((c: any) => cobraNoMes(c, m) && !pagos.has(c.id))
-      .map((c: any) => ({ tipo: "receber" as const, descricao: `Aluguel · ${c.inquilinos?.nome ?? "Inquilino"}`, vencimento: vencimentoNoMes(c, m), valor: Number(c.valor) + somaEncargos(encargosNoMes(contas ?? [], c.inquilino_id, m)) })),
+      .map((c: any) => ({ tipo: "receber" as const, descricao: `Aluguel · ${c.inquilinos?.nome ?? "Inquilino"}`, vencimento: vencimentoNoMes(c, m), valor: Number(c.valor) + somaEncargos(encargosNoMes(contas ?? [], c, m)) })),
     ...(contas ?? [])
       .filter((c: any) => c.origem !== "inquilino" && contaNoMes(c, m) && !contasPagas.has(c.id))
       .map((c: any) => ({ tipo: "pagar" as const, descricao: c.descricao, vencimento: vencimentoContaNoMes(c, m), valor: Number(c.valor) })),

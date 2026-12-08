@@ -38,11 +38,16 @@ export function vencimentoContaNoMes(c: ContaBase, m: Mes) {
 }
 
 /** Contas que o inquilino reembolsa (IPTU, condomínio…): entram no boleto dele no mês */
-export type Encargo = { descricao: string; valor: number };
-export function encargosNoMes(contas: any[], inquilinoId: string, m: Mes): Encargo[] {
-  return (contas ?? [])
-    .filter((c) => c.reembolso && c.inquilino_id === inquilinoId && contaNoMes(c, m))
-    .map((c) => ({ descricao: c.categoria || c.descricao, valor: Number(c.valor) }));
+export type Encargo = { descricao: string; valor: number; reajuste?: boolean };
+/** O que soma ao aluguel base no mês: o reajuste já aplicado (IGP-M/IPCA) e as contas que o inquilino reembolsa */
+export function encargosNoMes(contas: any[], ct: { inquilino_id: string; reajuste_valor?: number | string | null; indice_reajuste?: string | null }, m: Mes): Encargo[] {
+  const reaj = Number(ct.reajuste_valor ?? 0);
+  return [
+    ...(reaj > 0 ? [{ descricao: `Reajuste ${ct.indice_reajuste || "IGP-M"}`, valor: reaj, reajuste: true }] : []),
+    ...(contas ?? [])
+      .filter((c) => c.reembolso && c.inquilino_id === ct.inquilino_id && contaNoMes(c, m))
+      .map((c) => ({ descricao: c.categoria || c.descricao, valor: Number(c.valor) })),
+  ];
 }
 export const somaEncargos = (e: Encargo[]) => Math.round(e.reduce((t, x) => t + x.valor, 0) * 100) / 100;
 

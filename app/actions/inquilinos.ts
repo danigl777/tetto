@@ -69,6 +69,7 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
     return Number.isFinite(v) ? v : null;
   };
   const multa = await opcional("multa_percentual");
+  const reajusteValor = await opcional("reajuste_valor");
   const juros = await opcional("juros_percentual_mes");
   const protesto = await opcional("protesto_dias");
   const caucao = await opcional("caucao_valor");
@@ -125,6 +126,7 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
     inicio,
     fim,
     indice_reajuste: texto(form, "indice_reajuste") ?? "IGP-M",
+    ...(reajusteValor != null || contratoId ? { reajuste_valor: reajusteValor && reajusteValor > 0 ? Math.round(reajusteValor * 100) / 100 : null } : {}),
     forma_pagamento: transferencia ? "transferencia" : "boleto",
     dados_bancarios: transferencia ? texto(form, "dados_bancarios") : null,
     multa_percentual: multa,
@@ -143,7 +145,13 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   if (inquilinoId && imovelId && contratoId) {
     const r1 = await supabase.from("imoveis").update(imovel).eq("id", imovelId).eq("owner_id", user.id);
     const r2 = await supabase.from("inquilinos").update(inquilino).eq("id", inquilinoId).eq("owner_id", user.id);
-    const r3 = await supabase.from("contratos").update(contrato).eq("id", contratoId).eq("owner_id", user.id);
+    let r3 = await supabase.from("contratos").update(contrato).eq("id", contratoId).eq("owner_id", user.id);
+    // sem a migração 018 a coluna do reajuste não existe: salva o resto
+    if (r3.error && /reajuste_valor/.test(r3.error.message ?? "")) {
+      if (reajusteValor) return { erro: "Para lançar o reajuste já aplicado, rode a migração 018 no Supabase." };
+      const { reajuste_valor: _, ...semReajuste } = contrato as Record<string, unknown>;
+      r3 = await supabase.from("contratos").update(semReajuste).eq("id", contratoId).eq("owner_id", user.id);
+    }
     if (r1.error) return { erro: erroBanco(r1.error, "imóvel") };
     if (r2.error) return { erro: erroBanco(r2.error, "inquilino") };
     if (r3.error) return { erro: erroBanco(r3.error, "contrato") };

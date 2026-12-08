@@ -14,7 +14,7 @@ export type DadosRecibo = {
   vencimento: string; // dd/mm/aaaa
   pagamento: string; // dd/mm/aaaa
   valorAluguel: number;
-  encargos?: { descricao: string; valor: number }[]; // IPTU, condomínio… reembolsados junto
+  encargos?: { descricao: string; valor: number; reajuste?: boolean }[]; // reajuste aplicado, IPTU, condomínio… cobrados junto
   valorPago: number;
   assinatura: { nome: string; em: string; codigo: string };
   /** certificado A1: o PDF sai assinado digitalmente (ICP-Brasil) */
@@ -58,7 +58,7 @@ export async function gerarReciboPDF(d: DadosRecibo) {
 
   // ---- conteúdo
   const docInq = d.inquilino.documento ? `, inscrito(a) sob nº ${d.inquilino.documento}` : "";
-  const texto = `Recebi de ${d.inquilino.nome}${docInq}, a importância de ${brl(d.valorPago)} (${reaisPorExtenso(d.valorPago)}), referente ao aluguel${d.encargos?.length ? ` e encargos (${d.encargos.map((e) => e.descricao).join(", ")})` : ""} de ${d.referencia} do imóvel situado em ${d.imovel}.`;
+  const texto = `Recebi de ${d.inquilino.nome}${docInq}, a importância de ${brl(d.valorPago)} (${reaisPorExtenso(d.valorPago)}), referente ao aluguel${d.encargos?.some((e) => e.reajuste) ? " reajustado" : ""}${d.encargos?.some((e) => !e.reajuste) ? ` e encargos (${d.encargos.filter((e) => !e.reajuste).map((e) => e.descricao).join(", ")})` : ""} de ${d.referencia} do imóvel situado em ${d.imovel}.`;
   const paragrafo = quebra(texto);
   const linhas: [string, string][] = [
     ["Referência", d.referencia],

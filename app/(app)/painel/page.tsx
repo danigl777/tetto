@@ -109,7 +109,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         });
       }
     }
-    const encargos = somaEncargos(encargosNoMes((contasMes ?? []) as any[], c.inquilino_id, { ano: hoje.ano, mes: hoje.mes }));
+    const encargos = somaEncargos(encargosNoMes((contasMes ?? []) as any[], c, { ano: hoje.ano, mes: hoje.mes }));
     if (vencimento === hojeIso) doDia.push({ id: `a:${c.id}`, tipo: "aluguel", nome: `Aluguel · ${nome}`, detalhe: c.imoveis?.nome ?? "", valor: Number(b?.valor ?? c.valor) + encargos, pago: situacao === "pago", href: `/financeiro` });
     return { id: c.id, inquilino: nome, imovel: c.imoveis?.nome ?? "—", valor: Number(c.valor) + encargos, dia: c.dia_vencimento, situacao };
   });

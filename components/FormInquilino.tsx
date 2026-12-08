@@ -33,6 +33,7 @@ export type DadosInquilino = {
   inicio?: string;
   fim?: string | null;
   indice_reajuste?: string;
+  reajuste_valor?: number | null;
   forma_pagamento?: "boleto" | "transferencia";
   dados_bancarios?: string | null;
   multa_percentual?: number | null;
@@ -281,6 +282,10 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
             <option>IPCA</option>
           </select>
         </div>
+        <Campo nome="reajuste_valor" rotulo="Reajuste já aplicado (R$ por mês)" valor={num(d.reajuste_valor)} dica="ex.: 1.250,00" inputMode="decimal" />
+        <p className="sutil" style={{ margin: "-6px 0 14px", fontSize: 14 }}>
+          Correção que já entrou no aluguel. Fica separada do valor base e soma no boleto e no recibo.
+        </p>
       </section>
 
       <section className="vidro bloco parte-2">

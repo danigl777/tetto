@@ -137,7 +137,7 @@ export async function darBaixa(dados: {
     const { data: perfil } = await db.from("profiles").select("*").eq("id", uid).maybeSingle();
     // IPTU/condomínio que o inquilino reembolsa neste mês (sem a migração 017, nenhum)
     const { data: contasReemb } = await db.from("contas").select("*").eq("owner_id", uid).eq("inquilino_id", c.inquilino_id).eq("reembolso", true);
-    const encargos = encargosNoMes(contasReemb ?? [], c.inquilino_id, m);
+    const encargos = encargosNoMes(contasReemb ?? [], c, m);
     const codigo = codigoVerificacao();
     const assinadoEm = new Date();
     const inq = c.inquilinos ?? {};
