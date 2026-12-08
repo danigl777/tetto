@@ -1003,3 +1003,12 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .campo label.conta-opcao { font-size: 13.5px; }
 .conta-opcao-valor { white-space: nowrap; font-weight: 600; }
 @media (min-width: 960px) { .composicao-corpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } }
+.contas-escolhidas { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+.contas-escolhidas .link { align-self: flex-start; font-size: 13px; margin-top: 2px; }
+.conta-escolhida { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--linha); }
+.conta-escolhida b { font-weight: 600; overflow-wrap: anywhere; }
+.conta-escolhida span { white-space: nowrap; }
+.escolher-fim { display: flex; justify-content: flex-end; padding: 6px 10px; }
+.composicao-soma .linha-dado { padding: 4px 0; font-size: 13.5px; }
+.composicao-extras { margin-top: auto; padding-top: 10px; }
+.composicao-lista .contas-escolhidas { flex-direction: row; }

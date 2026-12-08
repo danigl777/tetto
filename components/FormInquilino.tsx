@@ -291,7 +291,7 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
         </p>
         {d.contas_reembolso && (
           <div className="campo">
-            <label>Contas que o inquilino reembolsa no boleto (condomínio, IPTU…)</label>
+            <label>Condomínio e IPTU reembolsados no boleto</label>
             <input type="hidden" name="reembolso_presente" value="1" />
             <EscolherContas contas={d.contas_reembolso} marcadas={reembolsos} mudar={setReembolsos} nome="reembolso_contas" />
             <span className="sutil dica">Nós pagamos a conta e o valor dela entra no boleto do aluguel.</span>

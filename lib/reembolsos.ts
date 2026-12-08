@@ -15,6 +15,8 @@ export async function contasParaReembolso(db: any, uid: string, inquilinoId: str
   const nomeGalpao = new Map(((galpoes ?? []) as any[]).map((g) => [g.id, g.nome]));
   const nomeInq = new Map(((contratos ?? []) as any[]).map((c) => [c.inquilino_id, (Array.isArray(c.inquilinos) ? c.inquilinos[0] : c.inquilinos)?.nome ?? "outro inquilino"]));
   return ((contas ?? []) as any[])
+    // só condomínio e IPTU
+    .filter((c) => /condom|iptu/i.test(`${c.categoria ?? ""} ${c.descricao ?? ""}`))
     .filter((c) => (c.repete_mensal ? !c.fim || c.fim >= inicioMes : c.vencimento >= inicioMes))
     .map((c) => ({
       id: c.id,

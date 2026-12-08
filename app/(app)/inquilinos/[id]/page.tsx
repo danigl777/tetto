@@ -205,13 +205,16 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
             <Linha rotulo="Vigência" valor={`${dataBR(contrato.inicio)} a ${contrato.fim ? dataBR(contrato.fim) : "sem data"}`} />
             {contrato.primeiro_aluguel && <Linha rotulo="Primeiro aluguel" valor={`vence em ${dataBR(contrato.primeiro_aluguel)} (carência até lá)`} />}
             <Linha rotulo="Reajuste" valor={contrato.indice_reajuste} />
-            <ComposicaoBoleto contratoId={contrato.id} aluguel={Number(contrato.valor)} indice={contrato.indice_reajuste ?? "IGP-M"} reajusteInicial={contrato.reajuste_valor != null ? Number(contrato.reajuste_valor) : null} contas={contasOpcoes} />
-            <div style={{ marginTop: 12 }}><Link href={`/inquilinos/${inq.id}/extrato`} className="botao secundario pequeno">Extrato de locação (atrasos e pagamentos)</Link></div>
-            <form action={alternarContrato} style={{ marginTop: 14 }}>
-              <input type="hidden" name="id" value={contrato.id} />
-              <input type="hidden" name="ativo" value={String(!contrato.ativo)} />
-              <button className="link sutil">{contrato.ativo ? "Encerrar contrato" : "Reativar contrato"}</button>
-            </form>
+            <ComposicaoBoleto contratoId={contrato.id} aluguel={Number(contrato.valor)} indice={contrato.indice_reajuste ?? "IGP-M"} reajusteInicial={contrato.reajuste_valor != null ? Number(contrato.reajuste_valor) : null} contas={contasOpcoes}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+              <Link href={`/inquilinos/${inq.id}/extrato`} className="botao secundario pequeno">Extrato de locação (atrasos e pagamentos)</Link>
+              <form action={alternarContrato}>
+                <input type="hidden" name="id" value={contrato.id} />
+                <input type="hidden" name="ativo" value={String(!contrato.ativo)} />
+                <button className="link sutil">{contrato.ativo ? "Encerrar contrato" : "Reativar contrato"}</button>
+              </form>
+            </div>
+            </ComposicaoBoleto>
           </Aba>
         )}
 

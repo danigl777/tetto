@@ -9,9 +9,22 @@ export type ContaOpcao = { id: string; descricao: string; categoria: string | nu
 const texto = (v: number | null) => (v ? v.toFixed(2).replace(".", ",") : "");
 const numero = (t: string) => (t.trim() ? Number(t.replace(/\./g, "").replace(",", ".")) : null);
 
-/** Lista de contas a pagar com caixinha: as marcadas o inquilino reembolsa no boleto. Usada na ficha e no Editar. */
-export function EscolherContas({ contas, marcadas, mudar, nome }: { contas: ContaOpcao[]; marcadas: string[]; mudar: (ids: string[]) => void; nome?: string }) {
-  if (contas.length === 0) return <p className="sutil" style={{ fontSize: 13, margin: 0 }}>Nenhuma conta a pagar cadastrada. Cadastre o condomínio e o IPTU em Financeiro e volte aqui para ligar.</p>;
+/** Condomínio e IPTU com caixinha: os marcados o inquilino reembolsa. Depois de escolher, mostra só os escolhidos até clicar em Editar. */
+export function EscolherContas({ contas, marcadas, mudar, nome, compacto }: { contas: ContaOpcao[]; marcadas: string[]; mudar: (ids: string[]) => void; nome?: string; compacto?: boolean }) {
+  const [aberta, setAberta] = useState(marcadas.length === 0);
+  if (contas.length === 0) return <p className="sutil" style={{ fontSize: 13, margin: 0 }}>Nenhum condomínio ou IPTU nas contas a pagar. Cadastre em Financeiro e volte aqui para ligar.</p>;
+  const escolhidas = contas.filter((c) => marcadas.includes(c.id));
+  if (!aberta) {
+    return (
+      <div className="contas-escolhidas">
+        {nome && marcadas.map((id) => <input key={id} type="hidden" name={nome} value={id} />)}
+        {escolhidas.length === 0 ? <span className="sutil">Nenhuma conta ligada.</span> : compacto ? null : escolhidas.map((c) => (
+          <span key={c.id} className="conta-escolhida"><b>{c.descricao}</b><span>{brl(c.valor)}</span></span>
+        ))}
+        <button type="button" className="link" onClick={() => setAberta(true)}>{compacto ? "Editar condomínio e IPTU" : "Editar"}</button>
+      </div>
+    );
+  }
   return (
     <div className="escolher-contas">
       {contas.map((c) => (
@@ -21,11 +34,12 @@ export function EscolherContas({ contas, marcadas, mudar, nome }: { contas: Cont
           <span className="conta-opcao-valor">{brl(c.valor)}</span>
         </label>
       ))}
+      {marcadas.length > 0 && <div className="escolher-fim"><button type="button" className="botao secundario pequeno" onClick={() => setAberta(false)}>Pronto</button></div>}
     </div>
   );
 }
 
-export default function ComposicaoBoleto({ contratoId, aluguel, indice, reajusteInicial, contas }: { contratoId: string; aluguel: number; indice: string; reajusteInicial: number | null; contas: ContaOpcao[] }) {
+export default function ComposicaoBoleto({ contratoId, aluguel, indice, reajusteInicial, contas, children }: { contratoId: string; aluguel: number; indice: string; reajusteInicial: number | null; contas: ContaOpcao[]; children?: React.ReactNode }) {
   const iniciais = contas.filter((c) => c.marcada).map((c) => c.id);
   const [reajuste, setReajuste] = useState(texto(reajusteInicial));
   const [marcadas, setMarcadas] = useState<string[]>(iniciais);
@@ -33,23 +47,19 @@ export default function ComposicaoBoleto({ contratoId, aluguel, indice, reajuste
   const [pendente, iniciar] = useTransition();
   const escolhidas = contas.filter((c) => marcadas.includes(c.id));
   const total = aluguel + (numero(reajuste) ?? 0) + escolhidas.reduce((t, c) => t + c.valor, 0);
+  const salvar = () =>
+    iniciar(async () => {
+      const r = await salvarComposicao(contratoId, { reajuste: numero(reajuste), contas: marcadas });
+      setMsg("erro" in r ? { ok: false, t: r.erro } : { ok: true, t: "Salvo" });
+    });
   const mudou = reajuste !== texto(reajusteInicial) || marcadas.length !== iniciais.length || marcadas.some((id) => !iniciais.includes(id));
   return (
-    <form
-      className="composicao"
-      onSubmit={(e) => {
-        e.preventDefault();
-        iniciar(async () => {
-          const r = await salvarComposicao(contratoId, { reajuste: numero(reajuste), contas: marcadas });
-          setMsg("erro" in r ? { ok: false, t: r.erro } : { ok: true, t: "Salvo" });
-        });
-      }}
-    >
+    <div className="composicao">
       <div className="composicao-cab">
         <span className="rotulo">Composição do boleto</span>
         <span className="composicao-acoes">
           {msg && <span className={msg.ok ? "texto-ok" : "texto-atraso"} style={{ fontSize: 13 }}>{msg.t}</span>}
-          <button className="botao pequeno" disabled={pendente || !mudou}>{pendente ? "Salvando…" : "Salvar"}</button>
+          <button type="button" className="botao pequeno" disabled={pendente || !mudou} onClick={salvar}>{pendente ? "Salvando…" : "Salvar"}</button>
         </span>
       </div>
       <div className="composicao-corpo">
@@ -65,10 +75,11 @@ export default function ComposicaoBoleto({ contratoId, aluguel, indice, reajuste
           <div className="linha-dado composicao-total"><span>Total do boleto</span><b>{brl(total)}</b></div>
         </div>
         <div className="composicao-lista">
-          <span className="sutil" style={{ fontSize: 12.5 }}>Marque as contas que nós pagamos e o inquilino reembolsa junto com o aluguel:</span>
-          <EscolherContas contas={contas} marcadas={marcadas} mudar={(ids) => { setMsg(null); setMarcadas(ids); }} />
+          <span className="sutil" style={{ fontSize: 12.5 }}>Condomínio e IPTU que nós pagamos e o inquilino reembolsa junto com o aluguel:</span>
+          <EscolherContas compacto contas={contas} marcadas={marcadas} mudar={(ids) => { setMsg(null); setMarcadas(ids); }} />
+          {children && <div className="composicao-extras">{children}</div>}
         </div>
       </div>
-    </form>
+    </div>
   );
 }
