@@ -87,7 +87,7 @@ export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinha
         <div className="aluguel-quem">
           <span className="aluguel-nome">{c.descricao}</span>
           <span className="sutil">
-            {[c.categoria, d.inquilino, c.repeteMensal ? "todo mês" : null].filter(Boolean).join(" · ") || (doInquilino ? "Do inquilino" : "Minha conta")}
+            {[c.categoria, d.inquilino, c.repeteMensal ? "todo mês" : null].filter(Boolean).join(" · ") || "Conta"}
           </span>
         </div>
         <span className={`selo ${selo}`}>{rotulo}</span>

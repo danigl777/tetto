@@ -19,4 +19,4 @@ export function vencimentoContaNoMes(c: ContaBase, m: Mes) {
   return iso(m.ano, m.mes, Math.min(dia, diasNoMes(m.ano, m.mes)));
 }
 
-export const CATEGORIAS = ["IPTU", "Condomínio", "Água", "Luz", "Gás", "Seguro", "Manutenção", "Imposto", "Taxa", "Outros"];
+export const CATEGORIAS = ["IPTU", "Condomínio", "Seguro", "Manutenção", "Imposto", "Taxa", "Outros"];

@@ -6,7 +6,7 @@ import { NOME_SITUACAO, NOME_TIPO, type Item } from "@/lib/itens";
 const SELO = { pago: "ok", atrasado: "atraso", aberto: "aberto", enviado: "aberto" } as const;
 
 export default function PlanilhaFinanceiro({ itens, nomeArquivo }: { itens: Item[]; nomeArquivo: string }) {
-  const total = itens.reduce((s, i) => s + (i.tipo === "pagar" ? -i.valor : i.tipo === "receber" ? i.valor : 0), 0);
+  const total = itens.reduce((s, i) => s + (i.tipo === "pagar" ? -i.valor : i.valor), 0);
 
   function baixar() {
     const num = (v: number | null) => (v == null ? "" : v.toFixed(2).replace(".", ","));
@@ -55,7 +55,7 @@ export default function PlanilhaFinanceiro({ itens, nomeArquivo }: { itens: Item
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={4}><b>Saldo previsto</b> <span className="sutil">(a receber − a pagar; contas do inquilino não entram)</span></td>
+              <td colSpan={4}><b>Saldo previsto</b> <span className="sutil">(a receber − a pagar)</span></td>
               <td className="num"><b>{brl(total)}</b></td>
               <td colSpan={2} />
             </tr>

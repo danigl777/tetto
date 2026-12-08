@@ -15,7 +15,7 @@ const paraNumero = (t: string) => Number(t.replace(/\./g, "").replace(",", "."))
 
 export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { inicial?: DadosConta; inquilinos: Inq[]; fechar: () => void; hoje: string; mes?: string }) {
   const router = useRouter();
-  const [origem, setOrigem] = useState<DadosConta["origem"]>(inicial?.origem ?? "proprietaria");
+  const origem = "proprietaria" as const;
   const [inquilinoId, setInquilinoId] = useState(inicial?.inquilinoId ?? "");
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
   const [categoria, setCategoria] = useState(inicial?.categoria ?? "");
@@ -70,17 +70,9 @@ export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { 
     <Janela titulo={inicial?.id ? "Editar conta" : "Nova conta"} rotulo="Contas" fechar={fechar} travada={pendente}>
       <form onSubmit={salvar}>
         <div className="campo">
-          <label>Quem paga</label>
-          <div className="escolha-dupla">
-            <button type="button" className={origem === "proprietaria" ? "ativo" : ""} onClick={() => setOrigem("proprietaria")}>Eu pago</button>
-            <button type="button" className={origem === "inquilino" ? "ativo" : ""} onClick={() => setOrigem("inquilino")}>O inquilino paga</button>
-          </div>
-          {origem === "inquilino" && <span className="sutil" style={{ fontSize: 14 }}>Para acompanhar se o inquilino pagou (ex.: IPTU, condomínio, luz).</span>}
-        </div>
-        <div className="campo">
-          <label htmlFor="ct-inq">Inquilino{origem === "proprietaria" ? " (opcional)" : ""}</label>
+          <label htmlFor="ct-inq">Referente ao inquilino (opcional)</label>
           <select id="ct-inq" value={inquilinoId} onChange={(e) => setInquilinoId(e.target.value)}>
-            <option value="">{origem === "proprietaria" ? "Nenhum / geral" : "Escolha…"}</option>
+            <option value="">Nenhum / geral</option>
             {inquilinos.map((i) => (
               <option key={i.id} value={i.id}>{i.nome}</option>
             ))}

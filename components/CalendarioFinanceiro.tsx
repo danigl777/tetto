@@ -52,7 +52,6 @@ export default function CalendarioFinanceiro({ itens, ano, mes, hoje }: { itens:
       <div className="cal-legenda">
         <span><span className="bolinha receber" /> A receber</span>
         <span><span className="bolinha pagar" /> A pagar</span>
-        <span><span className="bolinha inquilino" /> Do inquilino</span>
       </div>
       </div>
       <div className="cal-detalhe">

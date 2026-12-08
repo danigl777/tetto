@@ -77,11 +77,11 @@ export default async function Painel() {
     const mHoje = { ano: hoje.ano, mes: hoje.mes };
     const pagas = new Set((pagasMes ?? []).map((p: any) => p.conta_id));
     for (const c of (contasMes ?? []) as any[]) {
-      if (c.lembrete === false || !contaNoMes(c, mHoje) || pagas.has(c.id)) continue;
+      if (c.origem === "inquilino" || c.lembrete === false || !contaNoMes(c, mHoje) || pagas.has(c.id)) continue;
       const venc = vencimentoContaNoMes(c, mHoje);
       const faltam = Math.round((Date.parse(venc) - Date.parse(hojeIso)) / 86400000);
       if (faltam > 3) continue;
-      const quem = c.origem === "inquilino" ? `${c.inquilinos?.nome ?? "Inquilino"}: ` : "";
+      const quem = "";
       const quando = faltam < 0 ? "venceu" : faltam === 0 ? "vence hoje" : faltam === 1 ? "vence amanhã" : `vence em ${faltam} dias`;
       avisos.push({
         chave: `conta:${c.id}:${mesRef}`,

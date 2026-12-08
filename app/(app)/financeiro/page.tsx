@@ -20,7 +20,6 @@ const FILTROS = [
   ["todas", "Todas"],
   ["receber", "A receber"],
   ["pagar", "A pagar"],
-  ["inquilino", "Do inquilino"],
 ] as const;
 type Visao = (typeof VISOES)[number][0];
 type Filtro = (typeof FILTROS)[number][0];
@@ -93,7 +92,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const linhasContas: DadosLinhaConta[] = erroContas
     ? []
     : (contas ?? [])
-        .filter((c: any) => contaNoMes(c, m))
+        .filter((c: any) => c.origem !== "inquilino" && contaNoMes(c, m))
         .map((c: any) => {
           const p: any = (pagamentos ?? []).find((x: any) => x.conta_id === c.id);
           const vencimento = vencimentoContaNoMes(c, m);
@@ -120,8 +119,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
           } as DadosLinhaConta;
         })
         .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
-  const minhas = linhasContas.filter((l) => l.conta.origem === "proprietaria");
-  const doInquilino = linhasContas.filter((l) => l.conta.origem === "inquilino");
+  const minhas = linhasContas;
 
   // ---- lançamentos unificados (planilha e calendário)
   const itens: Item[] = [
@@ -139,9 +137,9 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     })),
     ...linhasContas.map<Item>((l) => ({
       id: `c:${l.conta.id}`,
-      tipo: l.conta.origem === "inquilino" ? "inquilino" : "pagar",
+      tipo: "pagar",
       descricao: l.conta.descricao,
-      pessoa: l.conta.origem === "inquilino" ? l.inquilino ?? "Inquilino" : "Você",
+      pessoa: l.inquilino ?? "Você",
       detalhe: l.conta.categoria,
       vencimento: l.vencimento,
       valor: l.conta.valor,
@@ -177,21 +175,11 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     ),
     mostrar("pagar") && !erroContas && (
       <section key="p" className="coluna-fin vidro">
-        <h2 className="titulo-coluna"><span className="bolinha pagar" /> Minhas contas <span className="sutil">{minhas.length}</span></h2>
+        <h2 className="titulo-coluna"><span className="bolinha pagar" /> Contas a pagar <span className="sutil">{minhas.length}</span></h2>
         <div className="coluna-rolagem">
           {minhas.length === 0
             ? vazio("Nenhuma conta sua neste mês. Use “+ Nova conta” para cadastrar IPTU, condomínio, seguro…")
             : minhas.map((d) => <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} inquilinos={listaInquilinos} />)}
-        </div>
-      </section>
-    ),
-    mostrar("inquilino") && !erroContas && (
-      <section key="i" className="coluna-fin vidro">
-        <h2 className="titulo-coluna"><span className="bolinha inquilino" /> Contas do inquilino <span className="sutil">{doInquilino.length}</span></h2>
-        <div className="coluna-rolagem">
-          {doInquilino.length === 0
-            ? vazio("Nenhuma conta do inquilino para acompanhar neste mês.")
-            : doInquilino.map((d) => <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} inquilinos={listaInquilinos} />)}
         </div>
       </section>
     ),
