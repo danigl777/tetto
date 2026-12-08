@@ -162,24 +162,46 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const mostrar = (f: Filtro) => filtro === "todas" || filtro === f;
 
   const vazio = (t: string) => <p className="sutil vazio-coluna">{t}</p>;
+  const aluguelCard = (l: DadosLinha) => <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao={perfil?.nome ?? ""} />;
+  const contaCard = (d: DadosLinhaConta) => <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} inquilinos={listaInquilinos} />;
+  const pasta = (titulo: string, total: number, filhos: React.ReactNode[]) =>
+    filhos.length > 0 && (
+      <details className="pasta-pagas">
+        <summary>
+          <span>📁 {titulo}</span>
+          <span className="sutil">{filhos.length} · {brl(total)}</span>
+        </summary>
+        <div className="pasta-pagas-corpo">{filhos}</div>
+      </details>
+    );
+  const aReceberAbertos = alugueis.filter((l) => !l.baixa);
+  const recebidos = alugueis.filter((l) => l.baixa);
+  const contasAbertas = minhas.filter((d) => !d.pago);
+  const contasPagas = minhas.filter((d) => d.pago);
   const colunas = [
     mostrar("receber") && (
       <section key="r" className="coluna-fin vidro">
-        <h2 className="titulo-coluna"><span className="bolinha receber" /> Aluguéis a receber <span className="sutil">{alugueis.length}</span></h2>
+        <h2 className="titulo-coluna"><span className="bolinha receber" /> Aluguéis a receber <span className="sutil">{aReceberAbertos.length}</span></h2>
         <div className="coluna-rolagem">
           {alugueis.length === 0
             ? vazio(`Nenhum aluguel a receber em ${nomeDoMes(m).toLowerCase()}.`)
-            : alugueis.map((l) => <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao={perfil?.nome ?? ""} />)}
+            : aReceberAbertos.length === 0
+              ? vazio("Todos os aluguéis do mês foram recebidos.")
+              : aReceberAbertos.map(aluguelCard)}
+          {pasta("Aluguéis recebidos", recebidos.reduce((s, l) => s + (l.baixa?.valorPago ?? 0), 0), recebidos.map(aluguelCard))}
         </div>
       </section>
     ),
     mostrar("pagar") && !erroContas && (
       <section key="p" className="coluna-fin vidro">
-        <h2 className="titulo-coluna"><span className="bolinha pagar" /> Contas a pagar <span className="sutil">{minhas.length}</span></h2>
+        <h2 className="titulo-coluna"><span className="bolinha pagar" /> Contas a pagar <span className="sutil">{contasAbertas.length}</span></h2>
         <div className="coluna-rolagem">
           {minhas.length === 0
             ? vazio("Nenhuma conta sua neste mês. Use “+ Nova conta” para cadastrar IPTU, condomínio, seguro…")
-            : minhas.map((d) => <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} inquilinos={listaInquilinos} />)}
+            : contasAbertas.length === 0
+              ? vazio("Todas as contas do mês estão pagas.")
+              : contasAbertas.map(contaCard)}
+          {pasta("Contas pagas", contasPagas.reduce((s, d) => s + (d.pago?.valor ?? 0), 0), contasPagas.map(contaCard))}
         </div>
       </section>
     ),
