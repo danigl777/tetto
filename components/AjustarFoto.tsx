@@ -37,7 +37,7 @@ export default function AjustarFoto({ imovelId, src, inicial }: { imovelId: stri
   if (!aberto) {
     return (
       <button type="button" className="botao secundario pequeno" onClick={() => { setE(inicial); setAberto(true); }}>
-        Ajustar enquadramento
+        Ajustar foto
       </button>
     );
   }
@@ -55,7 +55,7 @@ export default function AjustarFoto({ imovelId, src, inicial }: { imovelId: stri
         {erro && <div className="aviso erro">{erro}</div>}
         <div
           ref={area}
-          className="capa ajuste-area"
+          className="capa-mini ajuste-area"
           onPointerDown={(ev) => { (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId); arrasto.current = { px: ev.clientX, py: ev.clientY, x: e.x, y: e.y }; }}
           onPointerMove={mover}
           onPointerUp={() => (arrasto.current = null)}

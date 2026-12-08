@@ -316,3 +316,19 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .ajuste-area:active { cursor: grabbing; }
 .ajuste-zoom { display: flex; align-items: center; gap: 14px; color: #fff; font-weight: 700; }
 .ajuste-zoom input { flex: 1; accent-color: var(--ouro-2); }
+
+/* Cabeçalho do inquilino: foto pequena ao lado do nome (fica nítida mesmo com foto do WhatsApp) */
+.cabecalho-inquilino { display: grid; grid-template-columns: 1fr; gap: 18px; padding: 16px; align-items: center; }
+.capa-mini {
+  position: relative; overflow: hidden; border-radius: 20px; aspect-ratio: 4 / 3; width: 100%; max-width: 360px;
+  background: #e8e2d2; display: grid; place-items: center;
+}
+.capa-mini .capa-iniciais { font-size: 48px; }
+.cabecalho-info h1 { font-size: clamp(26px, 4vw, 40px); margin: 0; overflow-wrap: anywhere; }
+.cabecalho-info p { margin: 6px 0 14px; }
+.cabecalho-acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-start; }
+.ajuste-area.capa-mini { max-width: 560px; width: 100%; margin: 0 auto; height: auto; }
+@media (min-width: 700px) {
+  .cabecalho-inquilino { grid-template-columns: 240px 1fr; gap: 26px; padding: 18px; }
+  .capa-mini { max-width: none; }
+}
