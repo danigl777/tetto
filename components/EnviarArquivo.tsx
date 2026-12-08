@@ -39,6 +39,7 @@ export default function EnviarArquivo({
   const input = useRef<HTMLInputElement>(null);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [alerta, setAlerta] = useState<string | null>(null);
   const router = useRouter();
 
   async function aoEscolher(e: React.ChangeEvent<HTMLInputElement>) {
@@ -46,8 +47,20 @@ export default function EnviarArquivo({
     e.target.value = "";
     if (!arquivo) return;
     setErro(null);
+    setAlerta(null);
     setEnviando(true);
     try {
+      if (tipo === "foto_imovel" && typeof createImageBitmap === "function") {
+        try {
+          const bmp = await createImageBitmap(arquivo);
+          if (Math.max(bmp.width, bmp.height) < 1600) {
+            setAlerta(
+              `Esta foto é pequena (${bmp.width} × ${bmp.height} pixels) e pode ficar sem nitidez na capa. Para melhor qualidade, envie a foto original da câmera (não a que veio pelo WhatsApp).`,
+            );
+          }
+          bmp.close();
+        } catch {}
+      }
       const pasta = tipo === "foto_imovel" || tipo === "planta_imovel" ? "imoveis" : "contratos";
       const path = await subir(arquivo, pasta);
       const r = await registrarArquivo({ tipo, alvoId, path, nome: arquivo.name });
@@ -67,6 +80,7 @@ export default function EnviarArquivo({
         {enviando ? "Enviando…" : rotulo}
       </button>
       {erro && <div className="aviso erro" style={{ marginTop: 10 }}>{erro}</div>}
+      {alerta && <div className="aviso erro" style={{ marginTop: 10, maxWidth: 420 }}>{alerta}</div>}
     </div>
   );
 }
