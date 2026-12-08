@@ -349,13 +349,13 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .registro:last-of-type { border-bottom: 0; margin-bottom: 10px; }
 
 /* Financeiro */
-.navegar-mes { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 16px; max-width: 420px; }
-.navegar-mes b { font-family: var(--titulo); font-size: 22px; font-weight: 500; }
-.navegar-mes .botao { font-size: 22px; line-height: 1; padding: 8px 16px; }
-.resumo-mes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-.resumo-mes .vidro { padding: 14px 16px; display: grid; gap: 6px; border-radius: 20px; }
+.navegar-mes { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 280px; }
+.navegar-mes b { font-family: var(--titulo); font-size: 20px; font-weight: 500; white-space: nowrap; }
+.navegar-mes .botao { font-size: 20px; line-height: 1; padding: 6px 14px; }
+.resumo-mes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+.resumo-mes .vidro { padding: 10px 16px; display: grid; gap: 2px; border-radius: 18px; }
 .resumo-mes .rotulo { font-size: 11px; }
-.resumo-mes b { font-size: 19px; }
+.resumo-mes b { font-size: 18px; }
 .texto-atraso { color: var(--vermelho); }
 .titulo-secao { font-family: var(--titulo); font-weight: 500; font-size: 24px; margin: 8px 0 12px; }
 .lista-alugueis { display: grid; gap: 14px; }
@@ -387,21 +387,21 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 
 /* Financeiro: abas, filtros, planilha e calendário */
 .resumo-mes .vidro .sutil { font-size: 13px; }
-.barra-financeiro { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 12px; }
+.barra-financeiro { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 12px; }
 .abas { display: inline-flex; background: rgba(0,0,0,.05); border-radius: 14px; padding: 4px; gap: 2px; }
 .abas a { padding: 8px 14px; border-radius: 10px; text-decoration: none; color: var(--cinza); font-weight: 700; font-size: 15px; }
 .abas a.ativo { background: #fff; color: var(--texto); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
-.filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.filtros { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--linha); text-decoration: none; color: var(--texto); font-size: 14px; background: rgba(255,255,255,.5); }
 .chip.ativo { background: var(--preto); color: #fff; border-color: var(--preto); }
 .escolha-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .escolha-dupla button { padding: 12px; border-radius: 14px; border: 1px solid var(--linha); background: #fff; font: inherit; font-size: 15px; cursor: pointer; }
 .escolha-dupla button.ativo { border-color: var(--ouro); background: #fffaf0; font-weight: 700; }
 .duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ponto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; }
-.ponto.receber { background: var(--verde); }
-.ponto.pagar { background: var(--vermelho); }
-.ponto.inquilino { background: var(--ouro); }
+.bolinha { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; }
+.bolinha.receber { background: var(--verde); }
+.bolinha.pagar { background: var(--vermelho); }
+.bolinha.inquilino { background: var(--ouro); }
 .planilha-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .planilha-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .planilha { min-width: 720px; font-size: 15px; }
@@ -433,3 +433,47 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .resumo-mes .vidro:last-child { grid-column: span 2; }
 }
 .planilha .selo, .planilha td:nth-child(2) { white-space: nowrap; }
+
+/* Financeiro compacto: cabe na tela do computador sem rolar a página */
+.fin-topo { display: flex; align-items: center; gap: 14px 24px; flex-wrap: wrap; margin: 6px 0 14px; }
+.fin-topo h1 { font-size: 34px; margin: 0; }
+.fin-topo-fim { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mes-atual { font-size: 14px; }
+.aviso-fino { padding: 8px 14px; font-size: 14px; margin-bottom: 10px; }
+.lembrete-locadora { font-size: 14px; color: var(--amarelo); background: var(--amarelo-bg); padding: 6px 12px; border-radius: 999px; text-decoration: none; font-weight: 700; }
+.colunas-fin { display: grid; gap: 14px; }
+.coluna-fin { padding: 14px; border-radius: 22px; display: flex; flex-direction: column; min-height: 0; }
+.titulo-coluna { font-family: var(--titulo); font-weight: 500; font-size: 19px; margin: 2px 4px 10px; display: flex; align-items: center; gap: 8px; }
+.titulo-coluna .sutil { font-family: var(--corpo); font-size: 14px; margin-left: auto; }
+.coluna-rolagem { display: grid; gap: 10px; align-content: start; overflow-y: auto; min-height: 0; }
+.coluna-fin .aluguel { background: rgba(255,255,255,.75); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid var(--linha); border-radius: 16px; padding: 12px 14px; }
+.coluna-fin .aluguel-nome { font-size: 16px; }
+.coluna-fin .aluguel-valores { margin: 8px 0 10px; font-size: 14px; gap: 4px 16px; }
+.coluna-fin .aluguel-acoes { gap: 8px; }
+.coluna-fin .aluguel-acoes .botao.pequeno { padding: 7px 12px; font-size: 13px; }
+.coluna-fin .marcar { font-size: 14px; }
+.coluna-fin .selo { font-size: 12px; padding: 3px 8px; white-space: nowrap; }
+.vazio-coluna { margin: 4px; font-size: 14px; }
+.planilha-painel, .cal-painel { padding: 16px 18px; }
+@media (min-width: 960px) {
+  .conteudo:has(.fin) { padding-bottom: 0; }
+  .fin { height: calc(100dvh - 64px); display: flex; flex-direction: column; }
+  .fin-corpo { flex: 1; min-height: 0; }
+  .fin-corpo > * { height: 100%; }
+  .colunas-fin.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .colunas-fin.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .colunas-fin.c1 { grid-template-columns: minmax(0, 1fr); }
+  .colunas-fin.c1 .coluna-rolagem { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .colunas-fin .coluna-fin { height: 100%; }
+  .planilha-painel { display: flex; flex-direction: column; }
+  .planilha-painel .planilha-rolagem { flex: 1; min-height: 0; overflow: auto; }
+  .planilha thead th { position: sticky; top: 0; background: #f4f4f2; z-index: 1; padding-top: 8px; }
+  .cal-painel { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; }
+  .cal-esq { display: flex; flex-direction: column; min-height: 0; }
+  .cal-painel .calendario { flex: 1; min-height: 0; }
+  .cal-painel .cal-dia { min-height: 0; overflow: hidden; }
+  .cal-painel .cal-legenda { margin: 10px 0 0; }
+  .cal-painel .cal-detalhe { border-top: 0; border-left: 1px solid var(--linha); padding: 0 0 0 18px; overflow-y: auto; }
+  .cal-painel .cal-detalhe .linha-dado { flex-direction: column; gap: 2px; }
+  .cal-painel .cal-detalhe .linha-dado span:last-child { text-align: left; }
+}

@@ -19,8 +19,9 @@ export default function CalendarioFinanceiro({ itens, ano, mes, hoje }: { itens:
   while (celulas.length % 7) celulas.push(null);
 
   return (
-    <div className="vidro aluguel">
-      <div className="calendario">
+    <div className="vidro aluguel cal-painel">
+      <div className="cal-esq">
+      <div className="calendario" style={{ gridTemplateRows: `auto repeat(${celulas.length / 7}, minmax(0, 1fr))` }}>
         {SEMANA.map((s) => (
           <div key={s} className="cal-semana">{s}</div>
         ))}
@@ -49,9 +50,10 @@ export default function CalendarioFinanceiro({ itens, ano, mes, hoje }: { itens:
         })}
       </div>
       <div className="cal-legenda">
-        <span><span className="ponto receber" /> A receber</span>
-        <span><span className="ponto pagar" /> A pagar</span>
-        <span><span className="ponto inquilino" /> Do inquilino</span>
+        <span><span className="bolinha receber" /> A receber</span>
+        <span><span className="bolinha pagar" /> A pagar</span>
+        <span><span className="bolinha inquilino" /> Do inquilino</span>
+      </div>
       </div>
       <div className="cal-detalhe">
         <b>{dia.split("-").reverse().join("/")}</b>
@@ -60,7 +62,7 @@ export default function CalendarioFinanceiro({ itens, ano, mes, hoje }: { itens:
         ) : (
           doDia.map((i) => (
             <div key={i.id} className="linha-dado">
-              <span><span className={`ponto ${i.tipo}`} /> {i.descricao === "Aluguel" ? `Aluguel · ${i.pessoa}` : i.descricao} <span className="sutil">· {NOME_TIPO[i.tipo]}</span></span>
+              <span><span className={`bolinha ${i.tipo}`} /> {i.descricao === "Aluguel" ? `Aluguel · ${i.pessoa}` : i.descricao} <span className="sutil">· {NOME_TIPO[i.tipo]}</span></span>
               <span><b>{brl(i.valor)}</b> <span className="sutil">· {NOME_SITUACAO[i.situacao]}</span></span>
             </div>
           ))

@@ -157,18 +157,57 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const mesTxt = chaveMes(m);
   const mostrar = (f: Filtro) => filtro === "todas" || filtro === f;
 
-  return (
-    <>
-      <div className="saudacao"><h1>Financeiro</h1></div>
+  const vazio = (t: string) => <p className="sutil vazio-coluna">{t}</p>;
+  const colunas = [
+    mostrar("receber") && (
+      <section key="r" className="coluna-fin vidro">
+        <h2 className="titulo-coluna"><span className="bolinha receber" /> Aluguéis a receber <span className="sutil">{alugueis.length}</span></h2>
+        <div className="coluna-rolagem">
+          {alugueis.length === 0
+            ? vazio(`Nenhum aluguel a receber em ${nomeDoMes(m).toLowerCase()}.`)
+            : alugueis.map((l) => <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao={perfil?.nome ?? ""} />)}
+        </div>
+      </section>
+    ),
+    mostrar("pagar") && !erroContas && (
+      <section key="p" className="coluna-fin vidro">
+        <h2 className="titulo-coluna"><span className="bolinha pagar" /> Minhas contas <span className="sutil">{minhas.length}</span></h2>
+        <div className="coluna-rolagem">
+          {minhas.length === 0
+            ? vazio("Nenhuma conta sua neste mês. Use “+ Nova conta” para cadastrar IPTU, condomínio, seguro…")
+            : minhas.map((d) => <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} inquilinos={listaInquilinos} />)}
+        </div>
+      </section>
+    ),
+    mostrar("inquilino") && !erroContas && (
+      <section key="i" className="coluna-fin vidro">
+        <h2 className="titulo-coluna"><span className="bolinha inquilino" /> Contas do inquilino <span className="sutil">{doInquilino.length}</span></h2>
+        <div className="coluna-rolagem">
+          {doInquilino.length === 0
+            ? vazio("Nenhuma conta do inquilino para acompanhar neste mês.")
+            : doInquilino.map((d) => <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} inquilinos={listaInquilinos} />)}
+        </div>
+      </section>
+    ),
+  ].filter(Boolean);
 
-      <div className="navegar-mes">
-        <Link href={url({ mes: chaveMes(somarMes(m, -1)) })} className="botao secundario pequeno" aria-label="Mês anterior">‹</Link>
-        <b>{nomeDoMes(m)}</b>
-        <Link href={url({ mes: chaveMes(somarMes(m, 1)) })} className="botao secundario pequeno" aria-label="Próximo mês">›</Link>
+  return (
+    <div className="fin">
+      <div className="fin-topo">
+        <h1>Financeiro</h1>
+        <div className="navegar-mes">
+          <Link href={url({ mes: chaveMes(somarMes(m, -1)) })} className="botao secundario pequeno" aria-label="Mês anterior">‹</Link>
+          <b>{nomeDoMes(m)}</b>
+          <Link href={url({ mes: chaveMes(somarMes(m, 1)) })} className="botao secundario pequeno" aria-label="Próximo mês">›</Link>
+        </div>
+        {mesTxt !== chaveMes({ ano: hoje.ano, mes: hoje.mes }) && (
+          <Link href={url({ mes: chaveMes({ ano: hoje.ano, mes: hoje.mes }) })} className="link mes-atual">Mês atual</Link>
+        )}
+        <div className="fin-topo-fim">
+          {!perfil?.cpf_cnpj && <Link href="/ajustes" className="lembrete-locadora">Preencha seus dados para os recibos →</Link>}
+          {!erroContas && <NovaConta inquilinos={listaInquilinos} hoje={hojeIso} />}
+        </div>
       </div>
-      {mesTxt !== chaveMes({ ano: hoje.ano, mes: hoje.mes }) && (
-        <p style={{ margin: "-6px 0 14px" }}><Link href={url({ mes: chaveMes({ ano: hoje.ano, mes: hoje.mes }) })} className="link">Voltar para o mês atual</Link></p>
-      )}
 
       <div className="resumo-mes">
         <div className="vidro">
@@ -188,14 +227,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         </div>
       </div>
 
-      {!perfil?.cpf_cnpj && (
-        <div className="aviso" style={{ background: "var(--amarelo-bg)", color: "var(--amarelo)" }}>
-          Para os recibos saírem com seu nome e CPF/CNPJ, preencha <Link href="/ajustes" className="link">Ajustes → Dados da locadora</Link>.
-        </div>
-      )}
-      {erroContas && (
-        <div className="aviso erro">As contas a pagar precisam da migração 008 no Supabase (arquivo 008_contas.sql). Os aluguéis já funcionam.</div>
-      )}
+      {erroContas && <div className="aviso erro aviso-fino">As contas a pagar precisam da migração 008 no Supabase (arquivo 008_contas.sql). Os aluguéis já funcionam.</div>}
 
       <div className="barra-financeiro">
         <div className="abas" role="tablist">
@@ -203,63 +235,18 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
             <Link key={v} href={url({ ver: v })} className={v === ver ? "ativo" : ""} role="tab" aria-selected={v === ver}>{nome}</Link>
           ))}
         </div>
-        {!erroContas && <NovaConta inquilinos={listaInquilinos} hoje={hojeIso} />}
-      </div>
-      <div className="filtros">
-        {FILTROS.map(([f, nome]) => (
-          <Link key={f} href={url({ filtro: f })} className={`chip${f === filtro ? " ativo" : ""}`}>{nome}</Link>
-        ))}
+        <div className="filtros">
+          {FILTROS.map(([f, nome]) => (
+            <Link key={f} href={url({ filtro: f })} className={`chip${f === filtro ? " ativo" : ""}`}>{nome}</Link>
+          ))}
+        </div>
       </div>
 
-      {ver === "planilha" && <PlanilhaFinanceiro itens={itens} nomeArquivo={`financeiro-${mesTxt}`} />}
-      {ver === "calendario" && <CalendarioFinanceiro key={mesTxt} itens={itens} ano={m.ano} mes={m.mes} hoje={hojeIso} />}
-
-      {ver === "lista" && (
-        <>
-          {mostrar("receber") && (
-            <>
-              <h2 className="titulo-secao">Aluguéis a receber</h2>
-              {alugueis.length === 0 ? (
-                <div className="vidro aluguel"><p className="sutil" style={{ margin: 0 }}>Nenhum aluguel a receber em {nomeDoMes(m).toLowerCase()}.</p></div>
-              ) : (
-                <div className="lista-alugueis">
-                  {alugueis.map((l) => (
-                    <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao={perfil?.nome ?? ""} />
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-          {mostrar("pagar") && !erroContas && (
-            <>
-              <h2 className="titulo-secao">Minhas contas a pagar</h2>
-              {minhas.length === 0 ? (
-                <div className="vidro aluguel"><p className="sutil" style={{ margin: 0 }}>Nenhuma conta sua neste mês. Use “+ Nova conta” para cadastrar IPTU, condomínio, seguro…</p></div>
-              ) : (
-                <div className="lista-alugueis">
-                  {minhas.map((d) => (
-                    <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} inquilinos={listaInquilinos} />
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-          {mostrar("inquilino") && !erroContas && (
-            <>
-              <h2 className="titulo-secao">Contas do inquilino</h2>
-              {doInquilino.length === 0 ? (
-                <div className="vidro aluguel"><p className="sutil" style={{ margin: 0 }}>Nenhuma conta do inquilino para acompanhar neste mês.</p></div>
-              ) : (
-                <div className="lista-alugueis">
-                  {doInquilino.map((d) => (
-                    <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} inquilinos={listaInquilinos} />
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </>
-      )}
-    </>
+      <div className="fin-corpo">
+        {ver === "planilha" && <PlanilhaFinanceiro itens={itens} nomeArquivo={`financeiro-${mesTxt}`} />}
+        {ver === "calendario" && <CalendarioFinanceiro key={mesTxt} itens={itens} ano={m.ano} mes={m.mes} hoje={hojeIso} />}
+        {ver === "lista" && <div className={`colunas-fin c${colunas.length}`}>{colunas}</div>}
+      </div>
+    </div>
   );
 }

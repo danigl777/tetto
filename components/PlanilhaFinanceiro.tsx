@@ -28,7 +28,7 @@ export default function PlanilhaFinanceiro({ itens, nomeArquivo }: { itens: Item
   if (itens.length === 0) return <div className="vidro aluguel"><p className="sutil" style={{ margin: 0 }}>Nada neste mês com este filtro.</p></div>;
 
   return (
-    <div className="vidro aluguel">
+    <div className="vidro aluguel planilha-painel">
       <div className="planilha-topo">
         <span className="sutil">{itens.length} {itens.length === 1 ? "lançamento" : "lançamentos"}</span>
         <button type="button" className="botao secundario pequeno" onClick={baixar}>Baixar planilha (Excel)</button>
@@ -44,7 +44,7 @@ export default function PlanilhaFinanceiro({ itens, nomeArquivo }: { itens: Item
             {itens.map((i) => (
               <tr key={i.id}>
                 <td>{dataBR(i.vencimento).slice(0, 5)}</td>
-                <td><span className={`ponto ${i.tipo}`} /> {NOME_TIPO[i.tipo]}</td>
+                <td><span className={`bolinha ${i.tipo}`} /> {NOME_TIPO[i.tipo]}</td>
                 <td>{i.descricao}{i.detalhe ? <span className="sutil"> · {i.detalhe}</span> : null}</td>
                 <td>{i.pessoa}</td>
                 <td className="num">{i.tipo === "pagar" ? "−" : ""}{brl(i.valor)}</td>
