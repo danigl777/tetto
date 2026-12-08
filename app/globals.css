@@ -166,9 +166,9 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .campo input[type="file"] { padding: 10px; font-size: 15px; }
 .form-grade { display: grid; gap: 18px; margin-top: 24px; }
 .bloco { padding: 22px 20px; border: 1px solid var(--vidro-borda); margin: 0; min-width: 0; }
-fieldset.bloco legend { padding: 0 6px; margin-left: -6px; float: left; width: 100%; margin-bottom: 14px; }
+.bloco .legenda { font-family: var(--corpo); font-size: 13px; margin: 0 0 14px; }
 .acoes-form { display: flex; gap: 12px; }
-.acoes-form .botao { flex: 1; }
+.acoes-form .botao { flex: 1; width: auto; }
 
 .grade-cartoes { display: grid; gap: 16px; margin-top: 28px; }
 .cartao-inquilino { display: flex; gap: 16px; align-items: center; padding: 14px; text-decoration: none; }
@@ -203,7 +203,8 @@ fieldset.bloco legend { padding: 0 6px; margin-left: -6px; float: left; width: 1
 @media (min-width: 700px) {
   .grade-cartoes { grid-template-columns: repeat(2, 1fr); }
   .form-grade { grid-template-columns: repeat(2, 1fr); }
-  .form-grade fieldset:last-of-type { grid-column: 1 / -1; }
+  .form-grade > section:last-of-type { grid-column: 1 / -1; }
+  .form-grade > .aviso, .form-grade > .importar { grid-column: 1 / -1; }
   .acoes-form { grid-column: 1 / -1; justify-content: flex-end; }
   .acoes-form .botao { flex: none; min-width: 180px; }
   .grade-detalhe { grid-template-columns: repeat(2, 1fr); }
@@ -252,3 +253,19 @@ html.sem-abertura #abertura { display: none; }
 .escolha-perfil small { color: var(--cinza); font-size: 14px; }
 .icone-perfil { width: 52px; height: 52px; border-radius: 50%; background: var(--preto); color: #fff; display: grid; place-items: center; flex: none; }
 .icone-perfil svg { width: 24px; height: 24px; }
+
+.campo.ia input, .campo.ia select { border-color: var(--ouro); background: #fffaf0; }
+.campo.ia label::after { content: " · lido pela IA"; color: var(--ouro); font-size: 13px; font-weight: 700; }
+.importar { padding: 22px 20px; }
+.importar h2 { font-size: 22px; margin-bottom: 6px; }
+.importar ul { margin: 10px 0 0; padding-left: 20px; }
+.importar li { margin-bottom: 6px; }
+
+.anexos-grade { display: grid; gap: 4px 18px; }
+.anexos .campo > label.botao { justify-self: start; }
+.item-anexo { display: flex; gap: 8px; align-items: center; }
+.item-anexo .link { font-size: 13px; }
+@media (min-width: 700px) {
+  .form-grade > .anexos { grid-column: 1 / -1; }
+  .anexos-grade { grid-template-columns: 1fr 1fr; }
+}

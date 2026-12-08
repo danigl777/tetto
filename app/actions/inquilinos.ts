@@ -77,8 +77,43 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
       .select("id")
       .single();
     if (e2 || !inq) return { erro: "Não foi possível salvar o inquilino. Tente de novo." };
-    const { error: e3 } = await supabase.from("contratos").insert({ ...contrato, inquilino_id: inq.id, imovel_id: im.id });
-    if (e3) return { erro: "Não foi possível salvar o contrato. Tente de novo." };
+    const { data: ct, error: e3 } = await supabase
+      .from("contratos")
+      .insert({ ...contrato, inquilino_id: inq.id, imovel_id: im.id })
+      .select("id")
+      .single();
+    if (e3 || !ct) return { erro: "Não foi possível salvar o contrato. Tente de novo." };
+    const contratoPath = texto(form, "contrato_path");
+    const { data: { user } } = await supabase.auth.getUser();
+    const meu = (p: unknown): p is string => typeof p === "string" && !!user && p.startsWith(`${user.id}/`);
+    if (meu(contratoPath)) {
+      await supabase
+        .from("contrato_documentos")
+        .insert({ contrato_id: ct.id, tipo: "contrato", nome: "Contrato de locação", arquivo_path: contratoPath });
+    }
+    // anexos enviados na mesma página: foto, aditivos e laudo de entrada
+    let anexos: { foto?: string; aditivos?: { path: string; nome: string }[]; laudoFotos?: string[] } = {};
+    try {
+      anexos = JSON.parse(String(form.get("anexos") ?? "{}"));
+    } catch {}
+    if (meu(anexos.foto)) await supabase.from("imoveis").update({ foto_path: anexos.foto }).eq("id", im.id);
+    const aditivos = (anexos.aditivos ?? []).filter((a) => meu(a?.path));
+    if (aditivos.length) {
+      await supabase
+        .from("contrato_documentos")
+        .insert(aditivos.map((a) => ({ contrato_id: ct.id, tipo: "aditivo", nome: String(a.nome ?? "Aditivo").slice(0, 200), arquivo_path: a.path })));
+    }
+    const laudoTexto = texto(form, "laudo_texto");
+    const laudoFotos = (anexos.laudoFotos ?? []).filter(meu);
+    if (laudoTexto || laudoFotos.length) {
+      await supabase.from("laudos").insert({
+        contrato_id: ct.id,
+        tipo: "laudo_entrada",
+        texto: laudoTexto,
+        fotos: laudoFotos,
+        data: texto(form, "laudo_data") ?? new Date().toISOString().slice(0, 10),
+      });
+    }
     idFinal = inq.id;
   }
 
@@ -144,4 +179,29 @@ export async function alternarContrato(form: FormData) {
   await supabase.from("contratos").update({ ativo }).eq("id", id);
   revalidatePath("/inquilinos", "layout");
   revalidatePath("/painel");
+}
+
+export type LeituraContrato =
+  | { ok: true; dados: import("@/lib/ia-contrato").DadosContrato }
+  | { ok: false; erro: string };
+
+/** Lê o contrato (PDF ou foto) que o navegador já subiu para o Storage e devolve os dados para conferir. */
+export async function lerContratoComIA(path: string): Promise<LeituraContrato> {
+  const { supabase, user } = await usuario();
+  if (!path.startsWith(`${user.id}/`)) return { ok: false, erro: "Arquivo inválido." };
+  const { data: blob, error } = await supabase.storage.from("arquivos").download(path);
+  if (error || !blob) return { ok: false, erro: "Não consegui abrir o arquivo enviado." };
+  const mime = blob.type || (path.endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+  if (!["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(mime)) {
+    return { ok: false, erro: "Envie o contrato em PDF ou foto (JPG/PNG)." };
+  }
+  try {
+    const { lerContrato } = await import("@/lib/ia-contrato");
+    const dados = await lerContrato(await blob.arrayBuffer(), mime);
+    return { ok: true, dados };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "";
+    if (msg === "SEM_CHAVE") return { ok: false, erro: "A leitura por IA ainda não foi ativada (falta a chave da IA na Vercel). Preencha os campos à mão por enquanto." };
+    return { ok: false, erro: "A IA não conseguiu ler este contrato. Confira se o PDF não está protegido ou tente uma foto mais nítida." };
+  }
 }
