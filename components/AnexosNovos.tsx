@@ -4,7 +4,6 @@ import { useState } from "react";
 import { subir } from "@/components/EnviarArquivo";
 
 export type Anexos = {
-  foto?: { path: string; nome: string };
   planta?: { path: string; nome: string };
   aditivos: { path: string; nome: string }[];
   laudoFotos: { path: string; nome: string }[];
@@ -21,7 +20,7 @@ export default function AnexosNovos({ valor, mudar }: { valor: Anexos; mudar: (a
   const [enviando, setEnviando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
-  async function enviar(arquivos: FileList | null, pasta: string, onde: "foto" | "planta" | "aditivos" | "laudoFotos") {
+  async function enviar(arquivos: FileList | null, pasta: string, onde: "planta" | "aditivos" | "laudoFotos") {
     const lista = Array.from(arquivos ?? []);
     if (lista.length === 0) return;
     setErro(null);
@@ -30,7 +29,7 @@ export default function AnexosNovos({ valor, mudar }: { valor: Anexos; mudar: (a
       for (const f of lista) {
         const path = await subir(f, pasta);
         const item = { path, nome: f.name };
-        mudar((x) => (onde === "foto" || onde === "planta" ? { ...x, [onde]: item } : { ...x, [onde]: [...x[onde], item] }));
+        mudar((x) => (onde === "planta" ? { ...x, planta: item } : { ...x, [onde]: [...x[onde], item] }));
       }
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Erro ao enviar.");
@@ -43,20 +42,11 @@ export default function AnexosNovos({ valor, mudar }: { valor: Anexos; mudar: (a
 
   return (
     <section className="vidro bloco anexos">
-      <input type="hidden" name="anexos" value={JSON.stringify({ foto: valor.foto?.path, planta: valor.planta?.path, aditivos: valor.aditivos, laudoFotos: valor.laudoFotos.map((f) => f.path) })} />
-      <h2 className="rotulo legenda">Foto, planta, aditivos e laudo de entrada</h2>
+      <input type="hidden" name="anexos" value={JSON.stringify({ planta: valor.planta?.path, aditivos: valor.aditivos, laudoFotos: valor.laudoFotos.map((f) => f.path) })} />
+      <h2 className="rotulo legenda">Laudo de entrada, aditivos e planta</h2>
       {erro && <div className="aviso erro">{erro}</div>}
 
       <div className="anexos-grade">
-        <div className="campo">
-          <label>Foto do imóvel</label>
-          <label className="botao secundario pequeno">
-            {enviando === "foto" ? "Enviando…" : valor.foto ? "Trocar foto" : "Escolher foto"}
-            <input type="file" accept="image/*" hidden onChange={(e) => { enviar(e.target.files, "imoveis", "foto"); e.target.value = ""; }} />
-          </label>
-          {valor.foto && <span className="sutil">{valor.foto.nome}</span>}
-        </div>
-
         <div className="campo">
           <label>Planta do imóvel (PDF ou imagem)</label>
           <label className="botao secundario pequeno">
