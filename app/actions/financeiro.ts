@@ -8,6 +8,7 @@ import { dataBR } from "@/lib/formatar";
 import { encargosNoMes } from "@/lib/contas";
 import { formatarDoc } from "@/lib/mascaras";
 import { gerarReciboPDF } from "@/lib/recibo";
+import { lerCertificado } from "@/lib/certificado";
 
 type Resultado = { ok: true; reciboUrl?: string; numero?: string } | { ok?: false; erro: string };
 
@@ -97,6 +98,8 @@ export async function darBaixa(dados: {
   valorPago: number;
   dataPagamento: string;
   assinaturaNome: string;
+  certificado: string; // .pfx em base64
+  senhaCertificado: string;
 }): Promise<Resultado> {
   try {
     const { db, uid, c, b, m } = await garantirBoleto(dados.contratoId, dados.mes);
@@ -106,6 +109,17 @@ export async function darBaixa(dados: {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dados.dataPagamento) || !/^\d{4}-\d{2}-\d{2}$/.test(dados.vencimento)) return { erro: "Confira as datas." };
     const nome = dados.assinaturaNome.trim();
     if (nome.length < 3) return { erro: "Digite seu nome completo para assinar." };
+    // o recibo só sai assinado com o certificado digital A1 da empresa
+    if (!dados.certificado) return { erro: "Escolha o certificado digital (.pfx) para assinar." };
+    if (!dados.senhaCertificado) return { erro: "Digite a senha do certificado." };
+    const p12 = Buffer.from(dados.certificado, "base64");
+    if (p12.length < 500 || p12.length > 200_000) return { erro: "Arquivo de certificado inválido." };
+    let titular: { nome: string; documento: string | null };
+    try {
+      titular = lerCertificado(p12, dados.senhaCertificado);
+    } catch (e) {
+      return { erro: e instanceof Error ? e.message : "Certificado inválido." };
+    }
 
     // número sequencial por ano
     const ano = dados.dataPagamento.slice(0, 4);
@@ -144,6 +158,7 @@ export async function darBaixa(dados: {
       encargos,
       valorPago: valor,
       assinatura: { nome, em: agoraBR(), codigo },
+      certificado: { p12, senha: dados.senhaCertificado, titular: titular.nome, documento: titular.documento },
     });
 
     const path = `${uid}/recibos/recibo-${numero}-${randomBytes(3).toString("hex")}.pdf`;

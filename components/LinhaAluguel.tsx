@@ -282,6 +282,21 @@ function DarBaixa({
   const [editouValor, setEditouValor] = useState(false);
   const [nome, setNome] = useState(assinaturaPadrao);
   const [declaro, setDeclaro] = useState(false);
+  // certificado A1: fica guardado só neste navegador (protegido pela senha, que nunca é guardada)
+  const [cert, setCert] = useState<{ nome: string; b64: string } | null>(() => {
+    try { return JSON.parse(localStorage.getItem("tetto:certificado") ?? "null"); } catch { return null; }
+  });
+  const [senhaCert, setSenhaCert] = useState("");
+  const [lembrar, setLembrar] = useState(true);
+  const seletorCert = useRef<HTMLInputElement>(null);
+  function escolherCert(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => setCert({ nome: f.name, b64: String(r.result).split(",")[1] ?? "" });
+    r.readAsDataURL(f);
+  }
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   const [resultado, setResultado] = useState<{ url?: string; numero?: string } | null>(null);
@@ -314,9 +329,15 @@ function DarBaixa({
     setErro(null);
     if (nome.trim().length < 3) return setErro("Digite seu nome completo para assinar.");
     if (!declaro) return setErro("Marque a declaração para assinar.");
+    if (!cert) return setErro("Escolha o certificado digital A1 (.pfx) da empresa.");
+    if (!senhaCert) return setErro("Digite a senha do certificado.");
     iniciar(async () => {
-      const r = await darBaixa({ contratoId: l.contratoId, mes, vencimento, valorPago: valorNum, dataPagamento: dataPag, assinaturaNome: nome });
+      const r = await darBaixa({ contratoId: l.contratoId, mes, vencimento, valorPago: valorNum, dataPagamento: dataPag, assinaturaNome: nome, certificado: cert.b64, senhaCertificado: senhaCert });
       if ("erro" in r && r.erro) return setErro(r.erro);
+      try {
+        if (lembrar) localStorage.setItem("tetto:certificado", JSON.stringify(cert));
+        else localStorage.removeItem("tetto:certificado");
+      } catch {}
       if (r.ok) {
         setResultado({ url: r.reciboUrl, numero: r.numero });
         setPasso(3);
@@ -404,17 +425,30 @@ function DarBaixa({
               <input type="checkbox" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} />
               <span>Declaro que recebi {brl(valorNum || 0)} referente ao aluguel de {referencia.toLowerCase()} e dou quitação deste valor.</span>
             </label>
+            <div className="certificado-caixa">
+              <span className="rotulo">Certificado digital A1</span>
+              <input ref={seletorCert} type="file" accept=".pfx,.p12,application/x-pkcs12" hidden onChange={escolherCert} />
+              <div className="certificado-linha">
+                <button type="button" className="botao secundario pequeno" onClick={() => seletorCert.current?.click()}>{cert ? "Trocar" : "Escolher .pfx"}</button>
+                <span className="sutil nome-arquivo">{cert ? cert.nome : "nenhum certificado escolhido"}</span>
+              </div>
+              <div className="campo" style={{ margin: 0 }}><input type="password" placeholder="Senha do certificado" value={senhaCert} onChange={(e) => setSenhaCert(e.target.value)} autoComplete="off" aria-label="Senha do certificado" /></div>
+              <label className="marcar" style={{ fontSize: 13 }}>
+                <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} />
+                <span>Lembrar o certificado neste computador (a senha nunca fica guardada)</span>
+              </label>
+            </div>
             {erro && <div className="aviso erro">{erro}</div>}
             <div className="janela-acoes">
               <button type="button" className="botao secundario pequeno" onClick={() => setPasso(1)} disabled={pendente}>Voltar</button>
-              <button type="button" className="botao pequeno" onClick={confirmar} disabled={pendente}>{pendente ? "Gerando recibo…" : "Assinar e gerar recibo"}</button>
+              <button type="button" className="botao pequeno" onClick={confirmar} disabled={pendente}>{pendente ? "Assinando…" : "Assinar com certificado"}</button>
             </div>
           </>
         )}
 
         {passo === 3 && resultado && (
           <>
-            <div className="aviso ok">Baixa registrada. Recibo nº <b>{resultado.numero}</b> gerado.</div>
+            <div className="aviso ok">Baixa registrada. Recibo nº <b>{resultado.numero}</b> assinado com o certificado digital.</div>
             <div className="janela-acoes" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
               {resultado.url && (
                 <Ver href={resultado.url} titulo={`Recibo ${resultado.numero} - ${l.inquilino}`} className="botao secundario pequeno">Ver e baixar recibo</Ver>

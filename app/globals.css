@@ -978,3 +978,6 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .chip-pg.desfaz:hover .ver { display: none; }
 .chip-pg.desfaz:hover .hover { display: inline; }
 @media (hover: none) { .chip-pg.desfaz .ver::after { content: " ×"; } }
+.certificado-caixa { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--linha); margin-bottom: 14px; }
+.certificado-linha { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.certificado-linha .nome-arquivo { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

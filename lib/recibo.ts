@@ -1,5 +1,8 @@
 import "server-only";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { SignPdf } from "@signpdf/signpdf";
+import { P12Signer } from "@signpdf/signer-p12";
+import { pdflibAddPlaceholder } from "@signpdf/placeholder-pdf-lib";
 import { reaisPorExtenso } from "@/lib/extenso";
 
 export type DadosRecibo = {
@@ -14,6 +17,8 @@ export type DadosRecibo = {
   encargos?: { descricao: string; valor: number }[]; // IPTU, condomínio… reembolsados junto
   valorPago: number;
   assinatura: { nome: string; em: string; codigo: string };
+  /** certificado A1: o PDF sai assinado digitalmente (ICP-Brasil) */
+  certificado?: { p12: Buffer; senha: string; titular: string; documento?: string | null };
 };
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -144,12 +149,26 @@ export async function gerarReciboPDF(d: DadosRecibo) {
   // carimbo da assinatura eletrônica
   const larg = 360, x0 = M + (W - larg) / 2;
   pg.drawRectangle({ x: x0, y: y - hCarimbo + 16, width: larg, height: hCarimbo, borderColor: ouro, borderWidth: 1, color: rgb(0.99, 0.97, 0.92) });
-  centro("ASSINATURA ELETRÔNICA SIMPLES", y, neg, 9.5, ouro);
+  const cert = d.certificado;
+  centro(cert ? "ASSINADO DIGITALMENTE COM CERTIFICADO ICP-BRASIL" : "ASSINATURA ELETRÔNICA SIMPLES", y, neg, 9.5, ouro);
   y -= 18;
-  centro(`Assinado por ${d.assinatura.nome} em ${d.assinatura.em}`, y, reg, 10.5);
+  centro(cert ? `${cert.titular} · ${d.assinatura.em}` : `Assinado por ${d.assinatura.nome} em ${d.assinatura.em}`, y, reg, 10.5);
   y -= 16;
   centro(`Código de verificação: ${d.assinatura.codigo}`, y, neg, 10.5);
 
-  centro("Gerado pelo app tetto.", 36, reg, 8.5, cinza);
-  return pdf.save();
+  centro(cert ? "Gerado pelo app tetto. · Confira a assinatura no Adobe Reader ou em validar.iti.gov.br" : "Gerado pelo app tetto.", 36, reg, 8.5, cinza);
+  if (!cert) return pdf.save();
+
+  pdflibAddPlaceholder({
+    pdfDoc: pdf,
+    reason: `Recibo de aluguel nº ${d.numero}`,
+    contactInfo: d.locadora.email ?? "",
+    name: cert.titular,
+    location: "Brasil",
+    signatureLength: 16384,
+    subFilter: "ETSI.CAdES.detached",
+    appName: "tetto.",
+  });
+  const semAssinatura = Buffer.from(await pdf.save({ useObjectStreams: false }));
+  return new SignPdf().sign(semAssinatura, new P12Signer(cert.p12, { passphrase: cert.senha }));
 }
