@@ -7,12 +7,13 @@ const SELO = { pago: "ok", atrasado: "atraso", aberto: "aberto", enviado: "abert
 
 export default function PlanilhaFinanceiro({ itens, nomeArquivo }: { itens: Item[]; nomeArquivo: string }) {
   const total = itens.reduce((s, i) => s + (i.tipo === "pagar" ? -i.valor : i.valor), 0);
+  const realizado = itens.reduce((s, i) => s + (i.valorPago == null ? 0 : i.tipo === "pagar" ? -i.valorPago : i.valorPago), 0);
 
   function baixar() {
     const num = (v: number | null) => (v == null ? "" : v.toFixed(2).replace(".", ","));
     const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
     const linhas = [
-      ["Tipo", "Descrição", "Quem", "Detalhe", "Vencimento", "Valor", "Valor pago", "Pago em", "Situação"],
+      ["Tipo", "Descrição", "Quem", "Detalhe", "Vencimento", "Valor", "Valor pago", "Data do pagamento", "Situação"],
       ...itens.map((i) => [NOME_TIPO[i.tipo], i.descricao, i.pessoa, i.detalhe ?? "", dataBR(i.vencimento), num(i.valor), num(i.valorPago), i.pagoEm ? dataBR(i.pagoEm) : "", NOME_SITUACAO[i.situacao]]),
     ];
     // ponto e vírgula e BOM: abre certinho no Excel em português
@@ -37,7 +38,7 @@ export default function PlanilhaFinanceiro({ itens, nomeArquivo }: { itens: Item
         <table className="tabela planilha">
           <thead>
             <tr>
-              <th>Vence</th><th>Tipo</th><th>Descrição</th><th>Quem</th><th className="num">Valor</th><th className="num">Pago</th><th>Situação</th>
+              <th>Vence</th><th>Tipo</th><th>Descrição</th><th>Quem</th><th className="num">Valor</th><th className="num">Valor pago</th><th>Pago em</th><th>Situação</th>
             </tr>
           </thead>
           <tbody>
@@ -48,16 +49,18 @@ export default function PlanilhaFinanceiro({ itens, nomeArquivo }: { itens: Item
                 <td>{i.descricao}{i.detalhe ? <span className="sutil"> · {i.detalhe}</span> : null}</td>
                 <td>{i.pessoa}</td>
                 <td className="num">{i.tipo === "pagar" ? "−" : ""}{brl(i.valor)}</td>
-                <td className="num">{i.valorPago != null ? brl(i.valorPago) : "—"}</td>
+                <td className="num">{i.valorPago != null ? (i.tipo === "pagar" ? "−" : "") + brl(i.valorPago) : "—"}</td>
+                <td>{i.pagoEm ? dataBR(i.pagoEm) : "—"}</td>
                 <td><span className={`selo ${SELO[i.situacao]}`}>{NOME_SITUACAO[i.situacao]}</span></td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={4}><b>Saldo previsto</b> <span className="sutil">(a receber − a pagar)</span></td>
+              <td colSpan={4}><b>Saldo previsto</b></td>
               <td className="num"><b>{brl(total)}</b></td>
-              <td colSpan={2} />
+              <td className="num"><b>{brl(realizado)}</b></td>
+              <td colSpan={2} className="sutil">saldo realizado</td>
             </tr>
           </tfoot>
         </table>

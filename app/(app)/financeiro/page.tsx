@@ -160,6 +160,9 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const atrasoReceber = alugueis.filter((l) => l.situacao === "atrasado").reduce((s, l) => s + l.valor, 0);
   const aPagar = minhas.reduce((s, l) => s + l.conta.valor, 0);
   const pago = minhas.reduce((s, l) => s + (l.pago?.valor ?? 0), 0);
+  // valor original (sem multa) do que já foi quitado, para o "A receber"/"A pagar" mostrar só o que falta
+  const recebidoPrevisto = alugueis.filter((l) => l.baixa).reduce((s, l) => s + l.valor, 0);
+  const pagoPrevisto = minhas.filter((l) => l.pago).reduce((s, l) => s + l.conta.valor, 0);
   const listaInquilinos = (inquilinos ?? []).map((i: any) => ({ id: i.id, nome: i.nome }));
   const mesTxt = chaveMes(m);
   const mostrar = (f: Filtro) => filtro === "todas" || filtro === f;
@@ -254,20 +257,30 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         </div>
       </div>
 
-      <div className="resumo-mes">
+      <div className="resumo-mes cinco">
         <div className="vidro">
           <span className="rotulo">A receber</span>
-          <b>{brl(recebido)}</b>
-          <span className="sutil">de {brl(aReceber)}{atrasoReceber ? <span className="texto-atraso"> · {brl(atrasoReceber)} em atraso</span> : null}</span>
+          <b>{brl(aReceber - recebidoPrevisto)}</b>
+          <span className="sutil">{atrasoReceber ? <span className="texto-atraso">{brl(atrasoReceber)} em atraso</span> : `de ${brl(aReceber)} no mês`}</span>
+        </div>
+        <div className="vidro">
+          <span className="rotulo">Recebido</span>
+          <b className="texto-ok">{brl(recebido)}</b>
+          <span className="sutil">{recebidos.length} de {alugueis.length} aluguéis</span>
         </div>
         <div className="vidro">
           <span className="rotulo">A pagar</span>
+          <b>{brl(aPagar - pagoPrevisto)}</b>
+          <span className="sutil">de {brl(aPagar)} no mês</span>
+        </div>
+        <div className="vidro">
+          <span className="rotulo">Pago</span>
           <b>{brl(pago)}</b>
-          <span className="sutil">pago de {brl(aPagar)}</span>
+          <span className="sutil">{contasPagas.length} de {minhas.length} contas</span>
         </div>
         <div className="vidro">
           <span className="rotulo">Saldo do mês</span>
-          <b className={recebido - pago < 0 ? "texto-atraso" : ""}>{brl(recebido - pago)}</b>
+          <b className={recebido - pago < 0 ? "texto-atraso" : "texto-ok"}>{brl(recebido - pago)}</b>
           <span className="sutil">previsto {brl(aReceber - aPagar)}</span>
         </div>
       </div>

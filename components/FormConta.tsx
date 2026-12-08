@@ -27,6 +27,8 @@ export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { 
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   const [arquivos, setArquivos] = useState<File[]>([]);
+  // se a conta já foi criada e só o anexo falhou, salvar de novo atualiza em vez de duplicar
+  const [idSalvo, setIdSalvo] = useState<string | undefined>(inicial?.id);
   const seletor = useRef<HTMLInputElement>(null);
   // conta nova: o arquivo fica no mês do vencimento; editando: no mês que está aberto na tela
   const mesArquivo = mes ?? vencimento.slice(0, 7);
@@ -37,7 +39,7 @@ export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { 
     setErro(null);
     iniciar(async () => {
       const r = await salvarConta({
-        id: inicial?.id,
+        id: idSalvo,
         origem,
         inquilinoId: inquilinoId || null,
         descricao,
@@ -49,13 +51,15 @@ export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { 
         obs,
       });
       if ("erro" in r && r.erro) return setErro(r.erro);
-      const id = r.ok ? r.id ?? inicial?.id : undefined;
+      const id = r.ok ? r.id ?? idSalvo : undefined;
+      if (id) setIdSalvo(id);
       try {
         for (const f of arquivos) {
           if (!id) break;
           const path = await subir(f, "contas");
           const a = await anexarArquivoConta(id, mesArquivo, path, f.name);
           if ("erro" in a && a.erro) throw new Error(a.erro);
+          setArquivos((lista) => lista.filter((x) => x !== f));
         }
       } catch (err) {
         router.refresh();

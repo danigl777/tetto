@@ -517,3 +517,12 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .grade-form .g2, .grade-form .g3 { grid-column: auto; }
 }
 .grade-form .campo { align-content: start; }
+.resumo-mes.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.resumo-mes.cinco b { font-size: 17px; }
+.resumo-mes .sutil { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.texto-ok { color: var(--verde); }
+.planilha { min-width: 820px; }
+@media (max-width: 960px) {
+  .resumo-mes.cinco { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resumo-mes.cinco .vidro:last-child { grid-column: span 2; }
+}
