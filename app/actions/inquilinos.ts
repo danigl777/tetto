@@ -22,7 +22,7 @@ function erroBanco(e: { message?: string; code?: string } | null, etapa = "") {
   const msg = e?.message ?? "";
   console.error("Erro ao salvar", etapa, e);
   if (/column|schema cache/i.test(msg)) {
-    return "O banco de dados precisa de uma atualização: rode a migração 003 no Supabase (SQL Editor) e clique em Salvar de novo. Seus dados continuam preenchidos.";
+    return "O banco de dados precisa de uma atualização: rode a migração mais recente (pasta supabase/migracoes) no Supabase e clique em Salvar de novo. Seus dados continuam preenchidos.";
   }
   return `Não foi possível salvar${etapa ? ` (${etapa})` : ""}. Detalhe técnico: ${msg || "sem resposta do banco"}. Seus dados continuam preenchidos.`;
 }
@@ -58,6 +58,8 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   if (!inicio) return { erro: "Informe a data de início do contrato." };
   const fim = texto(form, "fim");
   if (fim && fim < inicio) return { erro: "O fim do contrato não pode ser antes do início." };
+  const primeiroAluguel = texto(form, "primeiro_aluguel");
+  if (primeiroAluguel && primeiroAluguel < inicio) return { erro: "O primeiro aluguel não pode vencer antes do início do contrato." };
 
   const opcional = async (campo: string) => {
     const v = await parseValor(texto(form, campo));
@@ -130,6 +132,7 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
     caucao_valor: caucaoParcelada ? caucaoParcelas.reduce((t, p) => t + p.valor, 0) || null : caucao,
     caucao_data: caucaoParcelada ? null : texto(form, "caucao_data"),
     caucao_comprovante_path: caucaoParcelada ? null : doDono(texto(form, "caucao_comprovante_path")) ? texto(form, "caucao_comprovante_path") : null,
+    primeiro_aluguel: primeiroAluguel,
     boleto_envio_dias: Number.isInteger(envioDias) && envioDias >= 1 && envioDias <= 30 ? envioDias : 10,
   };
 

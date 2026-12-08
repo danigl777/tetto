@@ -93,6 +93,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
             <Linha rotulo="Aluguel" valor={brl(Number(contrato.valor))} />
             <Linha rotulo="Vencimento" valor={`Todo dia ${contrato.dia_vencimento}`} />
             <Linha rotulo="Vigência" valor={`${dataBR(contrato.inicio)} a ${contrato.fim ? dataBR(contrato.fim) : "sem data"}`} />
+            {contrato.primeiro_aluguel && <Linha rotulo="Primeiro aluguel" valor={`vence em ${dataBR(contrato.primeiro_aluguel)} (carência até lá)`} />}
             <Linha rotulo="Reajuste" valor={contrato.indice_reajuste} />
             <Linha rotulo="Pagamento" valor={contrato.forma_pagamento === "transferencia" ? "Transferência bancária" : "Boleto"} />
             {contrato.forma_pagamento === "transferencia" && <Linha rotulo="Dados para depósito" valor={contrato.dados_bancarios && <span style={{ whiteSpace: "pre-wrap" }}>{contrato.dados_bancarios}</span>} />}

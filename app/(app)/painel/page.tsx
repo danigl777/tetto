@@ -27,7 +27,17 @@ export default async function Painel() {
 
   const ultimoDia = diasNoMes(hoje.ano, hoje.mes);
   const avisos: string[] = [];
-  const linhas: Linha[] = (contratos ?? []).map((c: any) => {
+  // contratos em carência (primeiro aluguel depois deste mês) ou que ainda não começaram ficam fora do mês
+  const fimDoMes = iso(hoje.ano, hoje.mes, ultimoDia);
+  const emCobranca = (contratos ?? []).filter((c: any) => {
+    if (c.primeiro_aluguel) return c.primeiro_aluguel <= fimDoMes;
+    return !c.inicio || c.inicio <= fimDoMes;
+  });
+  const emCarencia = (contratos ?? []).filter((c: any) => !emCobranca.includes(c));
+  for (const c of emCarencia as any[]) {
+    if (c.primeiro_aluguel) avisos.push(`${c.inquilinos?.nome ?? "Inquilino"}: em carência, primeiro aluguel vence em ${c.primeiro_aluguel.split("-").reverse().join("/")}`);
+  }
+  const linhas: Linha[] = emCobranca.map((c: any) => {
     const b: any = (boletos ?? []).find((x: any) => x.contrato_id === c.id);
     const dia = Math.min(c.dia_vencimento, ultimoDia);
     const vencimento = b?.vencimento ?? iso(hoje.ano, hoje.mes, dia);
@@ -64,7 +74,7 @@ export default async function Painel() {
         <Logo />
         <h1>{saudacao()}</h1>
         <p className="sutil">
-          {dataLonga()} · {linhas.length} {linhas.length === 1 ? "imóvel locado" : "imóveis locados"}
+          {dataLonga()} · {(contratos ?? []).length} {(contratos ?? []).length === 1 ? "imóvel locado" : "imóveis locados"}
         </p>
       </div>
 

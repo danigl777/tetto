@@ -41,6 +41,7 @@ export type DadosInquilino = {
   caucao_valor?: number | null;
   caucao_data?: string | null;
   boleto_envio_dias?: number | null;
+  primeiro_aluguel?: string | null;
   caucao_parcelada?: boolean;
   caucao_parcelas?: { valor: number; data: string; comprovante?: string | null }[];
   caucao_comprovante_path?: string | null;
@@ -229,6 +230,10 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
         <Campo nome="dia_vencimento" rotulo="Dia do vencimento" valor={d.dia_vencimento} tipo="number" obrigatorio dica="10" inputMode="numeric" ia={ia("dia_vencimento")} />
         <Campo nome="inicio" rotulo="Início" valor={d.inicio} tipo="date" obrigatorio ia={ia("inicio")} />
         <Campo nome="fim" rotulo="Fim" valor={d.fim} tipo="date" ia={ia("fim")} />
+        <Campo nome="primeiro_aluguel" rotulo="Vencimento do primeiro aluguel" valor={d.primeiro_aluguel} tipo="date" />
+        <p className="sutil" style={{ margin: "-6px 0 14px", fontSize: 14 }}>
+          Use se houver carência. Antes dessa data, o app não cobra aluguel nem marca atraso.
+        </p>
         <div className={ia("indice_reajuste") ? "campo ia" : "campo"}>
           <label htmlFor="indice_reajuste">Índice de reajuste</label>
           <select id="indice_reajuste" name="indice_reajuste" defaultValue={d.indice_reajuste ?? "IGP-M"}>
