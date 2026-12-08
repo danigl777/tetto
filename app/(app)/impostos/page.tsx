@@ -43,7 +43,9 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
     ["", "", "", "Total recebido", num(t.entradas)],
     ["", "", "", "PIS (0,65%)", num(t.pis)],
     ["", "", "", "COFINS (3%)", num(t.cofins)],
-    ["", "", "", "Total a recolher (3,65%)", num(t.imposto)],
+    ["", "", "", "PIS/COFINS dos aluguéis (3,65%)", num(t.imposto)],
+    ["", "", "", "PIS/COFINS da venda do terreno", num(vImposto)],
+    ["", "", "", "Guia única a recolher (aluguéis + terreno)", num(t.imposto + vImposto)],
     ...(vendas.length
       ? [
           [],
@@ -65,9 +67,9 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
       </div>
 
       <div className="resumo-mes">
-        <div className="vidro"><span className="rotulo">Locação recebida</span><b>{brl(t.entradas)}</b><span className="sutil">{d.entradas.length} pagamentos no mês</span></div>
-        <div className="vidro"><span className="rotulo">PIS 0,65% · COFINS 3%</span><b>{brl(t.pis)} · {brl(t.cofins)}</b><span className="sutil">regime cumulativo</span></div>
-        <div className="vidro"><span className="rotulo">PIS/COFINS a recolher</span><b className="texto-atraso">{brl(t.imposto)}</b><span className="sutil">total × 3,65% · guia vence {dataBR(d.vencimentoGuia)}</span></div>
+        <div className="vidro"><span className="rotulo">Recebido no mês</span><b>{brl(t.entradas + vTotal)}</b><span className="sutil">aluguéis {brl(t.entradas)}{vTotal > 0 ? ` · terreno ${brl(vTotal)}` : ""}</span></div>
+        <div className="vidro"><span className="rotulo">PIS/COFINS aluguéis · terreno</span><b>{brl(t.imposto)} · {brl(vImposto)}</b><span className="sutil">PIS {brl(t.pis)} + COFINS {brl(t.cofins)} nos aluguéis</span></div>
+        <div className="vidro"><span className="rotulo">Guia única a recolher</span><b className="texto-atraso">{brl(t.imposto + vImposto)}</b><span className="sutil">aluguéis + terreno · vence {dataBR(d.vencimentoGuia)}</span></div>
       </div>
 
       <div className="fin-corpo com-venda">
@@ -96,14 +98,16 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
                 <tfoot>
                   <tr><td colSpan={4}><b>Total recebido</b></td><td className="num"><b>{brl(t.entradas)}</b></td><td /></tr>
                   <tr><td colSpan={4}>PIS (0,65%) + COFINS (3%)</td><td className="num">{brl(t.pis)} + {brl(t.cofins)}</td><td /></tr>
-                  <tr><td colSpan={4}><b>Total a recolher (× 0,0365)</b></td><td className="num"><b className="texto-atraso">{brl(t.imposto)}</b></td><td /></tr>
+                  <tr><td colSpan={4}>PIS/COFINS dos aluguéis (× 0,0365)</td><td className="num">{brl(t.imposto)}</td><td /></tr>
+                  <tr><td colSpan={4}>PIS/COFINS da venda do terreno (quadro ao lado)</td><td className="num">{brl(vImposto)}</td><td /></tr>
+                  <tr><td colSpan={4}><b>Guia única a recolher</b></td><td className="num"><b className="texto-atraso">{brl(t.imposto + vImposto)}</b></td><td /></tr>
                 </tfoot>
               </table>
             )}
           </div>
         </div>
         <div className="vidro planilha-painel imp-venda">
-          <div className="planilha-topo"><b>Venda de terreno</b><span className="sutil" style={{ fontSize: 12.5 }}>à parte da locação</span></div>
+          <div className="planilha-topo"><b>Venda de terreno</b><span className="sutil" style={{ fontSize: 12.5 }}>soma na guia única</span></div>
           <div className="planilha-rolagem">
             {vendas.length === 0 ? (
               <p className="sutil" style={{ fontSize: 13.5 }}>Nenhuma parcela da venda recebida neste mês.</p>

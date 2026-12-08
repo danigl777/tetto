@@ -108,7 +108,7 @@ export default async function Vendas({ searchParams }: { searchParams: Promise<{
             <span>{prox ? <>Próxima: <b>{dataBR(prox.vencimento)}</b> ({brl(prox.valor)})</> : parcelas.length ? <b className="texto-ok">Quitado</b> : "Sem parcelas"}</span>
             {atrasadas > 0 && <span className="texto-atraso"><b>{atrasadas} atrasada{atrasadas > 1 ? "s" : ""}</b></span>}
             <span>Comissão {pct(venda.comissaoPct)}: <b>{brl(comTotal)}</b>{comAPagar > 0 && <> · a pagar <b className="texto-atraso">{brl(comAPagar)}</b></>}</span>
-            <span>PIS/COFINS {pct(venda.aliquotaPct)}{pisAPagar > 0 ? <> · a pagar <b className="texto-atraso">{brl(pisAPagar)}</b></> : <> · <b className="texto-ok">em dia</b></>}</span>
+            <span title="Pago na mesma guia dos aluguéis (veja Impostos)">PIS/COFINS {pct(venda.aliquotaPct)} (guia única){pisAPagar > 0 ? <> · a pagar <b className="texto-atraso">{brl(pisAPagar)}</b></> : <> · <b className="texto-ok">em dia</b></>}</span>
           </div>
           <div className="ficha-docs">
             <BotaoVenda hoje={hoje} rotulo="Editar venda" classe="botao secundario pequeno" inicial={venda} />
