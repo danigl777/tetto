@@ -825,3 +825,23 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .cartao-inquilino .foto { width: 72px; height: 72px; border-radius: 16px; font-size: 22px; }
   .cartao-inquilino .info { gap: 2px; font-size: 15px; }
 }
+.modo-conta { display: flex; gap: 6px; min-width: 0; }
+.modo-conta select { flex: 1; min-width: 0; }
+.modo-conta input[type="date"] { flex: 1.3; min-width: 0; }
+.modo-conta input[type="number"] { width: 72px; flex: none; }
+.selos-conta { display: flex; gap: 6px; align-items: center; flex: none; }
+.selo.parcela { background: rgba(0,0,0,.07); color: var(--texto); white-space: nowrap; }
+
+/* inquilinos: quadrados ou lista */
+.alternar-visao { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.06); margin-top: 10px; }
+.alternar-visao button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; border: 0; background: none; padding: 5px 12px; border-radius: 999px; cursor: pointer; color: var(--cinza); }
+.alternar-visao button svg { width: 15px; height: 15px; }
+.alternar-visao button.ativo { background: var(--preto); color: #fff; font-weight: 700; }
+.visao-lista .grade-cartoes { grid-template-columns: minmax(0, 1fr) !important; gap: 6px; margin-top: 10px; }
+.visao-lista .cartao-inquilino { padding: 8px 14px; gap: 14px; border-radius: 14px; }
+.visao-lista .cartao-inquilino .foto { width: 40px; height: 40px; border-radius: 10px; font-size: 15px; }
+.visao-lista .cartao-inquilino .info { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.6fr); align-items: center; gap: 16px; font-size: 14px; }
+.visao-lista .cartao-inquilino .info > * { min-width: 0; }
+.visao-lista .cartao-inquilino .info > span:not(.sutil) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.visao-lista .contrato-tempo { margin-top: 0; }
+@media (min-width: 960px) { .visao-cartoes .grade-cartoes { margin-top: 10px; } }

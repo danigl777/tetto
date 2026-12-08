@@ -11,6 +11,7 @@ import { brl, dataBR } from "@/lib/formatar";
 export type DadosLinhaConta = {
   conta: DadosConta & { id: string };
   inquilino: string | null;
+  parcela?: { k: number; n: number } | null;
   vencimento: string;
   situacao: "pago" | "atrasado" | "aberto";
   pago: { valor: number; em: string; comprovanteUrl: string | null } | null;
@@ -65,7 +66,7 @@ export default function LinhaConta({ d, mes, hoje, galpoes }: { d: DadosLinhaCon
   }
 
   function encerrar() {
-    const msg = c.repeteMensal
+    const msg = c.repeteMensal || c.parcelas
       ? "Parar esta conta a partir deste mês? Os meses anteriores continuam no histórico."
       : "Apagar esta conta?";
     if (!window.confirm(msg)) return;
@@ -81,10 +82,13 @@ export default function LinhaConta({ d, mes, hoje, galpoes }: { d: DadosLinhaCon
         <div className="aluguel-quem">
           <span className="aluguel-nome">{c.descricao}</span>
           <span className="sutil">
-            {[c.categoria, d.inquilino, c.repeteMensal ? "todo mês" : null].filter(Boolean).join(" · ") || "Conta"}
+            {[c.categoria, d.inquilino, d.parcela ? null : c.repeteMensal ? "todo mês" : null].filter(Boolean).join(" · ") || "Conta"}
           </span>
         </div>
-        <span className={`selo ${selo}`}>{rotulo}</span>
+        <span className="selos-conta">
+          {d.parcela && <span className="selo parcela">{d.parcela.k} de {d.parcela.n}</span>}
+          <span className={`selo ${selo}`}>{rotulo}</span>
+        </span>
       </div>
       <div className="aluguel-valores">
         <span><span className="sutil">Valor </span><b>{brl(c.valor)}</b></span>
@@ -122,7 +126,7 @@ export default function LinhaConta({ d, mes, hoje, galpoes }: { d: DadosLinhaCon
           {enviando ? "Enviando…" : "Boleto/nota"}
         </button>
         <button type="button" className="botao secundario pequeno" onClick={() => setEditando(true)} disabled={pendente}>Editar</button>
-        <button type="button" className="link-discreto" onClick={encerrar} disabled={pendente}>{c.repeteMensal ? "Parar de repetir" : "Apagar"}</button>
+        <button type="button" className="link-discreto" onClick={encerrar} disabled={pendente}>{c.parcelas ? "Encerrar parcelas" : c.repeteMensal ? "Parar de repetir" : "Apagar"}</button>
       </div>
       {erro && <div className="aviso erro" style={{ marginTop: 12, marginBottom: 0 }}>{erro}</div>}
       {pagando && <Pagar d={d} mes={mes} hoje={hoje} fechar={() => setPagando(false)} />}

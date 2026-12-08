@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { contexto } from "@/lib/db";
-import { contaNoMes, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, fimDasParcelas, vencimentoContaNoMes } from "@/lib/contas";
 import { chaveMes, lerMes, referencia, somarMes } from "@/lib/financeiro";
 import { diasNoMes, iso } from "@/lib/formatar";
 
@@ -38,6 +38,7 @@ export type DadosConta = {
   vencimento: string;
   repeteMensal: boolean;
   fim?: string | null;
+  parcelas?: number | null;
   obs?: string | null;
 };
 
@@ -56,6 +57,9 @@ export async function salvarConta(d: DadosConta): Promise<Resultado> {
     const { data: im } = await db.from("imoveis").select("id").eq("id", d.imovelId).eq("owner_id", uid).maybeSingle();
     if (!im) return { erro: "Galpão não encontrado." };
   }
+  const n = Math.round(Number(d.parcelas ?? 0));
+  const parcelado = n >= 2;
+  if (d.parcelas != null && !(n >= 2 && n <= 120)) return { erro: "O parcelamento precisa ter de 2 a 120 parcelas." };
   const linha: Record<string, unknown> = {
     owner_id: uid,
     imovel_id: d.imovelId || null,
@@ -65,18 +69,24 @@ export async function salvarConta(d: DadosConta): Promise<Resultado> {
     categoria: d.categoria?.trim() || null,
     valor: Math.round(Number(d.valor) * 100) / 100,
     vencimento: d.vencimento,
-    repete_mensal: !!d.repeteMensal,
-    fim: d.repeteMensal ? d.fim || null : null,
+    repete_mensal: !!d.repeteMensal || parcelado,
+    fim: parcelado ? fimDasParcelas(d.vencimento, n) : d.repeteMensal ? d.fim || null : null,
+    parcelas: parcelado ? n : null,
     obs: d.obs?.trim() || null,
   };
   const gravar = (l: Record<string, unknown>) =>
     d.id ? db.from("contas").update(l).eq("id", d.id).eq("owner_id", uid).select("id").maybeSingle() : db.from("contas").insert(l).select("id").single();
   let { data: salva, error } = await gravar(linha);
-  // sem a migração 012 a coluna imovel_id não existe: salva sem o galpão
-  if (error && /imovel_id/.test(error.message ?? "")) {
-    if (d.imovelId) return { erro: "Para ligar a conta a um galpão, rode a migração 012 no Supabase." };
-    const { imovel_id: _, ...semGalpao } = linha;
-    ({ data: salva, error } = await gravar(semGalpao));
+  // sem as migrações 012/013 as colunas novas não existem: salva sem elas (se não forem usadas)
+  for (let i = 0; i < 2 && error; i++) {
+    if (/imovel_id/.test(error.message ?? "")) {
+      if (d.imovelId) return { erro: "Para ligar a conta a um galpão, rode a migração 012 no Supabase." };
+      delete linha.imovel_id;
+    } else if (/parcelas/.test(error.message ?? "")) {
+      if (parcelado) return { erro: "Para parcelar, rode a migração 013 no Supabase." };
+      delete linha.parcelas;
+    } else break;
+    ({ data: salva, error } = await gravar(linha));
   }
   if (error || !salva) return { erro: "Não foi possível salvar a conta." + detalhe(error) };
   atualizar();

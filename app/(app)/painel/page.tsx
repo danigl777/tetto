@@ -2,7 +2,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
 import { contexto } from "@/lib/db";
-import { contaNoMes, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, parcelaNoMes, vencimentoContaNoMes } from "@/lib/contas";
 import { brl, dataLonga, diasNoMes, hojeBR, iso, mesAno, nomeCurto, nomeMes, saudacao } from "@/lib/formatar";
 
 type Linha = {
@@ -104,7 +104,7 @@ export default async function Painel() {
       const quando = faltam < 0 ? "venceu" : faltam === 0 ? "vence hoje" : faltam === 1 ? "vence amanhã" : `vence em ${faltam} dias`;
       avisos.push({
         chave: `conta:${c.id}:${mesRef}`,
-        texto: `${quem}${c.descricao}${c.obs ? ` · ${c.obs}` : ""} (${brl(Number(c.valor))}) ${quando} (${venc.split("-").reverse().join("/")})`,
+        texto: `${quem}${c.descricao}${parcelaNoMes(c, mHoje) ? ` (${parcelaNoMes(c, mHoje)!.k} de ${parcelaNoMes(c, mHoje)!.n})` : ""}${c.obs ? ` · ${c.obs}` : ""} (${brl(Number(c.valor))}) ${quando} (${venc.split("-").reverse().join("/")})`,
         urgente: faltam < 0,
       });
     }

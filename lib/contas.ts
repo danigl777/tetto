@@ -1,7 +1,22 @@
 import { chaveMes, type Mes } from "@/lib/financeiro";
 import { diasNoMes, iso } from "@/lib/formatar";
 
-export type ContaBase = { vencimento: string; repete_mensal: boolean; fim?: string | null; vencimentos_mes?: Record<string, string> | null };
+export type ContaBase = { vencimento: string; repete_mensal: boolean; fim?: string | null; vencimentos_mes?: Record<string, string> | null; parcelas?: number | null };
+
+/** Conta parcelada: qual parcela cai neste mês ({ k: 2, n: 3 } = "2 de 3"). */
+export function parcelaNoMes(c: ContaBase, m: Mes): { k: number; n: number } | null {
+  const n = Number(c.parcelas ?? 0);
+  if (!(n >= 2)) return null;
+  const k = m.ano * 12 + m.mes - (Number(c.vencimento.slice(0, 4)) * 12 + Number(c.vencimento.slice(5, 7))) + 1;
+  return k >= 1 && k <= n ? { k, n } : null;
+}
+
+/** Último dia do mês da última parcela. */
+export function fimDasParcelas(vencimento: string, n: number) {
+  const t = Number(vencimento.slice(0, 4)) * 12 + Number(vencimento.slice(5, 7)) - 1 + (n - 1);
+  const ano = Math.floor(t / 12), mes = (t % 12) + 1;
+  return iso(ano, mes, diasNoMes(ano, mes));
+}
 
 /** A conta aparece neste mês? Contas que repetem valem do 1º vencimento até a data final. */
 export function contaNoMes(c: ContaBase, m: Mes) {
@@ -10,6 +25,7 @@ export function contaNoMes(c: ContaBase, m: Mes) {
   if (!c.repete_mensal) return c.vencimento >= ini && c.vencimento <= fimMes;
   if (c.vencimento > fimMes) return false;
   if (c.fim && c.fim < ini) return false;
+  if (Number(c.parcelas ?? 0) >= 2 && !parcelaNoMes(c, m)) return false;
   return true;
 }
 

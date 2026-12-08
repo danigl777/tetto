@@ -8,7 +8,7 @@ import { contexto } from "@/lib/db";
 import { linksTemporarios } from "@/lib/arquivos";
 import { brl, hojeBR, iso, nomeCurto } from "@/lib/formatar";
 import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes } from "@/lib/financeiro";
-import { contaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, parcelaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
 import type { Item } from "@/lib/itens";
 
 const VISOES = [
@@ -115,7 +115,9 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
               repeteMensal: c.repete_mensal,
               fim: c.fim,
               obs: c.obs,
+              parcelas: c.parcelas ?? null,
             },
+            parcela: parcelaNoMes(c, m),
             inquilino: nomeGalpao.get(c.imovel_id ?? sugerirGalpao(`${c.descricao} ${c.obs ?? ""}`, listaGalpoes) ?? "") || c.inquilinos?.nome || null,
             vencimento,
             situacao: p ? "pago" : vencimento < hojeIso ? "atrasado" : "aberto",
@@ -145,7 +147,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     ...linhasContas.map<Item>((l) => ({
       id: `c:${l.conta.id}`,
       tipo: "pagar",
-      descricao: l.conta.descricao,
+      descricao: l.parcela ? `${l.conta.descricao} · ${l.parcela.k} de ${l.parcela.n}` : l.conta.descricao,
       pessoa: l.inquilino ?? "Você",
       detalhe: l.conta.categoria,
       vencimento: l.vencimento,
@@ -153,7 +155,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       valorPago: l.pago?.valor ?? null,
       pagoEm: l.pago?.em ?? null,
       situacao: l.situacao,
-      repete: l.conta.repeteMensal,
+      repete: l.conta.repeteMensal && !l.parcela,
     })),
   ]
     .filter((i) => filtro === "todas" || i.tipo === filtro)

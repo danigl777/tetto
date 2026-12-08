@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { contexto } from "@/lib/db";
 import FotoCapa from "@/components/FotoCapa";
+import AlternarVisao from "@/components/AlternarVisao";
 import { linksTemporarios } from "@/lib/arquivos";
 import { brl, dataBR, hojeBR, iniciais, iso, nomeCurto } from "@/lib/formatar";
 
@@ -48,6 +49,7 @@ export default async function Inquilinos() {
           <Link href="/inquilinos/novo" className="botao" style={{ maxWidth: 320, margin: "0 auto" }}>Cadastrar o primeiro</Link>
         </div>
       ) : (
+        <AlternarVisao>
         <div className="grade-cartoes">
           {lista.map((i) => {
             const c = contratoDe(i);
@@ -81,6 +83,7 @@ export default async function Inquilinos() {
             );
           })}
         </div>
+        </AlternarVisao>
       )}
     </>
   );

@@ -7,7 +7,7 @@ import EnviarArquivo from "@/components/EnviarArquivo";
 import { NovaConta } from "@/components/FormConta";
 import { ListaReparos, NovoReparo, type Reparo } from "@/components/Reparos";
 import { linksTemporarios } from "@/lib/arquivos";
-import { contaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, parcelaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
 import { brl, dataBR, hojeBR, iniciais, iso, nomeCurto } from "@/lib/formatar";
 
 export default async function FichaGalpao({ params }: { params: Promise<{ id: string }> }) {
@@ -132,7 +132,7 @@ export default async function FichaGalpao({ params }: { params: Promise<{ id: st
                   <li key={c.id}>
                     <span className="ficha-item">
                       <b className="corta" title={c.descricao}>{c.descricao}</b>
-                      <span className="sutil corta" title={c.sugerida ? "Ligada pela descrição. Para fixar, edite a conta e escolha o galpão." : undefined}>vence {dataBR(venc)}{c.repete_mensal ? " · todo mês" : ""}{c.obs ? ` · ${c.obs}` : ""}{c.sugerida ? " · pela descrição" : ""}</span>
+                      <span className="sutil corta" title={c.sugerida ? "Ligada pela descrição. Para fixar, edite a conta e escolha o galpão." : undefined}>vence {dataBR(venc)}{parcelaNoMes(c, m) ? ` · ${parcelaNoMes(c, m)!.k} de ${parcelaNoMes(c, m)!.n}` : c.repete_mensal ? " · todo mês" : ""}{c.obs ? ` · ${c.obs}` : ""}{c.sugerida ? " · pela descrição" : ""}</span>
                     </span>
                     <span className="ficha-dir">
                       <b>{brl(pago ? Number(pago.valor_pago) : Number(c.valor))}</b>

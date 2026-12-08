@@ -24,7 +24,9 @@ export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, 
   const [categoria, setCategoria] = useState(inicial?.categoria ?? "");
   const [valor, setValor] = useState(paraTexto(inicial?.valor));
   const [vencimento, setVencimento] = useState(inicial?.vencimento ?? hoje);
-  const [repete, setRepete] = useState(inicial?.repeteMensal ?? false);
+  const [modo, setModo] = useState<"uma" | "mensal" | "parcelado">(inicial?.parcelas ? "parcelado" : inicial?.repeteMensal ? "mensal" : "uma");
+  const [parcelas, setParcelas] = useState(String(inicial?.parcelas ?? 3));
+  const repete = modo !== "uma";
   const [fim, setFim] = useState(inicial?.fim ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
@@ -49,8 +51,9 @@ export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, 
         categoria,
         valor: paraNumero(valor),
         vencimento,
-        repeteMensal: repete,
-        fim: fim || null,
+        repeteMensal: modo === "mensal",
+        fim: modo === "mensal" ? fim || null : null,
+        parcelas: modo === "parcelado" ? Number(parcelas) : null,
         obs,
       });
       if ("erro" in r && r.erro) return setErro(r.erro);
@@ -93,7 +96,7 @@ export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, 
             <input id="ct-valor" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value.replace(/[^\d,.]/g, ""))} required />
           </div>
           <div className="campo">
-            <label htmlFor="ct-venc">{repete ? "1º vencimento" : "Vencimento"}</label>
+            <label htmlFor="ct-venc">{modo === "parcelado" ? "1ª parcela vence" : repete ? "1º vencimento" : "Vencimento"}</label>
             <input id="ct-venc" type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} required />
           </div>
           <div className="campo">
@@ -106,15 +109,23 @@ export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, 
             </select>
           </div>
           <div className="campo">
-            <label className="marcar" style={{ minHeight: 22 }}>
-              <input type="checkbox" checked={repete} onChange={(e) => setRepete(e.target.checked)} /> Repete todo mês
-            </label>
-            {repete ? (
-              <input id="ct-fim" type="date" value={fim} onChange={(e) => setFim(e.target.value)} aria-label="Repete até" title="Até quando (vazio = sem fim)" />
-            ) : (
-              <span className="sutil dica">Marque para IPTU, condomínio…</span>
-            )}
-            {repete && <span className="sutil dica">Até quando (vazio = sem fim)</span>}
+            <label htmlFor="ct-modo">Repetição</label>
+            <div className="modo-conta">
+              <select id="ct-modo" value={modo} onChange={(e) => setModo(e.target.value as typeof modo)}>
+                <option value="uma">Só uma vez</option>
+                <option value="mensal">Todo mês</option>
+                <option value="parcelado">Parcelado</option>
+              </select>
+              {modo === "mensal" && (
+                <input id="ct-fim" type="date" value={fim} onChange={(e) => setFim(e.target.value)} aria-label="Repete até" title="Até quando (vazio = sem fim)" />
+              )}
+              {modo === "parcelado" && (
+                <input id="ct-parc" type="number" min={2} max={120} value={parcelas} onChange={(e) => setParcelas(e.target.value)} aria-label="Número de parcelas" title="Número de parcelas" />
+              )}
+            </div>
+            <span className="sutil dica">
+              {modo === "mensal" ? "Até quando (vazio = sem fim)" : modo === "parcelado" ? `Em ${Number(parcelas) || 0}x: aparece "1 de ${Number(parcelas) || 0}", "2 de ${Number(parcelas) || 0}"…` : "IPTU e condomínio: escolha Todo mês"}
+            </span>
           </div>
           <div className="campo g2">
             <label htmlFor="ct-obs">Observação (opcional)</label>
