@@ -33,7 +33,7 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
   const fim = iso(m.ano, m.mes, diasNoMes(m.ano, m.mes));
   const ref = referencia(m);
 
-  const [{ data: baixas }, { data: pags }, { data: contratos }, { data: boletos }, { data: contas }, { data: pagsRef }, { data: pends }] = await Promise.all([
+  const [{ data: baixas }, { data: pags }, { data: contratos }, { data: boletos }, { data: contas }, { data: pagsRef }, { data: pends }, { data: parcJud }, { data: parcAbertas }] = await Promise.all([
     db
       .from("baixas")
       .select("valor_pago, data_pagamento, numero_recibo, boletos(referencia, contratos(inquilinos(nome), imoveis(nome, endereco)))")
@@ -48,6 +48,9 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
     db.from("contas_pagamentos").select("conta_id").eq("owner_id", uid).eq("referencia", ref),
     // pendências de antes do app quitadas no mês (sem a migração 012, vem vazio)
     db.from("pendencias").select("descricao, valor_pago, valor, pago_em, inquilinos(nome)").eq("owner_id", uid).gte("pago_em", ini).lte("pago_em", fim).order("pago_em"),
+    // parcelas de acordo judicial recebidas no mês: contam como receita (PIS/COFINS)
+    db.from("parcelas_judiciais").select("*, processos(numero, num_parcelas, inquilinos(nome))").eq("owner_id", uid).gte("recebida_em", ini).lte("recebida_em", fim),
+    db.from("parcelas_judiciais").select("numero, vencimento, valor, processos(num_parcelas, inquilinos(nome))").eq("owner_id", uid).gte("vencimento", ini).lte("vencimento", fim).is("recebida_em", null),
   ]);
 
   const entradas: Entrada[] = (baixas ?? []).map((b: any) => {
@@ -74,6 +77,17 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
       recibo: null,
     });
   }
+  for (const p of (parcJud ?? []) as any[]) {
+    const pr: any = um(p.processos);
+    entradas.push({
+      inquilino: um<any>(pr?.inquilinos)?.nome ?? "Inquilino",
+      imovel: pr?.numero ? `Processo ${pr.numero}` : "",
+      referencia: `Acordo judicial · ${p.numero} de ${pr?.num_parcelas ?? p.numero}`,
+      pagamento: p.recebida_em,
+      valor: Number(p.valor_pago ?? p.valor),
+      recibo: null,
+    });
+  }
   entradas.sort((a, b) => a.pagamento.localeCompare(b.pagamento));
 
   const saidas: Saida[] = (pags ?? []).map((p: any) => {
@@ -96,6 +110,10 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
     ...(contas ?? [])
       .filter((c: any) => c.origem !== "inquilino" && contaNoMes(c, m) && !contasPagas.has(c.id))
       .map((c: any) => ({ tipo: "pagar" as const, descricao: c.descricao, vencimento: vencimentoContaNoMes(c, m), valor: Number(c.valor) })),
+    ...((parcAbertas ?? []) as any[]).map((p) => {
+      const pr: any = um(p.processos);
+      return { tipo: "receber" as const, descricao: `Acordo judicial ${p.numero}/${pr?.num_parcelas ?? p.numero} · ${um<any>(pr?.inquilinos)?.nome ?? "Inquilino"}`, vencimento: p.vencimento, valor: Number(p.valor) };
+    }),
   ].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
 
   const tEntradas = r2(entradas.reduce((s, e) => s + e.valor, 0));

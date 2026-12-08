@@ -877,3 +877,17 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .tabela.visao { min-width: 900px; }
 }
 .visao-lista .grade-galpoes .cartao-inquilino .info { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.6fr); }
+.painel-pastas { margin-left: auto; }
+.painel-tela .visao-tela { flex: 1; min-height: 0; height: auto !important; }
+
+/* judiciais */
+.cartao-processo { display: grid; gap: 5px; padding: 14px 16px; text-decoration: none; color: inherit; min-width: 0; }
+.cartao-processo .corta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.cartao-processo .topo-acoes { gap: 8px; }
+.ficha-processo { grid-template-columns: 1fr !important; }
+.parcelas-jud li { gap: 12px; }
+.parc-num { flex: none; width: 58px; font-size: 12px; font-weight: 700; color: var(--cinza); }
+.parcelas-jud .ficha-acoes { align-items: center; flex: none; }
+.parcelas-jud .ficha-acoes .botao { padding: 4px 12px; font-size: 12.5px; }
+.parcelas-jud .selo { font-size: 11px; padding: 2px 8px; }
+@media (min-width: 960px) { .ficha-grade-2 { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) !important; } }

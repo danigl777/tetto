@@ -1,6 +1,8 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
+import VisaoGeral from "@/components/VisaoGeral";
+import { parcelasDoMes } from "@/lib/judiciais";
 import { contexto } from "@/lib/db";
 import { contaNoMes, parcelaNoMes, vencimentoContaNoMes } from "@/lib/contas";
 import { brl, dataLonga, diasNoMes, hojeBR, iso, mesAno, nomeCurto, nomeMes, saudacao } from "@/lib/formatar";
@@ -15,7 +17,30 @@ type Linha = {
   primeiro?: string;
 };
 
-export default async function Painel() {
+function Pastas({ geral }: { geral: boolean }) {
+  return (
+    <div className="mini-abas painel-pastas">
+      <Link href="/painel" className={geral ? "" : "ativo"}>Aluguéis e avisos</Link>
+      <Link href="/painel?ver=geral" className={geral ? "ativo" : ""}>Visão geral</Link>
+    </div>
+  );
+}
+
+export default async function Painel({ searchParams }: { searchParams: Promise<{ ver?: string; de?: string }> }) {
+  const sp = await searchParams;
+  if (sp.ver === "geral") {
+    return (
+      <div className="painel-tela">
+        <div className="saudacao">
+          <Logo />
+          <h1>{saudacao()}</h1>
+          <p className="sutil">{dataLonga()}</p>
+          <Pastas geral />
+        </div>
+        <VisaoGeral deParam={sp.de} base="/painel?ver=geral" />
+      </div>
+    );
+  }
   const { db: supabase, uid } = await contexto();
   const hoje = hojeBR();
   const hojeIso = iso(hoje.ano, hoje.mes, hoje.dia);
@@ -110,6 +135,20 @@ export default async function Painel() {
     }
   }
 
+  // acordos judiciais: parcela atrasada ou vencendo em até 3 dias
+  const parcelas = await parcelasDoMes(supabase, uid, { ano: hoje.ano, mes: hoje.mes });
+  for (const p of parcelas) {
+    if (p.vencimento === hojeIso) doDia.push({ id: `j:${p.id}`, tipo: "aluguel", nome: `Acordo · ${nomeCurto(p.inquilino)}`, detalhe: `parcela ${p.numero} de ${p.total}`, valor: p.valor, pago: !!p.recebidaEm, href: `/judiciais/${p.processoId}` });
+    if (p.recebidaEm) continue;
+    const faltam = Math.round((Date.parse(p.vencimento) - Date.parse(hojeIso)) / 86400000);
+    if (faltam > 3) continue;
+    avisos.push({
+      chave: `judicial:${p.id}`,
+      texto: `${nomeCurto(p.inquilino)}: parcela ${p.numero} de ${p.total} do acordo (${brl(p.valor)}) ${faltam < 0 ? "venceu" : faltam === 0 ? "vence hoje" : faltam === 1 ? "vence amanhã" : `vence em ${faltam} dias`}`,
+      urgente: faltam < 0,
+    });
+  }
+
   for (const p of (pendAbertas ?? []) as any[]) {
     const quem = nomeCurto((Array.isArray(p.inquilinos) ? p.inquilinos[0] : p.inquilinos)?.nome ?? "Inquilino");
     avisos.push({
@@ -165,6 +204,7 @@ export default async function Painel() {
         <p className="sutil">
           {dataLonga()} · {(contratos ?? []).length} {(contratos ?? []).length === 1 ? "imóvel locado" : "imóveis locados"}
         </p>
+        <Pastas geral={false} />
       </div>
 
       {/* celular */}

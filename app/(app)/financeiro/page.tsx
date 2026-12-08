@@ -6,7 +6,9 @@ import PlanilhaFinanceiro from "@/components/PlanilhaFinanceiro";
 import CalendarioFinanceiro from "@/components/CalendarioFinanceiro";
 import { contexto } from "@/lib/db";
 import { linksTemporarios } from "@/lib/arquivos";
-import { brl, hojeBR, iso, nomeCurto } from "@/lib/formatar";
+import { brl, dataBR, hojeBR, iso, nomeCurto } from "@/lib/formatar";
+import { parcelasDoMes, type ParcelaMes } from "@/lib/judiciais";
+import { BotaoBaixaParcela } from "@/components/Judiciais";
 import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes } from "@/lib/financeiro";
 import { contaNoMes, parcelaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
 import type { Item } from "@/lib/itens";
@@ -52,6 +54,10 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     // boletos e notas das contas (sem a migração 009, a lista fica vazia)
     db.from("contas_arquivos").select("id, conta_id, path, nome").eq("owner_id", uid).eq("referencia", ref).order("created_at"),
   ]);
+
+  // ---- acordos judiciais: as parcelas entram como valores a receber
+  const parcelasJud = await parcelasDoMes(db, uid, m);
+  const situacaoParcela = (p: ParcelaMes) => (p.recebidaEm ? "pago" : p.vencimento < hojeIso ? "atrasado" : "aberto");
 
   // ---- aluguéis
   const doMes = (contratos ?? []).filter((c: any) => cobraNoMes(c, m));
@@ -144,6 +150,18 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       pagoEm: a.baixa?.dataPagamento ?? null,
       situacao: a.situacao,
     })),
+    ...parcelasJud.map<Item>((p) => ({
+      id: `j:${p.id}`,
+      tipo: "receber",
+      descricao: `Acordo judicial · ${p.numero} de ${p.total}`,
+      pessoa: nomeCurto(p.inquilino),
+      detalhe: p.processo ? `Processo ${p.processo}` : null,
+      vencimento: p.vencimento,
+      valor: p.valor,
+      valorPago: p.valorPago,
+      pagoEm: p.recebidaEm,
+      situacao: situacaoParcela(p),
+    })),
     ...linhasContas.map<Item>((l) => ({
       id: `c:${l.conta.id}`,
       tipo: "pagar",
@@ -162,13 +180,14 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
 
   // ---- resumo
-  const aReceber = alugueis.reduce((s, l) => s + l.valor, 0);
-  const recebido = alugueis.reduce((s, l) => s + (l.baixa?.valorPago ?? 0), 0);
-  const atrasoReceber = alugueis.filter((l) => l.situacao === "atrasado").reduce((s, l) => s + l.valor, 0);
+  const aReceber = alugueis.reduce((s, l) => s + l.valor, 0) + parcelasJud.reduce((s, p) => s + p.valor, 0);
+  const recebido = alugueis.reduce((s, l) => s + (l.baixa?.valorPago ?? 0), 0) + parcelasJud.reduce((s, p) => s + (p.recebidaEm ? p.valorPago ?? p.valor : 0), 0);
+  const atrasoReceber =
+    alugueis.filter((l) => l.situacao === "atrasado").reduce((s, l) => s + l.valor, 0) + parcelasJud.filter((p) => situacaoParcela(p) === "atrasado").reduce((s, p) => s + p.valor, 0);
   const aPagar = minhas.reduce((s, l) => s + l.conta.valor, 0);
   const pago = minhas.reduce((s, l) => s + (l.pago?.valor ?? 0), 0);
   // valor original (sem multa) do que já foi quitado, para o "A receber"/"A pagar" mostrar só o que falta
-  const recebidoPrevisto = alugueis.filter((l) => l.baixa).reduce((s, l) => s + l.valor, 0);
+  const recebidoPrevisto = alugueis.filter((l) => l.baixa).reduce((s, l) => s + l.valor, 0) + parcelasJud.filter((p) => p.recebidaEm).reduce((s, p) => s + p.valor, 0);
   const pagoPrevisto = minhas.filter((l) => l.pago).reduce((s, l) => s + l.conta.valor, 0);
   const mesTxt = chaveMes(m);
   const mostrar = (f: Filtro) => filtro === "todas" || filtro === f;
@@ -177,6 +196,31 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const aluguelCard = (l: DadosLinha) => <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao={perfil?.nome ?? ""} />;
   const contaCard = (d: DadosLinhaConta) => <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} galpoes={listaGalpoes} />;
   const aReceberAbertos = alugueis.filter((l) => !l.baixa);
+  const parcAbertas = parcelasJud.filter((p) => !p.recebidaEm);
+  const parcRecebidas = parcelasJud.filter((p) => p.recebidaEm);
+  const parcelaCard = (p: ParcelaMes) => {
+    const sit = situacaoParcela(p);
+    return (
+      <div key={p.id} className="vidro aluguel">
+        <div className="aluguel-topo">
+          <div className="aluguel-quem">
+            <Link href={`/judiciais/${p.processoId}`} className="aluguel-nome" title={p.inquilino}>{nomeCurto(p.inquilino)}</Link>
+            <span className="sutil">Acordo judicial · parcela {p.numero} de {p.total}</span>
+          </div>
+          <span className={`selo ${sit === "pago" ? "ok" : sit === "atrasado" ? "atraso" : "aberto"}`}>{sit === "pago" ? "Recebida" : sit === "atrasado" ? "Atrasada" : "A receber"}</span>
+        </div>
+        <div className="aluguel-valores">
+          <span><span className="sutil">Valor </span><b>{brl(p.valor)}</b></span>
+          <span><span className="sutil">Vence </span><b>{dataBR(p.vencimento)}</b></span>
+          {p.recebidaEm && <span><span className="sutil">Recebida em </span><b>{dataBR(p.recebidaEm)}</b> · {brl(p.valorPago ?? p.valor)}</span>}
+        </div>
+        <div className="aluguel-acoes">
+          {!p.recebidaEm && <BotaoBaixaParcela p={{ id: p.id, numero: p.numero, total: p.total, vencimento: p.vencimento, valor: p.valor, recebidaEm: null, valorPago: null, comprovanteUrl: null }} hoje={hojeIso} titulo={`${nomeCurto(p.inquilino)} · parcela ${p.numero} de ${p.total}`} />}
+          <Link href={`/judiciais/${p.processoId}`} className="botao secundario pequeno">Ver acordo</Link>
+        </div>
+      </div>
+    );
+  };
   const recebidos = alugueis.filter((l) => l.baixa);
   const boletoCard = (l: DadosLinha) => <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao="" modo="boleto" />;
   const comBoleto = alugueis.filter((l) => l.formaPagamento !== "transferencia");
@@ -193,24 +237,29 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         <div className="titulo-coluna">
           <span className="bolinha receber" />
           <div className="mini-abas">
-            <Link href={url({ aba: "receber" })} className={aba === "receber" ? "ativo" : ""}>A receber <span>{aReceberAbertos.length}</span></Link>
-            <Link href={url({ aba: "recebidos" })} className={aba === "recebidos" ? "ativo" : ""}>Recebidos <span>{recebidos.length}</span></Link>
+            <Link href={url({ aba: "receber" })} className={aba === "receber" ? "ativo" : ""}>A receber <span>{aReceberAbertos.length + parcAbertas.length}</span></Link>
+            <Link href={url({ aba: "recebidos" })} className={aba === "recebidos" ? "ativo" : ""}>Recebidos <span>{recebidos.length + parcRecebidas.length}</span></Link>
             <Link href={url({ aba: "boletos" })} className={aba === "boletos" ? "ativo" : ""}>
               Enviar boletos {boletosPendentes > 0 && <span className="contador">{boletosPendentes}</span>}
             </Link>
           </div>
         </div>
         <div className="coluna-rolagem">
-          {aba === "receber" &&
-            (alugueis.length === 0
-              ? vazio(`Nenhum aluguel a receber em ${nomeDoMes(m).toLowerCase()}.`)
-              : aReceberAbertos.length === 0
-                ? vazio("Todos os aluguéis do mês foram recebidos. ✓")
-                : aReceberAbertos.map(aluguelCard))}
+          {aba === "receber" && (
+            <>
+              {alugueis.length === 0
+                ? parcAbertas.length === 0 && vazio(`Nenhum aluguel a receber em ${nomeDoMes(m).toLowerCase()}.`)
+                : aReceberAbertos.length === 0
+                  ? parcAbertas.length === 0 && vazio("Todos os aluguéis do mês foram recebidos. ✓")
+                  : aReceberAbertos.map(aluguelCard)}
+              {parcAbertas.map(parcelaCard)}
+            </>
+          )}
           {aba === "recebidos" && (
             <>
-              {recebidos.length > 0 && <p className="total-aba">Total recebido: <b>{brl(totalRecebido)}</b></p>}
-              {recebidos.length === 0 ? vazio("Nenhum aluguel recebido neste mês ainda.") : recebidos.map(aluguelCard)}
+              {recebidos.length + parcRecebidas.length > 0 && <p className="total-aba">Total recebido: <b>{brl(totalRecebido + parcRecebidas.reduce((s, p) => s + (p.valorPago ?? p.valor), 0))}</b></p>}
+              {recebidos.length + parcRecebidas.length === 0 ? vazio("Nenhum aluguel recebido neste mês ainda.") : recebidos.map(aluguelCard)}
+              {parcRecebidas.map(parcelaCard)}
             </>
           )}
           {aba === "boletos" && (
@@ -281,7 +330,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         <div className="vidro">
           <span className="rotulo">Recebido</span>
           <b className="texto-ok">{brl(recebido)}</b>
-          <span className="sutil">{recebidos.length} de {alugueis.length} aluguéis</span>
+          <span className="sutil">{recebidos.length + parcRecebidas.length} de {alugueis.length + parcelasJud.length} {parcelasJud.length ? "recebimentos" : "aluguéis"}</span>
         </div>
         <div className="vidro">
           <span className="rotulo">A pagar</span>
