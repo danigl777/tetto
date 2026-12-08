@@ -95,8 +95,8 @@ function FormVenda({ inicial, hoje, fechar }: { inicial?: Venda; hoje: string; f
       <form onSubmit={salvar}>
         <div className="grade-form">
           <div className="campo g2">
-            <label htmlFor="vd-desc">Descrição</label>
-            <input id="vd-desc" value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: Terreno Rua X, lote 5" required />
+            <label htmlFor="vd-desc">Endereço do terreno (vira o nome da venda)</label>
+            <input id="vd-desc" value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Ex.: Rua das Palmeiras, 300 - lote 5" required autoFocus={!!inicial} />
           </div>
           <div className="campo">
             <label htmlFor="vd-comp">Comprador</label>

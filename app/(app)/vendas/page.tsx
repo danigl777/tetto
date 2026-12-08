@@ -91,6 +91,7 @@ export default async function Vendas({ searchParams }: { searchParams: Promise<{
         <div className="ficha-dados">
           <div className="topo-acoes" style={{ gap: 12 }}>
             <h1 className="corta" title={venda.descricao}>{venda.descricao}</h1>
+            <BotaoVenda hoje={hoje} rotulo="✎ editar endereço" classe="link sutil venda-editar-nome" inicial={venda} />
             {vendas.length > 1 && (
               <span className="venda-troca">
                 {vendas.map((x) => (
