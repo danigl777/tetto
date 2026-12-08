@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { contexto } from "@/lib/db";
 import FotoCapa from "@/components/FotoCapa";
+import AlternarVisao from "@/components/AlternarVisao";
 import { linksTemporarios } from "@/lib/arquivos";
 import { contaNoMes, sugerirGalpao } from "@/lib/contas";
 import { brl, hojeBR, iniciais, iso, nomeCurto } from "@/lib/formatar";
@@ -36,7 +37,8 @@ export default async function Galpoes() {
           <Link href="/inquilinos/novo" className="botao" style={{ maxWidth: 320, margin: "0 auto" }}>Cadastrar inquilino</Link>
         </div>
       ) : (
-        <div className="grade-cartoes">
+        <AlternarVisao chave="galpoes">
+        <div className="grade-cartoes grade-galpoes">
           {lista.map((g) => {
             const ativos = ((contratos ?? []) as any[]).filter((c) => c.imovel_id === g.id && c.ativo && c.inquilinos);
             const contasG = ((contas ?? []) as any[]).filter((c) => galpaoDa(c) === g.id && c.origem !== "inquilino" && contaNoMes(c, m));
@@ -63,6 +65,7 @@ export default async function Galpoes() {
             );
           })}
         </div>
+        </AlternarVisao>
       )}
     </>
   );

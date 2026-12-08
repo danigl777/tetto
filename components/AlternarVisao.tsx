@@ -2,16 +2,16 @@
 
 import { useEffect, useState } from "react";
 
-/** Alterna a lista de inquilinos entre quadrados e lista, lembrando a última escolha. */
-export default function AlternarVisao({ children }: { children: React.ReactNode }) {
+/** Alterna a lista (inquilinos, galpões) entre quadrados e lista, lembrando a última escolha. */
+export default function AlternarVisao({ children, chave = "inquilinos" }: { children: React.ReactNode; chave?: string }) {
   const [modo, setModo] = useState<"cartoes" | "lista">("cartoes");
   useEffect(() => {
-    const salvo = localStorage.getItem("tetto:inquilinos-visao");
+    const salvo = localStorage.getItem(`tetto:${chave}-visao`);
     if (salvo === "lista") setModo("lista");
   }, []);
   const mudar = (m: "cartoes" | "lista") => {
     setModo(m);
-    localStorage.setItem("tetto:inquilinos-visao", m);
+    localStorage.setItem(`tetto:${chave}-visao`, m);
   };
   return (
     <>

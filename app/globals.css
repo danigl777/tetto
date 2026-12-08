@@ -845,3 +845,35 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .visao-lista .cartao-inquilino .info > span:not(.sutil) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .visao-lista .contrato-tempo { margin-top: 0; }
 @media (min-width: 960px) { .visao-cartoes .grade-cartoes { margin-top: 10px; } }
+
+/* visão geral (estilo planilha) */
+.visao-tela { display: flex; flex-direction: column; gap: 10px; }
+.visao-topo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.visao-topo h1 { margin: 0; font-size: 30px; }
+.visao-topo .navegar-mes b { min-width: 150px; text-align: center; }
+.visao-resumo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; font-size: 13px; }
+.chip-sit { padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 12.5px; }
+.chip-sit.pago, .sit.pago { background: #dcefdc; color: #2f6b34; }
+.chip-sit.pendente, .sit.pendente { background: #f6d5d0; color: #a3372a; }
+.chip-sit.avencer, .sit.avencer { background: var(--amarelo-bg); color: var(--amarelo); }
+.sit.na { color: var(--cinza); background: rgba(0,0,0,.04); }
+.visao-tabela { padding: 4px 10px; border-radius: 18px; overflow: auto; min-height: 0; }
+.tabela.visao { table-layout: fixed; width: 100%; font-size: 13px; }
+.tabela.visao th { font-size: 10.5px; padding: 7px 6px; position: sticky; top: 0; background: rgba(250,248,243,.97); z-index: 1; }
+.tabela.visao td { padding: 4px 6px; vertical-align: middle; }
+.tabela.visao .num { text-align: right; white-space: nowrap; }
+.tabela.visao th.mes, .tabela.visao td.mes { text-align: center; }
+.tabela.visao th.mes.atual { color: var(--texto); text-decoration: underline; text-underline-offset: 3px; }
+.tabela.visao .corta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabela.visao tr.receber td:first-child { box-shadow: inset 3px 0 0 var(--ouro); }
+.tabela.visao tr.receber { background: rgba(201,162,75,.07); }
+.sit { display: inline-block; min-width: 0; width: 100%; max-width: 76px; padding: 2px 4px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.visao-legenda { margin: 0; font-size: 12px; }
+@media (min-width: 960px) {
+  .visao-tela { height: calc(100dvh - 56px); }
+  .visao-tabela { flex: 1; }
+}
+@media (max-width: 959px) {
+  .tabela.visao { min-width: 900px; }
+}
+.visao-lista .grade-galpoes .cartao-inquilino .info { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.6fr); }
