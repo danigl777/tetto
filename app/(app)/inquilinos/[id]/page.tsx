@@ -1,0 +1,140 @@
+import Link from "next/link";
+import EnviarArquivo from "@/components/EnviarArquivo";
+import NovoLaudo from "@/components/NovoLaudo";
+import { alternarContrato, removerDocumento, removerLaudo } from "@/app/actions/inquilinos";
+import { linksTemporarios } from "@/lib/arquivos";
+import { brl, dataBR, iniciais } from "@/lib/formatar";
+import { carregarInquilino } from "./carregar";
+
+function Linha({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) {
+  return (
+    <div className="linha-dado">
+      <span className="sutil">{rotulo}</span>
+      <span>{valor || "—"}</span>
+    </div>
+  );
+}
+
+export default async function DetalheInquilino({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { supabase, inq, imovel, contrato } = await carregarInquilino(id);
+
+  const documentos = ((contrato?.contrato_documentos ?? []) as any[]).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const laudos = ((contrato?.laudos ?? []) as any[]).sort(
+    (a, b) => (a.tipo === "laudo_entrada" ? -1 : 0) - (b.tipo === "laudo_entrada" ? -1 : 0) || b.data.localeCompare(a.data),
+  );
+  const links = await linksTemporarios(supabase, [
+    imovel?.foto_path,
+    ...documentos.map((d) => d.arquivo_path),
+    ...laudos.flatMap((l) => l.fotos ?? []),
+  ]);
+  const foto = imovel?.foto_path ? links[imovel.foto_path] : null;
+  const whatsapp = inq.telefone ? `https://wa.me/55${String(inq.telefone).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "")}` : null;
+
+  return (
+    <>
+      <p style={{ margin: "0 0 8px" }}><Link href="/inquilinos" className="link">← Inquilinos</Link></p>
+
+      <div className="capa vidro" style={foto ? { backgroundImage: `url(${foto})` } : undefined}>
+        {!foto && <span className="capa-iniciais">{iniciais(inq.nome)}</span>}
+        {imovel && (
+          <div className="capa-acao">
+            <EnviarArquivo tipo="foto_imovel" alvoId={imovel.id} rotulo={foto ? "Trocar foto" : "Adicionar foto do imóvel"} aceita="image/*" />
+          </div>
+        )}
+      </div>
+
+      <div className="saudacao topo-acoes" style={{ marginTop: 20 }}>
+        <div>
+          <h1 style={{ marginTop: 0 }}>{inq.nome}</h1>
+          <p className="sutil">{imovel?.nome ?? "Sem imóvel"}{imovel?.tipo ? ` · ${imovel.tipo}` : ""}{contrato && !contrato.ativo ? " · contrato encerrado" : ""}</p>
+        </div>
+        <Link href={`/inquilinos/${inq.id}/editar`} className="botao secundario auto">Editar dados</Link>
+      </div>
+
+      <div className="grade-detalhe">
+        <section className="vidro bloco">
+          <span className="rotulo">Contato</span>
+          <Linha rotulo="Telefone" valor={inq.telefone && (whatsapp ? <a href={whatsapp} target="_blank" rel="noreferrer">{inq.telefone}</a> : inq.telefone)} />
+          <Linha rotulo="E-mail" valor={inq.email && <a href={`mailto:${inq.email}`}>{inq.email}</a>} />
+        </section>
+
+        <section className="vidro bloco">
+          <span className="rotulo">Imóvel</span>
+          <Linha rotulo="Endereço" valor={imovel?.endereco} />
+          <Linha rotulo="IPTU" valor={imovel?.iptu} />
+          <Linha rotulo="Condomínio" valor={imovel?.site_condominio && <a href={imovel.site_condominio} target="_blank" rel="noreferrer">Abrir site</a>} />
+        </section>
+
+        {contrato && (
+          <section className="vidro bloco">
+            <span className="rotulo">Contrato</span>
+            <Linha rotulo="Aluguel" valor={brl(Number(contrato.valor))} />
+            <Linha rotulo="Vencimento" valor={`Todo dia ${contrato.dia_vencimento}`} />
+            <Linha rotulo="Vigência" valor={`${dataBR(contrato.inicio)} a ${contrato.fim ? dataBR(contrato.fim) : "sem data"}`} />
+            <Linha rotulo="Reajuste" valor={contrato.indice_reajuste} />
+            <form action={alternarContrato} style={{ marginTop: 14 }}>
+              <input type="hidden" name="id" value={contrato.id} />
+              <input type="hidden" name="ativo" value={String(!contrato.ativo)} />
+              <button className="link sutil">{contrato.ativo ? "Encerrar contrato" : "Reativar contrato"}</button>
+            </form>
+          </section>
+        )}
+
+        {contrato && (
+          <section className="vidro bloco">
+            <span className="rotulo">Contrato e aditivos (PDF)</span>
+            {documentos.length === 0 && <p className="sutil">Nenhum documento anexado.</p>}
+            <ul className="lista-docs">
+              {documentos.map((d) => (
+                <li key={d.id}>
+                  <a href={links[d.arquivo_path]} target="_blank" rel="noreferrer">
+                    {d.tipo === "contrato" ? "Contrato" : "Aditivo"} · {d.nome ?? "arquivo"}
+                  </a>
+                  <form action={removerDocumento}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <button className="link sutil" aria-label="Remover documento">Remover</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+            <div className="botoes-linha">
+              <EnviarArquivo tipo="contrato" alvoId={contrato.id} rotulo="+ Contrato" aceita="application/pdf,image/*" />
+              <EnviarArquivo tipo="aditivo" alvoId={contrato.id} rotulo="+ Aditivo" aceita="application/pdf,image/*" />
+            </div>
+          </section>
+        )}
+      </div>
+
+      {contrato && (
+        <section className="secao">
+          <span className="rotulo">Laudo de entrada e observações</span>
+          {laudos.length === 0 && <p className="sutil">Nada registrado ainda.</p>}
+          {laudos.map((l) => (
+            <article key={l.id} className="vidro bloco" style={{ marginBottom: 12 }}>
+              <div className="topo-acoes">
+                <b>{l.tipo === "laudo_entrada" ? "Laudo de entrada" : "Observação"} · {dataBR(l.data)}</b>
+                <form action={removerLaudo}>
+                  <input type="hidden" name="id" value={l.id} />
+                  <button className="link sutil">Remover</button>
+                </form>
+              </div>
+              {l.texto && <p style={{ whiteSpace: "pre-wrap" }}>{l.texto}</p>}
+              {l.fotos?.length > 0 && (
+                <div className="miniaturas">
+                  {l.fotos.map((f: string) => (
+                    <a key={f} href={links[f]} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={links[f]} alt="Foto do laudo" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </article>
+          ))}
+          <NovoLaudo contratoId={contrato.id} temLaudo={laudos.some((l) => l.tipo === "laudo_entrada")} />
+        </section>
+      )}
+    </>
+  );
+}

@@ -46,3 +46,9 @@ export function iniciais(nome: string) {
   const p = nome.trim().split(/\s+/);
   return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
 }
+
+export function dataBR(isoData: string | null | undefined) {
+  if (!isoData) return "—";
+  const [a, m, d] = isoData.slice(0, 10).split("-");
+  return `${d}/${m}/${a}`;
+}

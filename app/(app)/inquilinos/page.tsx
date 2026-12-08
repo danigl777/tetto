@@ -1,4 +1,51 @@
-import EmBreve from "@/components/EmBreve";
-export default function Page() {
-  return <EmBreve titulo="Inquilinos" fase={2} texto="Cadastro de imóveis e inquilinos, contratos e aditivos, foto, laudo de entrada e observações." />;
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { linksTemporarios } from "@/lib/arquivos";
+import { brl, iniciais } from "@/lib/formatar";
+
+export default async function Inquilinos() {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("inquilinos")
+    .select("id, nome, telefone, imoveis(nome, tipo, foto_path), contratos(valor, dia_vencimento, ativo)")
+    .order("nome");
+
+  const lista = (data ?? []) as any[];
+  const links = await linksTemporarios(supabase, lista.map((i) => i.imoveis?.foto_path));
+
+  return (
+    <>
+      <div className="saudacao topo-acoes">
+        <h1>Inquilinos</h1>
+        <Link href="/inquilinos/novo" className="botao ouro auto">+ Novo inquilino</Link>
+      </div>
+
+      {lista.length === 0 ? (
+        <div className="vidro vazio" style={{ marginTop: 28 }}>
+          <h2>Nenhum inquilino cadastrado</h2>
+          <p className="sutil">Cadastre o inquilino, o imóvel e o contrato num formulário só.</p>
+          <Link href="/inquilinos/novo" className="botao" style={{ maxWidth: 320, margin: "0 auto" }}>Cadastrar o primeiro</Link>
+        </div>
+      ) : (
+        <div className="grade-cartoes">
+          {lista.map((i) => {
+            const c = (i.contratos ?? []).find((x: any) => x.ativo) ?? i.contratos?.[0];
+            const foto = i.imoveis?.foto_path ? links[i.imoveis.foto_path] : null;
+            return (
+              <Link key={i.id} href={`/inquilinos/${i.id}`} className="vidro cartao-inquilino">
+                <div className="foto" style={foto ? { backgroundImage: `url(${foto})` } : undefined}>
+                  {!foto && <span>{iniciais(i.nome)}</span>}
+                </div>
+                <div className="info">
+                  <b>{i.nome}</b>
+                  <span className="sutil">{i.imoveis?.nome ?? "Sem imóvel"}{i.imoveis?.tipo ? ` · ${i.imoveis.tipo}` : ""}</span>
+                  {c && <span>{brl(Number(c.valor))} · vence dia {c.dia_vencimento}{!c.ativo && <em className="selo atraso" style={{ marginLeft: 8 }}>Encerrado</em>}</span>}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
 }
