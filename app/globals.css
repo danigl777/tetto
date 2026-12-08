@@ -285,4 +285,3 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .comprovante label.link { cursor: pointer; }
 .parcela-linha .campo { margin-bottom: 10px; }
 @media (max-width: 520px) { .parcela-linha { grid-template-columns: 30px 1fr; } .parcela-linha .campo:last-of-type, .parcela-comprovante { grid-column: 2; } .parcela-linha > .link { grid-column: 2; justify-self: start; } }
-.segmentos:has(> button:nth-of-type(3)) { grid-template-columns: repeat(3, 1fr); }

@@ -160,17 +160,11 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
         .insert({ contrato_id: ct.id, tipo: "contrato", nome: "Contrato de locação", arquivo_path: contratoPath });
     }
     // anexos enviados na mesma página: foto, aditivos e laudo de entrada
-    let anexos: { vistoria?: string[]; planta?: string; aditivos?: { path: string; nome: string }[]; laudoFotos?: string[] } = {};
+    let anexos: { foto?: string; planta?: string; aditivos?: { path: string; nome: string }[]; laudoFotos?: string[] } = {};
     try {
       anexos = JSON.parse(String(form.get("anexos") ?? "{}"));
     } catch {}
-    const vistoria = (anexos.vistoria ?? []).filter(meu);
-    if (vistoria.length) {
-      await supabase.from("laudos").insert({ contrato_id: ct.id, tipo: "vistoria_entrada", texto: null, fotos: vistoria });
-      // a primeira foto da vistoria vira a capa do imóvel
-      const capa = vistoria.find((p) => !p.toLowerCase().endsWith(".pdf"));
-      if (capa) await supabase.from("imoveis").update({ foto_path: capa }).eq("id", im.id);
-    }
+    if (meu(anexos.foto)) await supabase.from("imoveis").update({ foto_path: anexos.foto }).eq("id", im.id);
     if (meu(anexos.planta)) await supabase.from("imoveis").update({ planta_path: anexos.planta }).eq("id", im.id);
     const aditivos = (anexos.aditivos ?? []).filter((a) => meu(a?.path));
     if (aditivos.length) {
@@ -226,7 +220,7 @@ export async function removerDocumento(form: FormData) {
   revalidatePath("/inquilinos", "layout");
 }
 
-export async function salvarLaudo(l: { contratoId: string; tipo: "laudo_entrada" | "vistoria_entrada" | "observacao"; texto: string; data: string; fotos: string[] }) {
+export async function salvarLaudo(l: { contratoId: string; tipo: "laudo_entrada" | "observacao"; texto: string; data: string; fotos: string[] }) {
   const { supabase, user } = await usuario();
   if (l.fotos.some((f) => !f.startsWith(`${user.id}/`))) return { erro: "Foto inválida." };
   if (!l.texto.trim() && l.fotos.length === 0) return { erro: "Escreva um texto ou adicione fotos." };

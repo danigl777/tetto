@@ -8,7 +8,7 @@ import { subir } from "./EnviarArquivo";
 export default function NovoLaudo({ contratoId, temLaudo }: { contratoId: string; temLaudo: boolean }) {
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   const [aberto, setAberto] = useState(false);
-  const [tipo, setTipo] = useState<"laudo_entrada" | "vistoria_entrada" | "observacao">(temLaudo ? "observacao" : "laudo_entrada");
+  const [tipo, setTipo] = useState<"laudo_entrada" | "observacao">(temLaudo ? "observacao" : "laudo_entrada");
   const [texto, setTexto] = useState("");
   const [data, setData] = useState(hoje);
   const [fotos, setFotos] = useState<File[]>([]);
@@ -21,7 +21,7 @@ export default function NovoLaudo({ contratoId, temLaudo }: { contratoId: string
     setSalvando(true);
     try {
       const paths: string[] = [];
-      for (const f of fotos) paths.push(await subir(f, tipo === "vistoria_entrada" ? "vistorias" : "laudos"));
+      for (const f of fotos) paths.push(await subir(f, "laudos"));
       const r = await salvarLaudo({ contratoId, tipo, texto, data, fotos: paths });
       if (r && "erro" in r && r.erro) throw new Error(r.erro);
       setTexto("");
@@ -38,7 +38,7 @@ export default function NovoLaudo({ contratoId, temLaudo }: { contratoId: string
   if (!aberto) {
     return (
       <button type="button" className="botao secundario pequeno" onClick={() => setAberto(true)}>
-        + Vistoria, laudo ou observação
+        + Anexar laudo ou registrar observação
       </button>
     );
   }
@@ -47,8 +47,7 @@ export default function NovoLaudo({ contratoId, temLaudo }: { contratoId: string
     <div className="vidro bloco" style={{ marginTop: 12 }}>
       {erro && <div className="aviso erro">{erro}</div>}
       <div className="segmentos" role="radiogroup">
-        <button type="button" className={tipo === "vistoria_entrada" ? "ativo" : ""} onClick={() => setTipo("vistoria_entrada")}>Vistoria</button>
-        <button type="button" className={tipo === "laudo_entrada" ? "ativo" : ""} onClick={() => setTipo("laudo_entrada")}>Laudo</button>
+        <button type="button" className={tipo === "laudo_entrada" ? "ativo" : ""} onClick={() => setTipo("laudo_entrada")}>Laudo de entrada</button>
         <button type="button" className={tipo === "observacao" ? "ativo" : ""} onClick={() => setTipo("observacao")}>Observação</button>
       </div>
       {tipo === "observacao" && (<>
@@ -62,8 +61,8 @@ export default function NovoLaudo({ contratoId, temLaudo }: { contratoId: string
       </div>
       </>)}
       <div className="campo">
-        <label htmlFor="laudo-fotos">{tipo === "laudo_entrada" ? "Laudo assinado (PDF ou foto)" : tipo === "vistoria_entrada" ? "Vistoria de entrada (fotos ou PDF)" : "Fotos"}</label>
-        <input id="laudo-fotos" type="file" accept={tipo === "observacao" ? "image/*" : "application/pdf,image/*"} multiple onChange={(e) => setFotos(Array.from(e.target.files ?? []))} />
+        <label htmlFor="laudo-fotos">{tipo === "laudo_entrada" ? "Laudo assinado (PDF ou foto)" : "Fotos"}</label>
+        <input id="laudo-fotos" type="file" accept={tipo === "laudo_entrada" ? "application/pdf,image/*" : "image/*"} multiple onChange={(e) => setFotos(Array.from(e.target.files ?? []))} />
         {fotos.length > 0 && <span className="sutil">{fotos.length} arquivo(s) selecionado(s)</span>}
       </div>
       <div className="acoes-form">

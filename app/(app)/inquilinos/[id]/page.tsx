@@ -15,17 +15,13 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) {
   );
 }
 
-const ordem = (t: string) => (t === "vistoria_entrada" ? 0 : t === "laudo_entrada" ? 1 : 2);
-const tituloLaudo = (t: string, data: string) =>
-  t === "vistoria_entrada" ? "Vistoria de entrada" : t === "laudo_entrada" ? "Laudo de entrada assinado" : `Observação · ${dataBR(data)}`;
-
 export default async function DetalheInquilino({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, inq, imovel, contrato } = await carregarInquilino(id);
 
   const documentos = ((contrato?.contrato_documentos ?? []) as any[]).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const laudos = ((contrato?.laudos ?? []) as any[]).sort(
-    (a, b) => ordem(a.tipo) - ordem(b.tipo) || b.data.localeCompare(a.data),
+    (a, b) => (a.tipo === "laudo_entrada" ? -1 : 0) - (b.tipo === "laudo_entrada" ? -1 : 0) || b.data.localeCompare(a.data),
   );
   const links = await linksTemporarios(supabase, [
     imovel?.foto_path,
@@ -46,7 +42,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
         {!foto && <span className="capa-iniciais">{iniciais(inq.nome)}</span>}
         {imovel && (
           <div className="capa-acao">
-            <EnviarArquivo tipo="foto_imovel" alvoId={imovel.id} rotulo={foto ? "Trocar foto de capa" : "Adicionar foto de capa"} aceita="image/*" />
+            <EnviarArquivo tipo="foto_imovel" alvoId={imovel.id} rotulo={foto ? "Trocar foto" : "Adicionar foto do imóvel"} aceita="image/*" />
           </div>
         )}
       </div>
@@ -162,12 +158,12 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
 
       {contrato && (
         <section className="secao">
-          <span className="rotulo">Vistoria, laudo de entrada e observações</span>
+          <span className="rotulo">Laudo de entrada e observações</span>
           {laudos.length === 0 && <p className="sutil">Nada registrado ainda.</p>}
           {laudos.map((l) => (
             <article key={l.id} className="vidro bloco" style={{ marginBottom: 12 }}>
               <div className="topo-acoes">
-                <b>{tituloLaudo(l.tipo, l.data)}</b>
+                <b>{l.tipo === "laudo_entrada" ? "Laudo de entrada assinado" : `Observação · ${dataBR(l.data)}`}</b>
                 <form action={removerLaudo}>
                   <input type="hidden" name="id" value={l.id} />
                   <button className="link sutil">Remover</button>
