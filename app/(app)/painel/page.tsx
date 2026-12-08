@@ -2,6 +2,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
 import { contexto } from "@/lib/db";
+import { contaNoMes, vencimentoContaNoMes } from "@/lib/contas";
 import { brl, dataLonga, diasNoMes, hojeBR, iniciais, iso, mesAno, nomeMes, saudacao } from "@/lib/formatar";
 
 type Linha = {
@@ -66,6 +67,29 @@ export default async function Painel() {
     }
     return { id: c.id, inquilino: nome, imovel: c.imoveis?.nome ?? "—", valor: Number(c.valor), dia: c.dia_vencimento, situacao };
   });
+
+  // contas a pagar (minhas e do inquilino) vencidas ou vencendo em até 3 dias; sem a migração 008, nada aparece
+  const [{ data: contasMes }, { data: pagasMes, error: erroContas }] = await Promise.all([
+    supabase.from("contas").select("*, inquilinos(nome)").eq("owner_id", uid),
+    supabase.from("contas_pagamentos").select("conta_id").eq("owner_id", uid).eq("referencia", referencia),
+  ]);
+  if (!erroContas) {
+    const mHoje = { ano: hoje.ano, mes: hoje.mes };
+    const pagas = new Set((pagasMes ?? []).map((p: any) => p.conta_id));
+    for (const c of (contasMes ?? []) as any[]) {
+      if (c.lembrete === false || !contaNoMes(c, mHoje) || pagas.has(c.id)) continue;
+      const venc = vencimentoContaNoMes(c, mHoje);
+      const faltam = Math.round((Date.parse(venc) - Date.parse(hojeIso)) / 86400000);
+      if (faltam > 3) continue;
+      const quem = c.origem === "inquilino" ? `${c.inquilinos?.nome ?? "Inquilino"}: ` : "";
+      const quando = faltam < 0 ? "venceu" : faltam === 0 ? "vence hoje" : faltam === 1 ? "vence amanhã" : `vence em ${faltam} dias`;
+      avisos.push({
+        chave: `conta:${c.id}:${mesRef}`,
+        texto: `${quem}${c.descricao} ${quando} (${venc.split("-").reverse().join("/")})`,
+        urgente: faltam < 0,
+      });
+    }
+  }
 
   // avisos já marcados como resolvidos não voltam (se a migração 006 não rodou, nada é filtrado)
   const { data: resolvidos } = await supabase.from("avisos_resolvidos").select("chave").eq("owner_id", uid);

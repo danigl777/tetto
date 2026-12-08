@@ -384,3 +384,52 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .resumo-mes .vidro { padding: 12px; }
   .resumo-mes b { font-size: 15px; }
 }
+
+/* Financeiro: abas, filtros, planilha e calendário */
+.resumo-mes .vidro .sutil { font-size: 13px; }
+.barra-financeiro { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 6px 0 12px; }
+.abas { display: inline-flex; background: rgba(0,0,0,.05); border-radius: 14px; padding: 4px; gap: 2px; }
+.abas a { padding: 8px 14px; border-radius: 10px; text-decoration: none; color: var(--cinza); font-weight: 700; font-size: 15px; }
+.abas a.ativo { background: #fff; color: var(--texto); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.chip { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--linha); text-decoration: none; color: var(--texto); font-size: 14px; background: rgba(255,255,255,.5); }
+.chip.ativo { background: var(--preto); color: #fff; border-color: var(--preto); }
+.escolha-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.escolha-dupla button { padding: 12px; border-radius: 14px; border: 1px solid var(--linha); background: #fff; font: inherit; font-size: 15px; cursor: pointer; }
+.escolha-dupla button.ativo { border-color: var(--ouro); background: #fffaf0; font-weight: 700; }
+.duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ponto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; }
+.ponto.receber { background: var(--verde); }
+.ponto.pagar { background: var(--vermelho); }
+.ponto.inquilino { background: var(--ouro); }
+.planilha-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.planilha-rolagem { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.planilha { min-width: 720px; font-size: 15px; }
+.planilha td { padding: 12px 10px; }
+.planilha .num { text-align: right; white-space: nowrap; }
+.planilha tfoot td { border-top: 2px solid var(--linha); }
+.calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-semana { font-size: 12px; text-align: center; color: var(--cinza); font-weight: 700; padding-bottom: 4px; }
+.cal-dia { min-height: 86px; border: 1px solid var(--linha); border-radius: 12px; background: rgba(255,255,255,.6); padding: 6px; text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; min-width: 0; }
+.cal-dia.hoje .cal-num { background: var(--preto); color: #fff; border-radius: 999px; padding: 0 7px; }
+.cal-dia.escolhido { border-color: var(--ouro); box-shadow: 0 0 0 2px var(--ouro-2) inset; }
+.cal-num { font-size: 13px; font-weight: 700; align-self: flex-start; }
+.cal-itens { display: grid; gap: 3px; min-width: 0; }
+.cal-item { font-size: 11px; border-radius: 6px; padding: 2px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+.cal-item.receber { background: var(--verde); }
+.cal-item.pagar { background: var(--vermelho); }
+.cal-item.inquilino { background: var(--ouro); }
+.cal-item.pago { opacity: .45; text-decoration: line-through; }
+.cal-item.atrasado { outline: 2px solid var(--vermelho); outline-offset: -2px; }
+.cal-mais { font-size: 11px; color: var(--cinza); }
+.cal-legenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--cinza); margin: 12px 0; }
+.cal-detalhe { border-top: 1px solid var(--linha); padding-top: 12px; }
+@media (max-width: 620px) {
+  .cal-dia { min-height: 52px; padding: 4px; }
+  .cal-item { font-size: 0; padding: 0; width: 8px; height: 8px; border-radius: 50%; }
+  .cal-itens { display: flex; flex-wrap: wrap; gap: 3px; }
+  .duas-colunas { grid-template-columns: 1fr; gap: 0; }
+  .resumo-mes { grid-template-columns: 1fr 1fr; }
+  .resumo-mes .vidro:last-child { grid-column: span 2; }
+}
+.planilha .selo, .planilha td:nth-child(2) { white-space: nowrap; }
