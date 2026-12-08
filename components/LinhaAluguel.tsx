@@ -65,7 +65,6 @@ export default function LinhaAluguel({
   assinaturaPadrao: string;
   modo?: "completo" | "boleto";
 }) {
-  const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -84,7 +83,6 @@ export default function LinhaAluguel({
       const path = await subir(f, "boletos");
       const r = await anexarBoleto(l.contratoId, mes, path);
       if (r && "erro" in r && r.erro) throw new Error(r.erro);
-      router.refresh();
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro ao enviar.");
     } finally {
@@ -97,7 +95,6 @@ export default function LinhaAluguel({
     iniciar(async () => {
       const r = await marcarEnviado(l.contratoId, mes, !l.enviado);
       if (r && "erro" in r && r.erro) setErro(r.erro);
-      router.refresh();
     });
   }
 
@@ -117,7 +114,6 @@ export default function LinhaAluguel({
     if (!l.enviado && l.situacao !== "pago") {
       iniciar(async () => {
         await marcarEnviado(l.contratoId, mes, true);
-        router.refresh();
       });
     }
   }
@@ -139,7 +135,6 @@ export default function LinhaAluguel({
     iniciar(async () => {
       const r = await desfazerBaixa(l.contratoId, mes);
       if (r && "erro" in r && r.erro) setErro(r.erro);
-      router.refresh();
     });
   }
 

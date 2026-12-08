@@ -164,8 +164,7 @@ export async function darBaixa(dados: {
     await db.from("boletos").update({ situacao: "pago", vencimento: dados.vencimento }).eq("id", b.id).eq("owner_id", uid);
 
     const { data: link } = await db.storage.from("arquivos").createSignedUrl(path, 60 * 60 * 24 * 30);
-    revalidatePath("/financeiro");
-    revalidatePath("/painel");
+    // sem revalidar aqui: a janela mostra o recibo e a página atualiza ao concluir
     return { ok: true, reciboUrl: link?.signedUrl, numero };
   } catch (e) {
     return falha(e);

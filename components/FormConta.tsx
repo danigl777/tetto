@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import Janela from "@/components/Janela";
 import { anexarArquivoConta, salvarConta, type DadosConta } from "@/app/actions/contas";
 import { subir } from "@/components/EnviarArquivo";
@@ -14,7 +13,6 @@ const paraTexto = (v?: number) => (v ? v.toFixed(2).replace(".", ",") : "");
 const paraNumero = (t: string) => Number(t.replace(/\./g, "").replace(",", "."));
 
 export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { inicial?: DadosConta; inquilinos: Inq[]; fechar: () => void; hoje: string; mes?: string }) {
-  const router = useRouter();
   const origem = "proprietaria" as const;
   const [inquilinoId, setInquilinoId] = useState(inicial?.inquilinoId ?? "");
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
@@ -62,11 +60,9 @@ export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { 
           setArquivos((lista) => lista.filter((x) => x !== f));
         }
       } catch (err) {
-        router.refresh();
         return setErro(`A conta foi salva, mas o arquivo não foi anexado: ${err instanceof Error ? err.message : "erro"}`);
       }
       fechar();
-      router.refresh();
     });
   }
 

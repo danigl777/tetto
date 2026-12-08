@@ -42,16 +42,16 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     return `/financeiro?${p}`;
   };
 
-  const [{ data: contratos }, { data: boletos }, { data: perfil }, { data: contas }, { data: pagamentos, error: erroContas }, { data: inquilinos }] = await Promise.all([
+  const [{ data: contratos }, { data: boletos }, { data: perfil }, { data: contas }, { data: pagamentos, error: erroContas }, { data: inquilinos }, { data: anexosContas }] = await Promise.all([
     db.from("contratos").select("*, inquilinos(*), imoveis(*)").eq("owner_id", uid).eq("ativo", true).order("dia_vencimento"),
     db.from("boletos").select("*, baixas(*)").eq("owner_id", uid).eq("referencia", ref),
     db.from("profiles").select("nome, razao_social, cpf_cnpj").eq("id", uid).maybeSingle(),
     db.from("contas").select("*, inquilinos(nome)").eq("owner_id", uid).order("vencimento"),
     db.from("contas_pagamentos").select("*").eq("owner_id", uid).eq("referencia", ref),
     db.from("inquilinos").select("id, nome").eq("owner_id", uid).order("nome"),
+    // boletos e notas das contas (sem a migração 009, a lista fica vazia)
+    db.from("contas_arquivos").select("id, conta_id, path, nome").eq("owner_id", uid).eq("referencia", ref).order("created_at"),
   ]);
-  // boletos e notas das contas (sem a migração 009, a lista fica vazia)
-  const { data: anexosContas } = await db.from("contas_arquivos").select("id, conta_id, path, nome").eq("owner_id", uid).eq("referencia", ref).order("created_at");
 
   // ---- aluguéis
   const doMes = (contratos ?? []).filter((c: any) => cobraNoMes(c, m));

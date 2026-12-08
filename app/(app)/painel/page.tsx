@@ -22,9 +22,12 @@ export default async function Painel() {
   const referencia = iso(hoje.ano, hoje.mes, 1);
 
   // select("*") continua funcionando mesmo se uma migração nova ainda não tiver sido rodada
-  const [{ data: contratos }, { data: boletos }] = await Promise.all([
+  const [{ data: contratos }, { data: boletos }, { data: contasMes }, { data: pagasMes, error: erroContas }, { data: resolvidos }] = await Promise.all([
     supabase.from("contratos").select("*, inquilinos(nome), imoveis(nome)").eq("owner_id", uid).eq("ativo", true).order("dia_vencimento"),
     supabase.from("boletos").select("id, contrato_id, situacao, vencimento, valor, pdf_path, enviado_em, baixas(valor_pago)").eq("owner_id", uid).eq("referencia", referencia),
+    supabase.from("contas").select("*, inquilinos(nome)").eq("owner_id", uid),
+    supabase.from("contas_pagamentos").select("conta_id").eq("owner_id", uid).eq("referencia", referencia),
+    supabase.from("avisos_resolvidos").select("chave").eq("owner_id", uid),
   ]);
 
   const ultimoDia = diasNoMes(hoje.ano, hoje.mes);
@@ -69,10 +72,6 @@ export default async function Painel() {
   });
 
   // contas a pagar (minhas e do inquilino) vencidas ou vencendo em até 3 dias; sem a migração 008, nada aparece
-  const [{ data: contasMes }, { data: pagasMes, error: erroContas }] = await Promise.all([
-    supabase.from("contas").select("*, inquilinos(nome)").eq("owner_id", uid),
-    supabase.from("contas_pagamentos").select("conta_id").eq("owner_id", uid).eq("referencia", referencia),
-  ]);
   if (!erroContas) {
     const mHoje = { ano: hoje.ano, mes: hoje.mes };
     const pagas = new Set((pagasMes ?? []).map((p: any) => p.conta_id));
@@ -92,7 +91,6 @@ export default async function Painel() {
   }
 
   // avisos já marcados como resolvidos não voltam (se a migração 006 não rodou, nada é filtrado)
-  const { data: resolvidos } = await supabase.from("avisos_resolvidos").select("chave").eq("owner_id", uid);
   const feitos = new Set((resolvidos ?? []).map((r: any) => r.chave));
   const avisosAbertos = avisos.filter((a) => !feitos.has(a.chave));
 

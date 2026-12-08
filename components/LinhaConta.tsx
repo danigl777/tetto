@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import Janela from "@/components/Janela";
 import Ver from "@/components/Ver";
 import FormConta, { type Inq } from "@/components/FormConta";
@@ -21,7 +20,6 @@ export type DadosLinhaConta = {
 const SELOS = { pago: ["ok", "Pago"], atrasado: ["atraso", "Atrasado"], aberto: ["aberto", "Em aberto"] } as const;
 
 export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinhaConta; mes: string; hoje: string; inquilinos: Inq[] }) {
-  const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const [pagando, setPagando] = useState(false);
@@ -44,7 +42,6 @@ export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinha
         const r = await anexarArquivoConta(c.id, mes, path, f.name);
         if ("erro" in r && r.erro) throw new Error(r.erro);
       }
-      router.refresh();
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro ao enviar.");
     } finally {
@@ -56,7 +53,6 @@ export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinha
     if (!window.confirm(`Tirar o arquivo "${nome}"?`)) return;
     iniciar(async () => {
       await removerArquivoConta(id);
-      router.refresh();
     });
   }
 
@@ -65,7 +61,6 @@ export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinha
     iniciar(async () => {
       const r = await desfazerPagamento(c.id, mes);
       if ("erro" in r && r.erro) setErro(r.erro);
-      router.refresh();
     });
   }
 
@@ -77,7 +72,6 @@ export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinha
     iniciar(async () => {
       const r = await encerrarConta(c.id, mes);
       if ("erro" in r && r.erro) setErro(r.erro);
-      router.refresh();
     });
   }
 
@@ -138,7 +132,6 @@ export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinha
 }
 
 function Pagar({ d, mes, hoje, fechar }: { d: DadosLinhaConta; mes: string; hoje: string; fechar: () => void }) {
-  const router = useRouter();
   const [valor, setValor] = useState(d.conta.valor.toFixed(2).replace(".", ","));
   const [data, setData] = useState(hoje);
   const [arquivo, setArquivo] = useState<File | null>(null);
@@ -157,7 +150,6 @@ function Pagar({ d, mes, hoje, fechar }: { d: DadosLinhaConta; mes: string; hoje
         const r = await pagarConta(d.conta.id, mes, v, data, path);
         if ("erro" in r && r.erro) return setErro(r.erro);
         fechar();
-        router.refresh();
       } catch (err) {
         setErro(err instanceof Error ? err.message : "Erro ao enviar.");
       }

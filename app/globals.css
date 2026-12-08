@@ -535,3 +535,15 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 @media (max-width: 620px) { .dica-arrastar { display: none; } }
 .total-aba { margin: 2px 4px 0; font-size: 14px; color: var(--cinza); }
 .ola-menu { overflow-wrap: anywhere; line-height: 1.3; }
+
+/* Carregamento instantâneo entre páginas */
+.carregando { display: grid; gap: 16px; padding-top: 6px; }
+.esqueleto { border-radius: 20px; background: linear-gradient(90deg, rgba(0,0,0,.05) 0%, rgba(0,0,0,.09) 50%, rgba(0,0,0,.05) 100%); background-size: 200% 100%; animation: brilho 1.1s ease-in-out infinite; }
+.esqueleto.titulo { height: 42px; width: 260px; border-radius: 14px; }
+.esqueleto-linha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.esqueleto.cartao { height: 78px; }
+.esqueleto.bloco { height: 360px; }
+@keyframes brilho { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* resposta visual imediata ao clicar */
+.botao:active, .chip:active, .abas a:active, .mini-abas a:active, .lateral nav a:active { transform: scale(.97); }
+.botao, .chip, .abas a, .mini-abas a, .lateral nav a { transition: transform .08s ease, background-color .15s ease; }

@@ -23,9 +23,9 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // confere o login localmente (sem ir ao servidor do Supabase quando possível) e renova a sessão se preciso
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
 
   const path = request.nextUrl.pathname;
   const publica = PUBLICAS.some((p) => path === p || path.startsWith(p + "/"));

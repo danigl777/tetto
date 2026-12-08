@@ -1,16 +1,11 @@
-import { redirect } from "next/navigation";
 import Logo from "@/components/Logo";
 import { BarraInferior, MenuLateral } from "@/components/Navegacao";
-import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { contexto } from "@/lib/db";
 import { sair } from "@/app/actions/auth";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/entrar");
-  const { data: perfil } = await createAdminClient().from("profiles").select("nome, razao_social").eq("id", user.id).maybeSingle();
+  const { db, uid } = await contexto();
+  const { data: perfil } = await db.from("profiles").select("nome, razao_social").eq("id", uid).maybeSingle();
   const nomeMenu = perfil?.razao_social || perfil?.nome;
 
   return (

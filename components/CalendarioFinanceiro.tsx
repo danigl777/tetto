@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { moverConta } from "@/app/actions/contas";
 import { brl, dataBR, diasNoMes, iso } from "@/lib/formatar";
 import { NOME_SITUACAO, NOME_TIPO, type Item } from "@/lib/itens";
@@ -11,7 +10,6 @@ const contaId = (i: Item) => (i.id.startsWith("c:") ? i.id.slice(2) : null);
 const rotulo = (i: Item) => (i.descricao === "Aluguel" ? i.pessoa : i.descricao);
 
 export default function CalendarioFinanceiro({ itens, ano, mes, hoje, mesTxt }: { itens: Item[]; ano: number; mes: number; hoje: string; mesTxt: string }) {
-  const router = useRouter();
   const total = diasNoMes(ano, mes);
   const inicio = new Date(Date.UTC(ano, mes - 1, 1)).getUTCDay();
   const padrao = hoje.startsWith(mesTxt) ? hoje : (itens[0]?.vencimento ?? iso(ano, mes, 1));
@@ -42,7 +40,6 @@ export default function CalendarioFinanceiro({ itens, ano, mes, hoje, mesTxt }: 
       }
       setMudando(null);
       if (novaData.startsWith(mesTxt)) setDia(novaData);
-      router.refresh();
     });
   }
 
