@@ -10,6 +10,9 @@ export type FormState = { erro?: string; ok?: string } | undefined;
 export async function entrar(_: FormState, form: FormData): Promise<FormState> {
   const email = normalizeEmail(form.get("email"));
   const pin = form.get("pin");
+  if (form.get("perfil") === "inquilino") {
+    return { erro: "A área do inquilino ainda está em construção. Em breve você vai poder entrar por aqui." };
+  }
   if (!email || !isValidPin(pin)) return { erro: "Informe seu e-mail e uma senha de 4 números." };
 
   const bloqueio = await checarBloqueio(email);

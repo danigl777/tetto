@@ -40,15 +40,16 @@ function CampoEmail() {
   );
 }
 
-export function FormEntrar() {
+export function FormEntrar({ perfil = "proprietario" }: { perfil?: "proprietario" | "inquilino" }) {
   const [estado, acao, pendente] = useActionState(entrar, undefined);
   return (
     <form action={acao}>
+      <input type="hidden" name="perfil" value={perfil} />
       <Mensagem estado={estado} />
       <CampoEmail />
       <CampoPin name="pin" label="Senha (4 números)" autoComplete="current-password" />
       <button className="botao" disabled={pendente}>{pendente ? "Entrando…" : "Entrar"}</button>
-      <p style={{ textAlign: "center", marginTop: 22, marginBottom: 0 }}>
+      <p style={{ textAlign: "center", marginTop: 16, marginBottom: 0 }}>
         <Link href="/esqueci" className="link">Esqueci minha senha</Link>
       </p>
     </form>

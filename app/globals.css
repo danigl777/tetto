@@ -210,3 +210,45 @@ fieldset.bloco legend { padding: 0 6px; margin-left: -6px; float: left; width: 1
   .capa { height: 260px; }
 }
 @media (min-width: 1200px) { .grade-cartoes { grid-template-columns: repeat(3, 1fr); } }
+
+/* Abertura preta com a logo */
+#abertura {
+  position: fixed; inset: 0; z-index: 1000; background: #111; display: grid; place-items: center;
+  animation: abertura-some 0.6s ease 1.7s forwards;
+}
+.abertura-logo { color: #f4f1ea; font-size: clamp(56px, 14vw, 96px); opacity: 0; animation: abertura-logo 0.9s ease 0.15s forwards; }
+html.sem-abertura #abertura { display: none; }
+@keyframes abertura-logo { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes abertura-some { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+@media (prefers-reduced-motion: reduce) {
+  #abertura { animation-duration: 0.01s; animation-delay: 1s; }
+  .abertura-logo { animation: none; opacity: 1; }
+}
+
+/* Entrada cabe na tela, sem rolar */
+.acesso {
+  min-height: 100dvh; display: flex; flex-direction: column; justify-content: center;
+  padding: max(20px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom));
+}
+.acesso .logo.grande { font-size: clamp(40px, 7vh, 56px); }
+.acesso h1 { font-size: clamp(30px, 5vh, 40px); margin: clamp(12px, 3vh, 28px) 0 6px; }
+.acesso > p { margin: 0; }
+.acesso .cartao { padding: clamp(16px, 2.6vh, 26px) 22px; margin-top: clamp(14px, 2.5vh, 24px); }
+.acesso .campo { margin-bottom: clamp(10px, 1.6vh, 16px); gap: 6px; }
+.acesso .campo input { padding: clamp(11px, 1.7vh, 15px) 16px; }
+.acesso .botao { padding: clamp(12px, 1.9vh, 16px) 22px; }
+.acesso .rodape { margin-top: clamp(14px, 2.5vh, 24px); gap: 8px; }
+.acesso .rodape small { font-size: 13px; }
+.topo-entrar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.topo-entrar .link { font-size: 14px; }
+
+.escolha-perfil { display: grid; gap: 14px; margin-top: clamp(18px, 3vh, 28px); }
+.escolha-perfil button {
+  display: flex; align-items: center; gap: 16px; padding: 20px; text-align: left; cursor: pointer; font: inherit; color: var(--texto);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.escolha-perfil button:hover { transform: translateY(-2px); }
+.escolha-perfil b { display: block; font-size: 19px; }
+.escolha-perfil small { color: var(--cinza); font-size: 14px; }
+.icone-perfil { width: 52px; height: 52px; border-radius: 50%; background: var(--preto); color: #fff; display: grid; place-items: center; flex: none; }
+.icone-perfil svg { width: 24px; height: 24px; }
