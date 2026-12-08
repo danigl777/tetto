@@ -1,0 +1,44 @@
+"use client";
+
+import { Children, isValidElement, useEffect, useState } from "react";
+
+/** Uma aba da ficha (só guarda título, resumo e conteúdo; quem desenha é AbasFicha). */
+export function Aba(_: { id: string; titulo: string; resumo?: React.ReactNode; alerta?: boolean; children: React.ReactNode }) {
+  return null;
+}
+
+/** Ficha em abas: a lista de abas em cima e o conteúdo da aba escolhida ocupando o resto da tela. */
+export default function AbasFicha({ children, chave }: { children: React.ReactNode; chave: string }) {
+  const abas = Children.toArray(children).filter(isValidElement) as React.ReactElement<{ id: string; titulo: string; resumo?: React.ReactNode; alerta?: boolean; children: React.ReactNode }>[];
+  const [ativa, setAtiva] = useState(abas[0]?.props.id);
+  useEffect(() => {
+    const salva = sessionStorage.getItem(`tetto:aba:${chave}`);
+    if (salva && abas.some((a) => a.props.id === salva)) setAtiva(salva);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave]);
+  const escolher = (id: string) => {
+    setAtiva(id);
+    sessionStorage.setItem(`tetto:aba:${chave}`, id);
+  };
+  const atual = abas.find((a) => a.props.id === ativa) ?? abas[0];
+  return (
+    <div className="ficha-abas">
+      <nav className="ficha-abas-lista" role="tablist">
+        {abas.map((a) => (
+          <button key={a.props.id} type="button" role="tab" aria-selected={a.props.id === atual?.props.id} className={a.props.id === atual?.props.id ? "ativo" : ""} onClick={() => escolher(a.props.id)}>
+            <span>{a.props.titulo}</span>
+            {a.props.resumo != null && a.props.resumo !== "" && <small className={a.props.alerta ? "alerta" : ""}>{a.props.resumo}</small>}
+          </button>
+        ))}
+      </nav>
+      <section className="vidro ficha-abas-conteudo" role="tabpanel">
+        {atual && (
+          <>
+            <h2 className="rotulo">{atual.props.titulo}</h2>
+            <div className="ficha-abas-corpo">{atual.props.children}</div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
