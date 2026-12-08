@@ -289,3 +289,18 @@ export async function lerContratoComIA(path: string): Promise<LeituraContrato> {
     return { ok: false, erro: "A IA não conseguiu ler este contrato. Confira se o PDF não está protegido ou tente uma foto mais nítida." };
   }
 }
+
+export async function ajustarFoto(imovelId: string, e: { x: number; y: number; zoom: number }) {
+  const { supabase, user } = await usuario();
+  const lim = (v: number, a: number, b: number) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : a);
+  const { error } = await supabase
+    .from("imoveis")
+    .update({ foto_pos_x: lim(e.x, 0, 100), foto_pos_y: lim(e.y, 0, 100), foto_zoom: lim(e.zoom, 1, 3) })
+    .eq("id", imovelId)
+    .eq("owner_id", user.id);
+  if (error) {
+    return { erro: /column|schema cache/i.test(error.message) ? "Falta rodar a migração 007 no Supabase." : "Não foi possível salvar o enquadramento." };
+  }
+  revalidatePath("/inquilinos", "layout");
+  return { ok: true };
+}

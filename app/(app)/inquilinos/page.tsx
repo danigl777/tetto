@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { contexto } from "@/lib/db";
+import FotoCapa from "@/components/FotoCapa";
 import { linksTemporarios } from "@/lib/arquivos";
 import { brl, iniciais } from "@/lib/formatar";
 
@@ -7,7 +8,7 @@ export default async function Inquilinos() {
   const { db: supabase, uid } = await contexto();
   const { data } = await supabase
     .from("inquilinos")
-    .select("id, nome, telefone, imoveis(nome, tipo, foto_path), contratos(valor, dia_vencimento, ativo)")
+    .select("id, nome, telefone, imoveis(*), contratos(valor, dia_vencimento, ativo)")
     .eq("owner_id", uid)
     .order("nome");
 
@@ -34,8 +35,12 @@ export default async function Inquilinos() {
             const foto = i.imoveis?.foto_path ? links[i.imoveis.foto_path] : null;
             return (
               <Link key={i.id} href={`/inquilinos/${i.id}`} className="vidro cartao-inquilino">
-                <div className="foto" style={foto ? { backgroundImage: `url(${foto})` } : undefined}>
-                  {!foto && <span>{iniciais(i.nome)}</span>}
+                <div className="foto">
+                  {foto ? (
+                    <FotoCapa src={foto} e={{ x: Number(i.imoveis.foto_pos_x ?? 50), y: Number(i.imoveis.foto_pos_y ?? 50), zoom: Number(i.imoveis.foto_zoom ?? 1) }} />
+                  ) : (
+                    <span>{iniciais(i.nome)}</span>
+                  )}
                 </div>
                 <div className="info">
                   <b>{i.nome}</b>

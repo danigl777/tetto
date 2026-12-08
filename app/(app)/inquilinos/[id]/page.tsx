@@ -2,6 +2,8 @@ import Link from "next/link";
 import EnviarArquivo from "@/components/EnviarArquivo";
 import NovoLaudo from "@/components/NovoLaudo";
 import Ver from "@/components/Ver";
+import FotoCapa from "@/components/FotoCapa";
+import AjustarFoto from "@/components/AjustarFoto";
 import { formatarDoc } from "@/lib/mascaras";
 import { alternarContrato, removerDocumento, removerLaudo } from "@/app/actions/inquilinos";
 import { linksTemporarios } from "@/lib/arquivos";
@@ -42,10 +44,21 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
     <>
       <p style={{ margin: "0 0 8px" }}><Link href="/inquilinos" className="link">← Inquilinos</Link></p>
 
-      <div className="capa vidro" style={foto ? { backgroundImage: `url(${foto})` } : undefined}>
-        {!foto && <span className="capa-iniciais">{iniciais(inq.nome)}</span>}
+      <div className="capa vidro">
+        {foto ? (
+          <FotoCapa src={foto} e={{ x: Number(imovel?.foto_pos_x ?? 50), y: Number(imovel?.foto_pos_y ?? 50), zoom: Number(imovel?.foto_zoom ?? 1) }} />
+        ) : (
+          <span className="capa-iniciais">{iniciais(inq.nome)}</span>
+        )}
         {imovel && (
           <div className="capa-acao">
+            {foto && (
+              <AjustarFoto
+                imovelId={imovel.id}
+                src={foto}
+                inicial={{ x: Number(imovel.foto_pos_x ?? 50), y: Number(imovel.foto_pos_y ?? 50), zoom: Number(imovel.foto_zoom ?? 1) }}
+              />
+            )}
             <EnviarArquivo tipo="foto_imovel" alvoId={imovel.id} rotulo={foto ? "Trocar foto" : "Adicionar foto do imóvel"} aceita="image/*" />
           </div>
         )}
