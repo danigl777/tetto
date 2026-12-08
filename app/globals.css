@@ -285,3 +285,18 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .comprovante label.link { cursor: pointer; }
 .parcela-linha .campo { margin-bottom: 10px; }
 @media (max-width: 520px) { .parcela-linha { grid-template-columns: 30px 1fr; } .parcela-linha .campo:last-of-type, .parcela-comprovante { grid-column: 2; } .parcela-linha > .link { grid-column: 2; justify-self: start; } }
+
+/* Visualizador de PDF e imagens dentro do app */
+.visualizador {
+  position: fixed; inset: 0; z-index: 900; background: rgba(17,17,17,.82); backdrop-filter: blur(6px);
+  display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+}
+.visualizador-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #fff; padding: 4px 4px 12px; font-weight: 700; }
+.visualizador-topo > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.visualizador-acoes { display: flex; gap: 14px; align-items: center; flex: none; }
+.visualizador-acoes .link { color: #fff; }
+.visualizador-acoes .botao { background: #fff; color: #111; border-color: #fff; }
+.visualizador-corpo { flex: 1; border-radius: 18px; overflow: auto; background: #fff; display: grid; place-items: center; -webkit-overflow-scrolling: touch; }
+.visualizador-corpo iframe { width: 100%; height: 100%; border: 0; }
+.visualizador-corpo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+@media (min-width: 960px) { .visualizador { padding: 32px 60px; } }

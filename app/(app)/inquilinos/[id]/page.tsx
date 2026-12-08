@@ -1,6 +1,7 @@
 import Link from "next/link";
 import EnviarArquivo from "@/components/EnviarArquivo";
 import NovoLaudo from "@/components/NovoLaudo";
+import Ver from "@/components/Ver";
 import { alternarContrato, removerDocumento, removerLaudo } from "@/app/actions/inquilinos";
 import { linksTemporarios } from "@/lib/arquivos";
 import { brl, dataBR, iniciais } from "@/lib/formatar";
@@ -14,6 +15,8 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) {
     </div>
   );
 }
+
+const tituloLaudo = (t: string, data: string) => (t === "laudo_entrada" ? "Laudo de entrada assinado" : `Observação · ${dataBR(data)}`);
 
 export default async function DetalheInquilino({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -74,7 +77,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           <span className="rotulo">Imóvel</span>
           <Linha rotulo="Endereço" valor={imovel?.endereco} />
           <Linha rotulo="IPTU" valor={imovel?.iptu} />
-          <Linha rotulo="Planta" valor={imovel?.planta_path && <a href={links[imovel.planta_path]} target="_blank" rel="noreferrer">Abrir planta</a>} />
+          <Linha rotulo="Planta" valor={imovel?.planta_path && <Ver href={links[imovel.planta_path]} titulo="Planta do imóvel">Abrir planta</Ver>} />
           {imovel && <div style={{ marginTop: 10 }}><EnviarArquivo tipo="planta_imovel" alvoId={imovel.id} rotulo={imovel.planta_path ? "Trocar planta" : "+ Planta"} aceita="application/pdf,image/*" /></div>}
           <Linha rotulo="Prefeitura" valor={imovel?.site_prefeitura && <a href={imovel.site_prefeitura} target="_blank" rel="noreferrer">Abrir site</a>} />
           <Linha
@@ -104,7 +107,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
                     {(contrato.caucao_parcelas ?? []).map((p: any, i: number) => (
                       <span key={i} style={{ display: "block" }}>
                         {i + 1}ª {brl(Number(p.valor))}{p.data ? ` · paga em ${dataBR(p.data)}` : ""}
-                        {p.comprovante && links[p.comprovante] && <> · <a href={links[p.comprovante]} target="_blank" rel="noreferrer">comprovante</a></>}
+                        {p.comprovante && links[p.comprovante] && <> · <Ver href={links[p.comprovante]} titulo={`Comprovante da ${i + 1}ª parcela da caução`}>comprovante</Ver></>}
                       </span>
                     ))}
                   </span>
@@ -117,7 +120,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
                   contrato.caucao_valor != null ? (
                     <span>
                       {brl(Number(contrato.caucao_valor))}{contrato.caucao_data ? ` · paga em ${dataBR(contrato.caucao_data)}` : ""}
-                      {contrato.caucao_comprovante_path && links[contrato.caucao_comprovante_path] && <> · <a href={links[contrato.caucao_comprovante_path]} target="_blank" rel="noreferrer">comprovante</a></>}
+                      {contrato.caucao_comprovante_path && links[contrato.caucao_comprovante_path] && <> · <Ver href={links[contrato.caucao_comprovante_path]} titulo="Comprovante da caução">comprovante</Ver></>}
                     </span>
                   ) : null
                 }
@@ -138,9 +141,9 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
             <ul className="lista-docs">
               {documentos.map((d) => (
                 <li key={d.id}>
-                  <a href={links[d.arquivo_path]} target="_blank" rel="noreferrer">
+                  <Ver href={links[d.arquivo_path]} titulo={d.nome ?? "Documento"}>
                     {d.tipo === "contrato" ? "Contrato" : "Aditivo"} · {d.nome ?? "arquivo"}
-                  </a>
+                  </Ver>
                   <form action={removerDocumento}>
                     <input type="hidden" name="id" value={d.id} />
                     <button className="link sutil" aria-label="Remover documento">Remover</button>
@@ -163,7 +166,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           {laudos.map((l) => (
             <article key={l.id} className="vidro bloco" style={{ marginBottom: 12 }}>
               <div className="topo-acoes">
-                <b>{l.tipo === "laudo_entrada" ? "Laudo de entrada assinado" : `Observação · ${dataBR(l.data)}`}</b>
+                <b>{tituloLaudo(l.tipo, l.data)}</b>
                 <form action={removerLaudo}>
                   <input type="hidden" name="id" value={l.id} />
                   <button className="link sutil">Remover</button>
@@ -174,12 +177,12 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
                 <div className="miniaturas">
                   {l.fotos.map((f: string) =>
                     f.toLowerCase().endsWith(".pdf") ? (
-                      <a key={f} href={links[f]} target="_blank" rel="noreferrer" className="botao secundario pequeno">Abrir PDF</a>
+                      <Ver key={f} href={links[f]} titulo={tituloLaudo(l.tipo, l.data)} className="botao secundario pequeno">Abrir PDF</Ver>
                     ) : (
-                      <a key={f} href={links[f]} target="_blank" rel="noreferrer">
+                      <Ver key={f} href={links[f]} titulo={tituloLaudo(l.tipo, l.data)}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={links[f]} alt="Arquivo do laudo" />
-                      </a>
+                      </Ver>
                     ),
                   )}
                 </div>
