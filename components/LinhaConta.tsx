@@ -9,6 +9,7 @@ import { anexarArquivoConta, desfazerPagamento, encerrarConta, pagarConta, remov
 import { brl, dataBR } from "@/lib/formatar";
 
 export type DadosLinhaConta = {
+  mesRef?: string; // vencimento de outro mês, pago no mês que está na tela
   conta: DadosConta & { id: string };
   inquilino: string | null;
   parcela?: { k: number; n: number } | null;

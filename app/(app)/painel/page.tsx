@@ -185,10 +185,9 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const ordemSit = { atrasado: 0, aberto: 1, pago: 2, carencia: 3 } as const;
   const tabela = [...linhas, ...linhasCarencia].sort((a, b) => ordemSit[a.situacao] - ordemSit[b.situacao] || a.dia - b.dia);
 
-  const recebido = (boletos ?? []).reduce((s: number, b: any) => {
-    const baixa = Array.isArray(b.baixas) ? b.baixas[0] : b.baixas;
-    return s + (b.situacao === "pago" ? Number(baixa?.valor_pago ?? b.valor) : 0);
-  }, 0);
+  // recebido = o que entrou neste mês (pela data do pagamento), mesmo que seja aluguel de outro mês
+  const { data: baixasMes } = await supabase.from("baixas").select("valor_pago").eq("owner_id", uid).gte("data_pagamento", referencia).lte("data_pagamento", fimDoMes);
+  const recebido = (baixasMes ?? []).reduce((s: number, b: any) => s + Number(b.valor_pago ?? 0), 0);
   const previsto = linhas.reduce((s, l) => s + l.valor, 0);
   const atraso = linhas.filter((l) => l.situacao === "atrasado").reduce((s, l) => s + l.valor, 0);
   const aberto = linhas.filter((l) => l.situacao === "aberto").reduce((s, l) => s + l.valor, 0);

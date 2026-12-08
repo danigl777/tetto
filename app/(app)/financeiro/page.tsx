@@ -9,7 +9,7 @@ import { linksTemporarios } from "@/lib/arquivos";
 import { brl, dataBR, hojeBR, iso, nomeCurto, rotuloParcela } from "@/lib/formatar";
 import { parcelasDoMes, type ParcelaMes } from "@/lib/judiciais";
 import { BotaoBaixaParcela } from "@/components/Judiciais";
-import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes } from "@/lib/financeiro";
+import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes, type Mes } from "@/lib/financeiro";
 import { contaNoMes, parcelaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
 import type { Item } from "@/lib/itens";
 
@@ -54,29 +54,37 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     // boletos e notas das contas (sem a migração 009, a lista fica vazia)
     db.from("contas_arquivos").select("id, conta_id, path, nome").eq("owner_id", uid).eq("referencia", ref).order("created_at"),
   ]);
+  // pagamentos feitos NESTE mês de vencimentos de outros meses: contam no mês em que foram pagos
+  const iniMes = iso(m.ano, m.mes, 1);
+  const fimMes = iso(m.ano, m.mes, new Date(Date.UTC(m.ano, m.mes, 0)).getUTCDate());
+  const [{ data: boletosFora }, { data: pagamentosFora }] = await Promise.all([
+    db.from("boletos").select("*, baixas!inner(*)").eq("owner_id", uid).neq("referencia", ref).gte("baixas.data_pagamento", iniMes).lte("baixas.data_pagamento", fimMes),
+    db.from("contas_pagamentos").select("*").eq("owner_id", uid).neq("referencia", ref).gte("pago_em", iniMes).lte("pago_em", fimMes),
+  ]);
+  const noMes = (d?: string | null) => !!d && d >= iniMes && d <= fimMes;
 
   // ---- acordos judiciais: as parcelas entram como valores a receber
-  const parcelasJud = await parcelasDoMes(db, uid, m);
+  const parcelasJud = (await parcelasDoMes(db, uid, m)).filter((p) => !p.recebidaEm || noMes(p.recebidaEm));
   const situacaoParcela = (p: ParcelaMes) => (p.recebidaEm ? "pago" : p.vencimento < hojeIso ? "atrasado" : "aberto");
 
   // ---- aluguéis
   const doMes = (contratos ?? []).filter((c: any) => cobraNoMes(c, m));
   const caminhos: string[] = [];
-  for (const b of boletos ?? []) {
+  for (const b of [...(boletos ?? []), ...(boletosFora ?? [])]) {
     if (b.pdf_path) caminhos.push(b.pdf_path);
     const bx: any = um(b.baixas);
     if (bx?.recibo_pdf_path) caminhos.push(bx.recibo_pdf_path);
   }
-  for (const p of pagamentos ?? []) if (p.comprovante_path) caminhos.push(p.comprovante_path);
+  for (const p of [...(pagamentos ?? []), ...(pagamentosFora ?? [])]) if (p.comprovante_path) caminhos.push(p.comprovante_path);
   for (const a of anexosContas ?? []) caminhos.push(a.path);
   const links = await linksTemporarios(db, caminhos);
 
-  const alugueis: DadosLinha[] = doMes.map((c: any) => {
-    const b: any = (boletos ?? []).find((x: any) => x.contrato_id === c.id);
+  const linhaAluguel = (c: any, b: any, mm: Mes, mesRef?: string): DadosLinha => {
     const bx: any = b ? um(b.baixas) : null;
-    const vencimento = b?.vencimento ?? vencimentoNoMes(c, m);
+    const vencimento = b?.vencimento ?? vencimentoNoMes(c, mm);
     const pago = b?.situacao === "pago" && !!bx;
     return {
+      mesRef,
       contratoId: c.id,
       inquilinoId: c.inquilino_id,
       inquilino: c.inquilinos?.nome ?? "Inquilino",
@@ -96,19 +104,28 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         ? { numero: bx.numero_recibo, valorPago: Number(bx.valor_pago), dataPagamento: bx.data_pagamento, reciboUrl: bx.recibo_pdf_path ? links[bx.recibo_pdf_path] ?? null : null }
         : null,
     };
-  });
+  };
+  const alugueis: DadosLinha[] = [
+    // do mês: sai daqui se foi pago em outro mês
+    ...doMes
+      .map((c: any) => linhaAluguel(c, (boletos ?? []).find((x: any) => x.contrato_id === c.id), m))
+      .filter((l) => !l.baixa || noMes(l.baixa.dataPagamento)),
+    // de outros meses, pagos neste mês
+    ...((boletosFora ?? []) as any[]).flatMap((b) => {
+      const c = (contratos ?? []).find((x: any) => x.id === b.contrato_id);
+      if (!c) return [];
+      const mm = { ano: Number(b.referencia.slice(0, 4)), mes: Number(b.referencia.slice(5, 7)) };
+      return [linhaAluguel(c, b, mm, chaveMes(mm))];
+    }),
+  ];
 
   // ---- contas
   const nomeGalpao = new Map<string, string>((galpoes ?? []).map((g: any) => [g.id, g.nome]));
   const listaGalpoes = (galpoes ?? []).map((g: any) => ({ id: g.id, nome: g.nome, endereco: g.endereco }));
-  const linhasContas: DadosLinhaConta[] = erroContas
-    ? []
-    : (contas ?? [])
-        .filter((c: any) => c.origem !== "inquilino" && contaNoMes(c, m))
-        .map((c: any) => {
-          const p: any = (pagamentos ?? []).find((x: any) => x.conta_id === c.id);
-          const vencimento = vencimentoContaNoMes(c, m);
+  const linhaConta = (c: any, p: any, mm: Mes, mesRef?: string): DadosLinhaConta => {
+          const vencimento = vencimentoContaNoMes(c, mm);
           return {
+            mesRef,
             conta: {
               id: c.id,
               origem: c.origem,
@@ -123,23 +140,36 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
               obs: c.obs,
               parcelas: c.parcelas ?? null,
             },
-            parcela: parcelaNoMes(c, m),
+            parcela: parcelaNoMes(c, mm),
             inquilino: nomeGalpao.get(c.imovel_id ?? sugerirGalpao(`${c.descricao} ${c.obs ?? ""}`, listaGalpoes) ?? "") || c.inquilinos?.nome || null,
             vencimento,
             situacao: p ? "pago" : vencimento < hojeIso ? "atrasado" : "aberto",
-            arquivos: (anexosContas ?? [])
+            arquivos: (mesRef ? [] : anexosContas ?? [])
               .filter((a: any) => a.conta_id === c.id)
               .map((a: any) => ({ id: a.id, nome: a.nome ?? "Arquivo", url: links[a.path] ?? null })),
             pago: p ? { valor: Number(p.valor_pago), em: p.pago_em, comprovanteUrl: p.comprovante_path ? links[p.comprovante_path] ?? null : null } : null,
           } as DadosLinhaConta;
-        })
-        .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
+  };
+  const linhasContas: DadosLinhaConta[] = erroContas
+    ? []
+    : [
+        ...(contas ?? [])
+          .filter((c: any) => c.origem !== "inquilino" && contaNoMes(c, m))
+          .map((c: any) => linhaConta(c, (pagamentos ?? []).find((x: any) => x.conta_id === c.id), m))
+          .filter((d) => !d.pago || noMes(d.pago.em)),
+        ...((pagamentosFora ?? []) as any[]).flatMap((p) => {
+          const c = (contas ?? []).find((x: any) => x.id === p.conta_id);
+          if (!c) return [];
+          const mm = { ano: Number(p.referencia.slice(0, 4)), mes: Number(p.referencia.slice(5, 7)) };
+          return [linhaConta(c, p, mm, chaveMes(mm))];
+        }),
+      ].sort((a, b) => a.vencimento.localeCompare(b.vencimento));
   const minhas = linhasContas;
 
   // ---- lançamentos unificados (planilha e calendário)
   const itens: Item[] = [
     ...alugueis.map<Item>((a) => ({
-      id: `a:${a.contratoId}`,
+      id: `a:${a.contratoId}:${a.mesRef ?? ""}`,
       tipo: "receber",
       descricao: "Aluguel",
       pessoa: nomeCurto(a.inquilino),
@@ -163,7 +193,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       situacao: situacaoParcela(p),
     })),
     ...linhasContas.map<Item>((l) => ({
-      id: `c:${l.conta.id}`,
+      id: `c:${l.conta.id}:${l.mesRef ?? ""}`,
       tipo: "pagar",
       descricao: l.parcela ? `${l.conta.descricao} · ${l.parcela.k} de ${l.parcela.n}` : l.conta.descricao,
       pessoa: l.inquilino ?? "Você",
@@ -193,8 +223,9 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const mostrar = (f: Filtro) => filtro === "todas" || filtro === f;
 
   const vazio = (t: string) => <p className="sutil vazio-coluna">{t}</p>;
-  const aluguelCard = (l: DadosLinha) => <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao={perfil?.nome ?? ""} />;
-  const contaCard = (d: DadosLinhaConta) => <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} galpoes={listaGalpoes} />;
+  const nomeRef = (k?: string) => (k ? nomeDoMes({ ano: Number(k.slice(0, 4)), mes: Number(k.slice(5, 7)) }) : nomeDoMes(m));
+  const aluguelCard = (l: DadosLinha) => <LinhaAluguel key={`${l.contratoId}:${l.mesRef ?? ""}`} l={l} mes={l.mesRef ?? mesTxt} referencia={nomeRef(l.mesRef)} hoje={hojeIso} assinaturaPadrao={perfil?.nome ?? ""} />;
+  const contaCard = (d: DadosLinhaConta) => <LinhaConta key={`${d.conta.id}:${d.mesRef ?? ""}`} d={d} mes={d.mesRef ?? mesTxt} hoje={hojeIso} galpoes={listaGalpoes} />;
   const aReceberAbertos = alugueis.filter((l) => !l.baixa);
   const parcAbertas = parcelasJud.filter((p) => !p.recebidaEm);
   const parcRecebidas = parcelasJud.filter((p) => p.recebidaEm);
@@ -222,7 +253,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     );
   };
   const recebidos = alugueis.filter((l) => l.baixa);
-  const boletoCard = (l: DadosLinha) => <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao="" modo="boleto" />;
+  const boletoCard = (l: DadosLinha) => <LinhaAluguel key={`${l.contratoId}:${l.mesRef ?? ""}`} l={l} mes={l.mesRef ?? mesTxt} referencia={nomeRef(l.mesRef)} hoje={hojeIso} assinaturaPadrao="" modo="boleto" />;
   const comBoleto = alugueis.filter((l) => l.formaPagamento !== "transferencia");
   const boletosAEnviar = comBoleto.filter((l) => !l.enviado && !l.baixa).sort((a, b) => a.dataEnvio.localeCompare(b.dataEnvio));
   const boletosEnviados = comBoleto.filter((l) => l.enviado || l.baixa);

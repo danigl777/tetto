@@ -11,6 +11,7 @@ import { brl, dataBR, nomeCurto } from "@/lib/formatar";
 import { numeroWhatsApp, valorComAtraso } from "@/lib/financeiro";
 
 export type DadosLinha = {
+  mesRef?: string; // vencimento de outro mês, pago no mês que está na tela
   contratoId: string;
   inquilinoId: string;
   inquilino: string;
