@@ -149,6 +149,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       valorPago: l.pago?.valor ?? null,
       pagoEm: l.pago?.em ?? null,
       situacao: l.situacao,
+      repete: l.conta.repeteMensal,
     })),
   ]
     .filter((i) => filtro === "todas" || i.tipo === filtro)
@@ -302,7 +303,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
 
       <div className="fin-corpo">
         {ver === "planilha" && <PlanilhaFinanceiro itens={itens} nomeArquivo={`financeiro-${mesTxt}`} />}
-        {ver === "calendario" && <CalendarioFinanceiro key={mesTxt} itens={itens} ano={m.ano} mes={m.mes} hoje={hojeIso} />}
+        {ver === "calendario" && <CalendarioFinanceiro key={mesTxt} itens={itens} ano={m.ano} mes={m.mes} hoje={hojeIso} mesTxt={mesTxt} />}
         {ver === "lista" && <div className={`colunas-fin c${colunas.length}`}>{colunas}</div>}
       </div>
     </div>

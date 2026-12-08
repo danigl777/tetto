@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { contexto } from "@/lib/db";
 import { contaNoMes } from "@/lib/contas";
-import { lerMes, referencia, somarMes } from "@/lib/financeiro";
+import { chaveMes, lerMes, referencia, somarMes } from "@/lib/financeiro";
 import { diasNoMes, iso } from "@/lib/formatar";
 
 type Resultado = { ok: true; id?: string } | { ok?: false; erro: string };
@@ -158,4 +158,60 @@ export async function removerArquivoConta(arquivoId: string): Promise<Resultado>
   if (data?.path) await db.storage.from("arquivos").remove([data.path]);
   atualizar();
   return { ok: true };
+}
+
+/**
+ * Muda o vencimento de uma conta a partir do mês aberto.
+ * Conta única: só troca a data. Conta que repete: os meses anteriores ficam como estavam
+ * e deste mês em diante passa a vencer no novo dia (inclusive pagamentos e anexos já lançados).
+ */
+export async function moverConta(contaId: string, mes: string, novaData: string): Promise<Resultado> {
+  const { db, uid, conta } = await contaDela(contaId);
+  if (!conta) return { erro: "Conta não encontrada." };
+  if (!dataOk(novaData)) return { erro: "Data inválida." };
+  const m = lerMes(mes, { ano: 0, mes: 0 });
+  if (!m.ano || !contaNoMes(conta, m)) return { erro: "Esta conta não vence neste mês." };
+  const inicioMes = iso(m.ano, m.mes, 1);
+
+  if (!conta.repete_mensal || conta.vencimento >= inicioMes) {
+    // conta única, ou o mês aberto é o primeiro da conta: basta trocar a data
+    if (conta.repete_mensal && conta.fim && novaData > conta.fim) return { erro: "A nova data passa do fim da repetição." };
+    const { error } = await db.from("contas").update({ vencimento: novaData }).eq("id", contaId).eq("owner_id", uid);
+    if (error) return { erro: "Não foi possível mudar a data." };
+    // conta única que mudou de mês: pagamento e anexos acompanham
+    if (!conta.repete_mensal && novaData.slice(0, 7) !== conta.vencimento.slice(0, 7)) {
+      const novaRef = novaData.slice(0, 7) + "-01";
+      await db.from("contas_pagamentos").update({ referencia: novaRef }).eq("conta_id", contaId).eq("owner_id", uid);
+      await db.from("contas_arquivos").update({ referencia: novaRef }).eq("conta_id", contaId).eq("owner_id", uid);
+    }
+    atualizar();
+    return { ok: true };
+  }
+
+  // repete e já tem meses anteriores: encerra a antiga no mês passado e continua numa nova a partir daqui
+  if (!novaData.startsWith(chaveMes(m))) return { erro: "Para conta que repete, escolha um dia dentro do mesmo mês." };
+  const ant = somarMes(m, -1);
+  const { data: nova, error } = await db
+    .from("contas")
+    .insert({
+      owner_id: uid,
+      origem: conta.origem,
+      inquilino_id: conta.inquilino_id,
+      descricao: conta.descricao,
+      categoria: conta.categoria,
+      valor: conta.valor,
+      vencimento: novaData,
+      repete_mensal: true,
+      fim: conta.fim,
+      obs: conta.obs,
+      lembrete: conta.lembrete,
+    })
+    .select("id")
+    .single();
+  if (error || !nova) return { erro: "Não foi possível mudar a data." + detalhe(error) };
+  await db.from("contas").update({ fim: iso(ant.ano, ant.mes, diasNoMes(ant.ano, ant.mes)) }).eq("id", contaId).eq("owner_id", uid);
+  await db.from("contas_pagamentos").update({ conta_id: nova.id }).eq("conta_id", contaId).eq("owner_id", uid).gte("referencia", inicioMes);
+  await db.from("contas_arquivos").update({ conta_id: nova.id }).eq("conta_id", contaId).eq("owner_id", uid).gte("referencia", inicioMes);
+  atualizar();
+  return { ok: true, id: nova.id };
 }

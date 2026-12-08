@@ -526,3 +526,10 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .resumo-mes.cinco { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .resumo-mes.cinco .vidro:last-child { grid-column: span 2; }
 }
+.cal-item.arrastavel { cursor: grab; }
+.cal-dia.alvo { border-color: var(--ouro); background: #fffaf0; box-shadow: 0 0 0 2px var(--ouro-2) inset; }
+.cal-painel.ocupado { opacity: .7; pointer-events: none; }
+.dica-arrastar { font-style: italic; }
+.mudar-dia { display: flex; gap: 10px; align-items: center; }
+.mudar-dia input { font: inherit; font-size: 15px; padding: 6px 10px; border-radius: 10px; border: 1px solid #b5b5b5; }
+@media (max-width: 620px) { .dica-arrastar { display: none; } }
