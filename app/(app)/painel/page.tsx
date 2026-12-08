@@ -142,7 +142,9 @@ export default async function Painel() {
     situacao: "carencia",
     primeiro: c.primeiro_aluguel ?? c.inicio,
   }));
-  const tabela = [...linhas, ...linhasCarencia];
+  // ordem: atrasados, depois os próximos a vencer (dia mais perto primeiro), depois os pagos e a carência
+  const ordemSit = { atrasado: 0, aberto: 1, pago: 2, carencia: 3 } as const;
+  const tabela = [...linhas, ...linhasCarencia].sort((a, b) => ordemSit[a.situacao] - ordemSit[b.situacao] || a.dia - b.dia);
 
   const recebido = (boletos ?? []).reduce((s: number, b: any) => {
     const baixa = Array.isArray(b.baixas) ? b.baixas[0] : b.baixas;
