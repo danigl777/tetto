@@ -17,7 +17,9 @@ export type DadosLinha = {
   inquilino: string;
   telefone: string | null;
   imovel: string;
-  valor: number;
+  valor: number; // aluguel + encargos reembolsados
+  aluguel?: number;
+  encargos?: { descricao: string; valor: number }[];
   vencimento: string;
   formaPagamento: string;
   multaPct: number | null;
@@ -36,6 +38,12 @@ const SELOS = {
   enviado: ["aberto", "Boleto enviado"],
   aberto: ["aberto", "A receber"],
 } as const;
+
+/** "aluguel R$ X + IPTU R$ Y + condomínio R$ Z" */
+export function detalheValor(l: { aluguel?: number; encargos?: { descricao: string; valor: number }[] }) {
+  if (!l.encargos?.length || l.aluguel == null) return null;
+  return [`aluguel ${brl(l.aluguel)}`, ...l.encargos.map((e) => `${e.descricao} ${brl(e.valor)}`)].join(" + ");
+}
 
 function primeiroNome(n: string) {
   return n.trim().split(/\s+/)[0] ?? n;
@@ -106,7 +114,7 @@ export default function LinhaAluguel({
     }
     abrirWhatsApp(l.telefone, async () => {
       const r = l.boletoUrl ? await linkParaEnviar(l.contratoId, mes, "boleto") : {};
-      let t = `Olá, ${primeiroNome(l.inquilino)}! Segue o ${l.formaPagamento === "transferencia" ? "lembrete" : "boleto"} do aluguel de ${referencia.toLowerCase()}, no valor de ${brl(l.valor)}, com vencimento em ${dataBR(l.vencimento)}.`;
+      let t = `Olá, ${primeiroNome(l.inquilino)}! Segue o ${l.formaPagamento === "transferencia" ? "lembrete" : "boleto"} do aluguel de ${referencia.toLowerCase()}, no valor de ${brl(l.valor)}${detalheValor(l) ? ` (${detalheValor(l)})` : ""}, com vencimento em ${dataBR(l.vencimento)}.`;
       if (r.url) t += `\n\nBoleto: ${r.url}`;
       t += "\n\nQualquer dúvida, estou à disposição.";
       return t;
@@ -161,7 +169,7 @@ export default function LinhaAluguel({
           {prazo ? <span className={`selo ${prazo.cls}`}>{prazo.txt}</span> : <span className="selo ok">Enviado</span>}
         </div>
         <div className="aluguel-valores">
-          <span><span className="sutil">Valor </span><b>{brl(l.valor)}</b></span>
+          <span title={detalheValor(l) ?? undefined}><span className="sutil">Valor </span><b>{brl(l.valor)}</b>{l.encargos?.length ? <span className="sutil encargos-txt"> c/ {l.encargos.map((e) => e.descricao.toLowerCase()).join(" e ")}</span> : null}</span>
           <span><span className="sutil">Vence </span><b>{dataBR(l.vencimento)}</b></span>
           {enviadoTxt && <span><span className="sutil">Enviado em </span><b>{enviadoTxt}</b></span>}
         </div>
@@ -191,7 +199,7 @@ export default function LinhaAluguel({
       </div>
 
       <div className="aluguel-valores">
-        <span><span className="sutil">Valor </span><b>{brl(l.valor)}</b></span>
+        <span title={detalheValor(l) ?? undefined}><span className="sutil">Valor </span><b>{brl(l.valor)}</b>{l.encargos?.length ? <span className="sutil encargos-txt"> c/ {l.encargos.map((e) => e.descricao.toLowerCase()).join(" e ")}</span> : null}</span>
         <span><span className="sutil">Vence </span><b>{dataBR(l.vencimento)}</b></span>
         {l.baixa && (
           <span><span className="sutil">Pago em </span><b>{dataBR(l.baixa.dataPagamento)}</b> · {brl(l.baixa.valorPago)}</span>
@@ -328,7 +336,7 @@ function DarBaixa({
           <div>
             <span className="rotulo">Dar baixa · passo {passo} de 3</span>
             <h2>{l.inquilino}</h2>
-            <span className="sutil">Aluguel de {referencia.toLowerCase()} · {brl(l.valor)}</span>
+            <span className="sutil">Aluguel de {referencia.toLowerCase()} · {detalheValor(l) ?? brl(l.valor)}</span>
           </div>
           <button type="button" className="fechar" aria-label="Fechar" onClick={() => (passo === 3 ? concluir() : fechar())} disabled={pendente}>×</button>
         </div>

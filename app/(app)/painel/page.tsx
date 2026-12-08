@@ -4,7 +4,7 @@ import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
 import VisaoGeral from "@/components/VisaoGeral";
 import { parcelasDoMes } from "@/lib/judiciais";
 import { contexto } from "@/lib/db";
-import { contaNoMes, parcelaNoMes, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, encargosNoMes, parcelaNoMes, somaEncargos, vencimentoContaNoMes } from "@/lib/contas";
 import { brl, dataLonga, diasNoMes, hojeBR, iso, mesAno, nomeCurto, nomeMes, saudacao } from "@/lib/formatar";
 
 type Linha = {
@@ -109,8 +109,9 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         });
       }
     }
-    if (vencimento === hojeIso) doDia.push({ id: `a:${c.id}`, tipo: "aluguel", nome: `Aluguel · ${nome}`, detalhe: c.imoveis?.nome ?? "", valor: Number(b?.valor ?? c.valor), pago: situacao === "pago", href: `/financeiro` });
-    return { id: c.id, inquilino: nome, imovel: c.imoveis?.nome ?? "—", valor: Number(c.valor), dia: c.dia_vencimento, situacao };
+    const encargos = somaEncargos(encargosNoMes((contasMes ?? []) as any[], c.inquilino_id, { ano: hoje.ano, mes: hoje.mes }));
+    if (vencimento === hojeIso) doDia.push({ id: `a:${c.id}`, tipo: "aluguel", nome: `Aluguel · ${nome}`, detalhe: c.imoveis?.nome ?? "", valor: Number(b?.valor ?? c.valor) + encargos, pago: situacao === "pago", href: `/financeiro` });
+    return { id: c.id, inquilino: nome, imovel: c.imoveis?.nome ?? "—", valor: Number(c.valor) + encargos, dia: c.dia_vencimento, situacao };
   });
 
   // contas a pagar (minhas e do inquilino) vencidas ou vencendo em até 3 dias; sem a migração 008, nada aparece

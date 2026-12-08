@@ -6,12 +6,13 @@ import Ver from "@/components/Ver";
 import FormConta, { type Inq } from "@/components/FormConta";
 import { subir } from "@/components/EnviarArquivo";
 import { anexarArquivoConta, desfazerPagamento, encerrarConta, pagarConta, removerArquivoConta, type DadosConta } from "@/app/actions/contas";
-import { brl, dataBR } from "@/lib/formatar";
+import { brl, dataBR, nomeCurto } from "@/lib/formatar";
 
 export type DadosLinhaConta = {
   mesRef?: string; // vencimento de outro mês, pago no mês que está na tela
   conta: DadosConta & { id: string };
   inquilino: string | null;
+  reembolsoDe?: string | null; // inquilino que reembolsa no boleto
   parcela?: { k: number; n: number } | null;
   vencimento: string;
   situacao: "pago" | "atrasado" | "aberto";
@@ -87,6 +88,7 @@ export default function LinhaConta({ d, mes, hoje, galpoes }: { d: DadosLinhaCon
           </span>
         </div>
         <span className="selos-conta">
+          {d.reembolsoDe && <span className="selo parcela" title={`${d.reembolsoDe} reembolsa no boleto do aluguel`}>reembolso</span>}
           {d.parcela && <span className="selo parcela">{d.parcela.k} de {d.parcela.n}</span>}
           <span className={`selo ${selo}`}>{rotulo}</span>
         </span>

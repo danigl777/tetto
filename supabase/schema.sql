@@ -224,3 +224,4 @@ create policy "arquivos do dono" on storage.objects for all
 -- supabase/migracoes/014_judiciais.sql
 -- supabase/migracoes/015_venda_terreno.sql
 -- supabase/migracoes/016_venda_comissoes_impostos.sql
+-- supabase/migracoes/017_reembolso_inquilino.sql

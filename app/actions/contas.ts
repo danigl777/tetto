@@ -40,6 +40,7 @@ export type DadosConta = {
   fim?: string | null;
   parcelas?: number | null;
   obs?: string | null;
+  reembolso?: boolean;
 };
 
 export async function salvarConta(d: DadosConta): Promise<Resultado> {
@@ -74,12 +75,25 @@ export async function salvarConta(d: DadosConta): Promise<Resultado> {
     parcelas: parcelado ? n : null,
     obs: d.obs?.trim() || null,
   };
+  // reembolsada: o inquilino do galpão paga junto com o aluguel
+  if (d.reembolso) {
+    if (!d.imovelId) return { erro: "Para o inquilino reembolsar, escolha de qual galpão é a conta." };
+    const { data: ct } = await db.from("contratos").select("inquilino_id").eq("owner_id", uid).eq("imovel_id", d.imovelId).eq("ativo", true).limit(1).maybeSingle();
+    if (!ct) return { erro: "Esse galpão não tem inquilino com contrato ativo." };
+    linha.inquilino_id = ct.inquilino_id;
+    linha.reembolso = true;
+  } else if (d.id) {
+    linha.reembolso = false;
+  }
   const gravar = (l: Record<string, unknown>) =>
     d.id ? db.from("contas").update(l).eq("id", d.id).eq("owner_id", uid).select("id").maybeSingle() : db.from("contas").insert(l).select("id").single();
   let { data: salva, error } = await gravar(linha);
   // sem as migrações 012/013 as colunas novas não existem: salva sem elas (se não forem usadas)
-  for (let i = 0; i < 2 && error; i++) {
-    if (/imovel_id/.test(error.message ?? "")) {
+  for (let i = 0; i < 3 && error; i++) {
+    if (/reembolso/.test(error.message ?? "")) {
+      if (d.reembolso) return { erro: "Para o inquilino reembolsar a conta, rode a migração 017 no Supabase." };
+      delete linha.reembolso;
+    } else if (/imovel_id/.test(error.message ?? "")) {
       if (d.imovelId) return { erro: "Para ligar a conta a um galpão, rode a migração 012 no Supabase." };
       delete linha.imovel_id;
     } else if (/parcelas/.test(error.message ?? "")) {

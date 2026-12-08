@@ -22,6 +22,8 @@ export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, 
   const sugerido = escolhido === null ? sugerirGalpao(`${descricao} ${obs}`, galpoes) : null;
   const imovelId = escolhido ?? sugerido ?? "";
   const [categoria, setCategoria] = useState(inicial?.categoria ?? "");
+  const [reembolso, setReembolso] = useState(!!inicial?.reembolso);
+  const inquilinoDoGalpao = galpoes.find((g) => g.id === imovelId)?.inquilino ?? null;
   const [valor, setValor] = useState(paraTexto(inicial?.valor));
   const [vencimento, setVencimento] = useState(inicial?.vencimento ?? hoje);
   const [modo, setModo] = useState<"uma" | "mensal" | "parcelado">(inicial?.parcelas ? "parcelado" : inicial?.repeteMensal ? "mensal" : "uma");
@@ -55,6 +57,7 @@ export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, 
         fim: modo === "mensal" ? fim || null : null,
         parcelas: modo === "parcelado" ? Number(parcelas) : null,
         obs,
+        reembolso: reembolso && !!inquilinoDoGalpao,
       });
       if ("erro" in r && r.erro) return setErro(r.erro);
       const id = r.ok ? r.id ?? idSalvo : undefined;
@@ -127,6 +130,15 @@ export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, 
               {modo === "mensal" ? "Até quando (vazio = sem fim)" : modo === "parcelado" ? `Em ${Number(parcelas) || 0}x: aparece "1 de ${Number(parcelas) || 0}", "2 de ${Number(parcelas) || 0}"…` : "IPTU e condomínio: escolha Todo mês"}
             </span>
           </div>
+          {inquilinoDoGalpao && (
+            <label className="campo g3 marcar reembolso-conta">
+              <input type="checkbox" checked={reembolso} onChange={(e) => setReembolso(e.target.checked)} />
+              <span>
+                <b>{inquilinoDoGalpao.nome}</b> reembolsa esta conta junto com o aluguel
+                <span className="sutil dica"> · nós pagamos e o valor entra no boleto dele (e no PIS/COFINS)</span>
+              </span>
+            </label>
+          )}
           <div className="campo g2">
             <label htmlFor="ct-obs">Observação (opcional)</label>
             <input id="ct-obs" value={obs} onChange={(e) => setObs(e.target.value)} />

@@ -10,7 +10,7 @@ import { brl, dataBR, hojeBR, iso, nomeCurto, rotuloParcela } from "@/lib/format
 import { parcelasDoMes, type ParcelaMes } from "@/lib/judiciais";
 import { BotaoBaixaParcela } from "@/components/Judiciais";
 import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes, type Mes } from "@/lib/financeiro";
-import { contaNoMes, parcelaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, encargosNoMes, parcelaNoMes, somaEncargos, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
 import type { Item } from "@/lib/itens";
 
 const VISOES = [
@@ -90,7 +90,9 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       inquilino: c.inquilinos?.nome ?? "Inquilino",
       telefone: c.inquilinos?.telefone ?? null,
       imovel: c.imoveis?.endereco ?? c.imoveis?.nome ?? "—",
-      valor: Number(b?.valor ?? c.valor),
+      aluguel: Number(b?.valor ?? c.valor),
+      encargos: encargosNoMes(contas ?? [], c.inquilino_id, mm),
+      valor: Number(b?.valor ?? c.valor) + somaEncargos(encargosNoMes(contas ?? [], c.inquilino_id, mm)),
       vencimento,
       formaPagamento: c.forma_pagamento ?? "boleto",
       multaPct: c.multa_percentual != null ? Number(c.multa_percentual) : null,
@@ -121,7 +123,10 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
 
   // ---- contas
   const nomeGalpao = new Map<string, string>((galpoes ?? []).map((g: any) => [g.id, g.nome]));
-  const listaGalpoes = (galpoes ?? []).map((g: any) => ({ id: g.id, nome: g.nome, endereco: g.endereco }));
+  const listaGalpoes = (galpoes ?? []).map((g: any) => {
+    const ct: any = (contratos ?? []).find((c: any) => c.imovel_id === g.id && c.inquilinos);
+    return { id: g.id, nome: g.nome, endereco: g.endereco, inquilino: ct ? { id: ct.inquilino_id, nome: ct.inquilinos.nome } : null };
+  });
   const linhaConta = (c: any, p: any, mm: Mes, mesRef?: string): DadosLinhaConta => {
           const vencimento = vencimentoContaNoMes(c, mm);
           return {
@@ -139,7 +144,9 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
               fim: c.fim,
               obs: c.obs,
               parcelas: c.parcelas ?? null,
+              reembolso: !!c.reembolso,
             },
+            reembolsoDe: c.reembolso ? (contratos ?? []).find((x: any) => x.inquilino_id === c.inquilino_id)?.inquilinos?.nome ?? null : null,
             parcela: parcelaNoMes(c, mm),
             inquilino: nomeGalpao.get(c.imovel_id ?? sugerirGalpao(`${c.descricao} ${c.obs ?? ""}`, listaGalpoes) ?? "") || c.inquilinos?.nome || null,
             vencimento,

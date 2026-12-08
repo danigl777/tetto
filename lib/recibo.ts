@@ -11,6 +11,7 @@ export type DadosRecibo = {
   vencimento: string; // dd/mm/aaaa
   pagamento: string; // dd/mm/aaaa
   valorAluguel: number;
+  encargos?: { descricao: string; valor: number }[]; // IPTU, condomínio… reembolsados junto
   valorPago: number;
   assinatura: { nome: string; em: string; codigo: string };
 };
@@ -71,7 +72,7 @@ export async function gerarReciboPDF(d: DadosRecibo) {
 
   const docInq = d.inquilino.documento ? `, inscrito(a) sob nº ${d.inquilino.documento}` : "";
   escreve(
-    `Recebi de ${d.inquilino.nome}${docInq}, a importância de ${brl(d.valorPago)} (${reaisPorExtenso(d.valorPago)}), referente ao aluguel de ${d.referencia} do imóvel situado em ${d.imovel}.`,
+    `Recebi de ${d.inquilino.nome}${docInq}, a importância de ${brl(d.valorPago)} (${reaisPorExtenso(d.valorPago)}), referente ao aluguel${d.encargos?.length ? ` e encargos (${d.encargos.map((e) => e.descricao).join(", ")})` : ""} de ${d.referencia} do imóvel situado em ${d.imovel}.`,
     { gap: 14 },
   );
 
@@ -81,8 +82,10 @@ export async function gerarReciboPDF(d: DadosRecibo) {
     ["Data do pagamento", d.pagamento],
     ["Valor do aluguel", brl(d.valorAluguel)],
   ];
-  if (Math.abs(d.valorPago - d.valorAluguel) >= 0.01) {
-    linhas.push([d.valorPago > d.valorAluguel ? "Multa e juros" : "Diferença", brl(d.valorPago - d.valorAluguel)]);
+  for (const e of d.encargos ?? []) linhas.push([e.descricao, brl(e.valor)]);
+  const devido = d.valorAluguel + (d.encargos ?? []).reduce((t, e) => t + e.valor, 0);
+  if (Math.abs(d.valorPago - devido) >= 0.01) {
+    linhas.push([d.valorPago > devido ? "Multa e juros" : "Diferença", brl(d.valorPago - devido)]);
   }
   linhas.push(["Valor pago", brl(d.valorPago)]);
   for (const [k, v] of linhas) {

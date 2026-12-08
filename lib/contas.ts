@@ -37,9 +37,18 @@ export function vencimentoContaNoMes(c: ContaBase, m: Mes) {
   return iso(m.ano, m.mes, Math.min(dia, diasNoMes(m.ano, m.mes)));
 }
 
+/** Contas que o inquilino reembolsa (IPTU, condomínio…): entram no boleto dele no mês */
+export type Encargo = { descricao: string; valor: number };
+export function encargosNoMes(contas: any[], inquilinoId: string, m: Mes): Encargo[] {
+  return (contas ?? [])
+    .filter((c) => c.reembolso && c.inquilino_id === inquilinoId && contaNoMes(c, m))
+    .map((c) => ({ descricao: c.categoria || c.descricao, valor: Number(c.valor) }));
+}
+export const somaEncargos = (e: Encargo[]) => Math.round(e.reduce((t, x) => t + x.valor, 0) * 100) / 100;
+
 export const CATEGORIAS = ["IPTU", "Condomínio", "Seguro", "Manutenção", "Imposto", "Taxa", "Outros"];
 
-export type GalpaoOpcao = { id: string; nome: string; endereco?: string | null };
+export type GalpaoOpcao = { id: string; nome: string; endereco?: string | null; inquilino?: { id: string; nome: string } | null };
 
 const IGNORAR = new Set(["de", "da", "do", "das", "dos", "e", "a", "o", "rua", "r", "av", "avenida", "estrada", "rod", "rodovia", "galpao", "galpoes", "condominio", "cond", "iptu", "conta", "taxa", "luz", "agua", "gas", "seguro", "terreno", "n", "no", "sp", "centro", "bairro", "lote", "quadra"]);
 const palavras = (t: string) =>

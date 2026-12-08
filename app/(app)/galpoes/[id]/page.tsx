@@ -27,7 +27,8 @@ export default async function FichaGalpao({ params }: { params: Promise<{ id: st
   ]);
   if (!g) notFound();
   // contas ligadas a este galpão, ou sem galpão escolhido mas que citam este galpão na descrição/observação
-  const opcoes = ((galpoes ?? []) as any[]).map((x) => ({ id: x.id, nome: x.nome, endereco: x.endereco }));
+  const ocupante: any = ((contratos ?? []) as any[]).find((c) => c.ativo && c.inquilinos);
+  const opcoes = ((galpoes ?? []) as any[]).map((x) => ({ id: x.id, nome: x.nome, endereco: x.endereco, inquilino: x.id === id && ocupante ? { id: ocupante.inquilinos.id, nome: ocupante.inquilinos.nome } : null }));
   const contas = ((todasContas ?? []) as any[])
     .map((c) => ({ ...c, sugerida: !c.imovel_id }))
     .filter((c) => (c.imovel_id ? c.imovel_id === id : sugerirGalpao(`${c.descricao} ${c.obs ?? ""}`, opcoes) === id));
