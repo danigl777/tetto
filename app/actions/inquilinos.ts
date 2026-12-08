@@ -65,14 +65,22 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   if (juros != null && (juros < 0 || juros > 100)) return { erro: "Os juros devem ser um percentual entre 0 e 100." };
 
   const caucaoParcelada = form.get("caucao_parcelada") === "sim";
-  let caucaoParcelas: { valor: number; data: string | null }[] = [];
+  const {
+    data: { user: dono },
+  } = await supabase.auth.getUser();
+  const doDono = (p: unknown): p is string => typeof p === "string" && !!dono && p.startsWith(`${dono.id}/`);
+  let caucaoParcelas: { valor: number; data: string | null; comprovante: string | null }[] = [];
   if (caucaoParcelada) {
     try {
-      const brutas = JSON.parse(String(form.get("caucao_parcelas") ?? "[]")) as { valor: string; data: string }[];
+      const brutas = JSON.parse(String(form.get("caucao_parcelas") ?? "[]")) as { valor: string; data: string; comprovante?: string }[];
       for (const p of brutas) {
         const v = await parseValor(String(p?.valor ?? ""));
         if (!Number.isFinite(v) || v <= 0) continue;
-        caucaoParcelas.push({ valor: v, data: /^\d{4}-\d{2}-\d{2}$/.test(String(p?.data)) ? p.data : null });
+        caucaoParcelas.push({
+          valor: v,
+          data: /^\d{4}-\d{2}-\d{2}$/.test(String(p?.data)) ? p.data : null,
+          comprovante: doDono(p?.comprovante) ? p.comprovante : null,
+        });
       }
     } catch {
       caucaoParcelas = [];
@@ -118,6 +126,7 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
     caucao_parcelas: caucaoParcelas,
     caucao_valor: caucaoParcelada ? caucaoParcelas.reduce((t, p) => t + p.valor, 0) || null : caucao,
     caucao_data: caucaoParcelada ? null : texto(form, "caucao_data"),
+    caucao_comprovante_path: caucaoParcelada ? null : doDono(texto(form, "caucao_comprovante_path")) ? texto(form, "caucao_comprovante_path") : null,
     boleto_envio_dias: Number.isInteger(envioDias) && envioDias >= 1 && envioDias <= 30 ? envioDias : 10,
   };
 

@@ -26,6 +26,8 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
   const links = await linksTemporarios(supabase, [
     imovel?.foto_path,
     imovel?.planta_path,
+    contrato?.caucao_comprovante_path,
+    ...((contrato?.caucao_parcelas ?? []) as any[]).map((p) => p.comprovante),
     ...documentos.map((d) => d.arquivo_path),
     ...laudos.flatMap((l) => l.fotos ?? []),
   ]);
@@ -100,13 +102,26 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
                 valor={
                   <span>
                     {(contrato.caucao_parcelas ?? []).map((p: any, i: number) => (
-                      <span key={i} style={{ display: "block" }}>{i + 1}ª {brl(Number(p.valor))}{p.data ? ` · paga em ${dataBR(p.data)}` : ""}</span>
+                      <span key={i} style={{ display: "block" }}>
+                        {i + 1}ª {brl(Number(p.valor))}{p.data ? ` · paga em ${dataBR(p.data)}` : ""}
+                        {p.comprovante && links[p.comprovante] && <> · <a href={links[p.comprovante]} target="_blank" rel="noreferrer">comprovante</a></>}
+                      </span>
                     ))}
                   </span>
                 }
               />
             ) : (
-              <Linha rotulo="Caução" valor={contrato.caucao_valor != null ? `${brl(Number(contrato.caucao_valor))}${contrato.caucao_data ? ` · paga em ${dataBR(contrato.caucao_data)}` : ""}` : null} />
+              <Linha
+                rotulo="Caução"
+                valor={
+                  contrato.caucao_valor != null ? (
+                    <span>
+                      {brl(Number(contrato.caucao_valor))}{contrato.caucao_data ? ` · paga em ${dataBR(contrato.caucao_data)}` : ""}
+                      {contrato.caucao_comprovante_path && links[contrato.caucao_comprovante_path] && <> · <a href={links[contrato.caucao_comprovante_path]} target="_blank" rel="noreferrer">comprovante</a></>}
+                    </span>
+                  ) : null
+                }
+              />
             )}
             <form action={alternarContrato} style={{ marginTop: 14 }}>
               <input type="hidden" name="id" value={contrato.id} />

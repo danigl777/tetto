@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { salvarInquilino } from "@/app/actions/inquilinos";
+import { subir } from "@/components/EnviarArquivo";
 
 export type DadosInquilino = {
   contrato_path?: string;
@@ -40,10 +41,44 @@ export type DadosInquilino = {
   caucao_data?: string | null;
   boleto_envio_dias?: number | null;
   caucao_parcelada?: boolean;
-  caucao_parcelas?: { valor: number; data: string }[];
+  caucao_parcelas?: { valor: number; data: string; comprovante?: string | null }[];
+  caucao_comprovante_path?: string | null;
 };
 
-type Parcela = { valor: string; data: string };
+type Parcela = { valor: string; data: string; comprovante?: string; comprovanteNome?: string };
+
+function EnviarComprovante({ atual, nome, aoEnviar }: { atual?: string | null; nome?: string; aoEnviar: (path: string, nome: string) => void }) {
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  return (
+    <span className="comprovante">
+      <label className="link">
+        {enviando ? "Enviando…" : atual ? "Trocar comprovante" : "+ Comprovante"}
+        <input
+          type="file"
+          accept="application/pdf,image/*"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (!f) return;
+            setErro(null);
+            setEnviando(true);
+            try {
+              aoEnviar(await subir(f, "caucao"), f.name);
+            } catch (err) {
+              setErro(err instanceof Error ? err.message : "Erro ao enviar.");
+            } finally {
+              setEnviando(false);
+            }
+          }}
+        />
+      </label>
+      {atual && <span className="sutil"> {nome ?? "anexado"}</span>}
+      {erro && <span className="aviso erro" style={{ display: "block", marginTop: 6 }}>{erro}</span>}
+    </span>
+  );
+}
 
 const TIPOS = ["Apartamento", "Casa", "Sala comercial", "Studio", "Galpão", "Loja", "Outro"];
 
@@ -120,8 +155,9 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
   const [envioDias, setEnvioDias] = useState(String(d.boleto_envio_dias ?? 10));
   const [parcelada, setParcelada] = useState<"sim" | "nao">(d.caucao_parcelada ? "sim" : "nao");
   const [parcelas, setParcelas] = useState<Parcela[]>(
-    d.caucao_parcelas?.length ? d.caucao_parcelas.map((p) => ({ valor: num(p.valor), data: p.data })) : [{ valor: "", data: "" }, { valor: "", data: "" }],
+    d.caucao_parcelas?.length ? d.caucao_parcelas.map((p) => ({ valor: num(p.valor), data: p.data, comprovante: p.comprovante ?? undefined })) : [{ valor: "", data: "" }, { valor: "", data: "" }],
   );
+  const [comprovante, setComprovante] = useState<{ path: string; nome?: string } | null>(d.caucao_comprovante_path ? { path: d.caucao_comprovante_path } : null);
   const mudarParcela = (i: number, campo: keyof Parcela, v: string) => setParcelas((ps) => ps.map((p, j) => (j === i ? { ...p, [campo]: v } : p)));
   const totalParcelas = parcelas.reduce((t, p) => {
     const n = Number(p.valor.replace(/\./g, "").replace(",", "."));
@@ -240,6 +276,8 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
           <>
             <Campo nome="caucao_valor" rotulo="Valor da caução (R$)" valor={num(d.caucao_valor)} dica="7.440,00" inputMode="decimal" />
             <Campo nome="caucao_data" rotulo="Data do pagamento" valor={d.caucao_data} tipo="date" />
+            <input type="hidden" name="caucao_comprovante_path" value={comprovante?.path ?? ""} />
+            <EnviarComprovante atual={comprovante?.path} nome={comprovante?.nome} aoEnviar={(path, nome) => setComprovante({ path, nome })} />
           </>
         ) : (
           <>
@@ -254,6 +292,13 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
                 <div className="campo">
                   <label htmlFor={`parc-d-${i}`}>Data do pagamento</label>
                   <input id={`parc-d-${i}`} type="date" value={p.data} onChange={(e) => mudarParcela(i, "data", e.target.value)} />
+                </div>
+                <div className="parcela-comprovante">
+                  <EnviarComprovante
+                    atual={p.comprovante}
+                    nome={p.comprovanteNome}
+                    aoEnviar={(path, nome) => setParcelas((ps) => ps.map((x, j) => (j === i ? { ...x, comprovante: path, comprovanteNome: nome } : x)))}
+                  />
                 </div>
                 {parcelas.length > 1 && (
                   <button type="button" className="link sutil" onClick={() => setParcelas((ps) => ps.filter((_, j) => j !== i))} aria-label={`Remover parcela ${i + 1}`}>remover</button>
