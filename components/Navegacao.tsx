@@ -10,6 +10,7 @@ export const AREAS = [
   { href: "/financeiro", nome: "Financeiro", icone: Icones.financeiro, celular: true },
   { href: "/judiciais", nome: "Judiciais", icone: Icones.judiciais, celular: false },
   { href: "/reajustes", nome: "Reajustes", icone: Icones.reajustes, celular: true },
+  { href: "/proprietario", nome: "Proprietário", icone: Icones.proprietario, celular: false },
   { href: "/ajustes", nome: "Ajustes", icone: Icones.ajustes, celular: true },
 ];
 

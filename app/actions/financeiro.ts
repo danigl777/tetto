@@ -193,9 +193,9 @@ export async function salvarLocadora(_: unknown, form: FormData) {
   const doc = v("cpf_cnpj");
   const { error } = await db
     .from("profiles")
-    .upsert({ id: uid, nome: v("nome"), razao_social: v("razao_social"), cpf_cnpj: doc ? formatarDoc(doc) : null, telefone: v("telefone"), email_contato: v("email_contato") });
-  revalidatePath("/ajustes");
-  return error ? { erro: "Não foi possível salvar." } : { ok: "Dados salvos. Eles aparecem nos recibos." };
+    .upsert({ id: uid, nome: v("nome"), razao_social: v("razao_social"), cpf_cnpj: doc ? formatarDoc(doc) : null, telefone: v("telefone"), email_contato: v("email_contato"), site: v("site") });
+  revalidatePath("/", "layout");
+  return error ? { erro: "Não foi possível salvar." } : { ok: "Dados salvos. Eles aparecem nos recibos e no menu." };
 }
 
 /** Link de 30 dias do boleto ou do recibo, para mandar ao inquilino pelo WhatsApp. */

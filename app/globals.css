@@ -534,3 +534,4 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .mudar-dia input { font: inherit; font-size: 15px; padding: 6px 10px; border-radius: 10px; border: 1px solid #b5b5b5; }
 @media (max-width: 620px) { .dica-arrastar { display: none; } }
 .total-aba { margin: 2px 4px 0; font-size: 14px; color: var(--cinza); }
+.ola-menu { overflow-wrap: anywhere; line-height: 1.3; }

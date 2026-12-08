@@ -16,6 +16,9 @@ export const Icones = {
   reajustes: (
     <svg viewBox="0 0 24 24" {...p}><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></svg>
   ),
+  proprietario: (
+    <svg viewBox="0 0 24 24" {...p}><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="9" cy="11" r="2.3" /><path d="M5.8 16.2c.6-1.7 1.8-2.6 3.2-2.6s2.6.9 3.2 2.6" /><path d="M14.5 10h4M14.5 13.5h3" /></svg>
+  ),
   ajustes: (
     <svg viewBox="0 0 24 24" {...p}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
   ),

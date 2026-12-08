@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import Logo from "@/components/Logo";
 import { BarraInferior, MenuLateral } from "@/components/Navegacao";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { sair } from "@/app/actions/auth";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -10,13 +10,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");
+  const { data: perfil } = await createAdminClient().from("profiles").select("nome, razao_social").eq("id", user.id).maybeSingle();
+  const nomeMenu = perfil?.razao_social || perfil?.nome;
 
   return (
     <div className="app">
       <aside className="lateral vidro">
         <div>
           <Logo />
-          <div className="sutil" style={{ marginTop: 8 }}>Proprietária</div>
+          <div className="sutil ola-menu" style={{ marginTop: 8 }}>{nomeMenu ? `Olá, ${nomeMenu}!` : "Olá!"}</div>
         </div>
         <MenuLateral />
         <div className="fim">
