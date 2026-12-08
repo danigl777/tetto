@@ -263,7 +263,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
           <Link href={url({ mes: chaveMes({ ano: hoje.ano, mes: hoje.mes }) })} className="link mes-atual">Mês atual</Link>
         )}
         <div className="fin-topo-fim">
-          {!perfil?.cpf_cnpj && <Link href="/proprietario" className="lembrete-locadora">Preencha seus dados para os recibos →</Link>}
+          {!perfil?.cpf_cnpj && <Link href="/ajustes" className="lembrete-locadora">Preencha seus dados para os recibos →</Link>}
           {!erroContas && <NovaConta inquilinos={listaInquilinos} hoje={hojeIso} />}
         </div>
       </div>

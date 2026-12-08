@@ -670,3 +670,8 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .rel-cabeca h2 { font-size: 20px; }
   .conferencia textarea { min-height: 0; }
 }
+.ajustes-grade { display: grid; gap: 16px; }
+.ajustes-grade .em-breve { margin-top: 0; }
+@media (min-width: 960px) {
+  .ajustes-grade { grid-template-columns: minmax(0, 2.3fr) minmax(260px, 1fr); align-items: start; margin-top: 14px; }
+}
