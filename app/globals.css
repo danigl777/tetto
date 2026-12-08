@@ -547,3 +547,35 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 /* resposta visual imediata ao clicar */
 .botao:active, .chip:active, .abas a:active, .mini-abas a:active, .lateral nav a:active { transform: scale(.97); }
 .botao, .chip, .abas a, .mini-abas a, .lateral nav a { transition: transform .08s ease, background-color .15s ease; }
+
+/* Relatórios */
+.rel-grade { display: grid; gap: 14px; }
+.rel-meses { padding: 10px; border-radius: 22px; display: grid; gap: 4px; align-content: start; overflow-y: auto; }
+.rel-meses a { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 12px; text-decoration: none; color: var(--texto); font-size: 15px; }
+.rel-meses a.ativo { background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.07); font-weight: 700; }
+.rel-meses .selo { font-size: 11px; padding: 2px 8px; white-space: nowrap; }
+.rel-corpo { padding: 16px 18px; border-radius: 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.rel-cabeca h2 { font-family: var(--titulo); font-weight: 500; font-size: 24px; margin: 2px 0 0; }
+.rel-resumo { margin: 0; }
+.rel-resumo .vidro { background: rgba(255,255,255,.7); box-shadow: none; }
+.rel-tabelas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.rel-tabelas h3 { font-size: 15px; margin: 0 0 6px; }
+.rel-tabelas p { font-size: 14px; margin: 0; }
+.tabela.mini { font-size: 13px; }
+.tabela.mini td { padding: 6px 4px; }
+.tabela.mini .num { text-align: right; white-space: nowrap; }
+.conferencia { display: grid; gap: 8px; border-top: 1px solid var(--linha); padding-top: 12px; }
+.conferencia textarea { font: inherit; font-size: 15px; padding: 10px 14px; border-radius: 14px; border: 1px solid #b5b5b5; resize: vertical; background: #fff; }
+@media (min-width: 960px) {
+  .rel-grade { grid-template-columns: 250px minmax(0, 1fr); }
+  .rel-grade > * { height: 100%; }
+}
+@media (max-width: 960px) {
+  .rel-tabelas { grid-template-columns: 1fr; }
+  .rel-meses { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
+}
+@media (min-width: 960px) {
+  .lateral { gap: 20px; overflow-y: auto; }
+  .lateral nav { display: grid; gap: 2px; }
+  .lateral nav a { padding: 11px 18px; border-radius: 14px; }
+}

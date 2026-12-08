@@ -19,6 +19,12 @@ export const Icones = {
   proprietario: (
     <svg viewBox="0 0 24 24" {...p}><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="9" cy="11" r="2.3" /><path d="M5.8 16.2c.6-1.7 1.8-2.6 3.2-2.6s2.6.9 3.2 2.6" /><path d="M14.5 10h4M14.5 13.5h3" /></svg>
   ),
+  impostos: (
+    <svg viewBox="0 0 24 24" {...p}><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h2M13 12h2M9 16h2M13 16h2" /></svg>
+  ),
+  relatorios: (
+    <svg viewBox="0 0 24 24" {...p}><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M9 17v-3M12 17v-5M15 17v-2" /></svg>
+  ),
   ajustes: (
     <svg viewBox="0 0 24 24" {...p}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
   ),

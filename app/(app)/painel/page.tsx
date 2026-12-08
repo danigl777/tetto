@@ -29,6 +29,14 @@ export default async function Painel() {
     supabase.from("contas_pagamentos").select("conta_id").eq("owner_id", uid).eq("referencia", referencia),
     supabase.from("avisos_resolvidos").select("chave").eq("owner_id", uid),
   ]);
+  // relatório do mês que acabou: avisa até ser conferido e aprovado (sem a migração 010, não avisa)
+  const mesPassado = hoje.mes === 1 ? { ano: hoje.ano - 1, mes: 12 } : { ano: hoje.ano, mes: hoje.mes - 1 };
+  const { data: relPassado, error: semRel } = await supabase
+    .from("relatorios")
+    .select("situacao")
+    .eq("owner_id", uid)
+    .eq("referencia", iso(mesPassado.ano, mesPassado.mes, 1))
+    .maybeSingle();
 
   const ultimoDia = diasNoMes(hoje.ano, hoje.mes);
   const avisos: Aviso[] = [];
@@ -88,6 +96,15 @@ export default async function Painel() {
         urgente: faltam < 0,
       });
     }
+  }
+
+  if (!semRel && relPassado?.situacao !== "aprovado" && (contratos ?? []).length > 0) {
+    const nome = new Date(Date.UTC(mesPassado.ano, mesPassado.mes - 1, 15)).toLocaleDateString("pt-BR", { month: "long", timeZone: "UTC" });
+    avisos.push({
+      chave: `relatorio:${mesPassado.ano}-${String(mesPassado.mes).padStart(2, "0")}:pendente`,
+      texto: `Relatório de ${nome} pronto para conferência: confira com a conta da empresa e aprove em Relatórios`,
+      urgente: hoje.dia > 10,
+    });
   }
 
   // avisos já marcados como resolvidos não voltam (se a migração 006 não rodou, nada é filtrado)
