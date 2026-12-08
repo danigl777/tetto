@@ -52,3 +52,27 @@ export function dataBR(isoData: string | null | undefined) {
   const [a, m, d] = isoData.slice(0, 10).split("-");
   return `${d}/${m}/${a}`;
 }
+
+const PARTICULAS = new Set(["da", "de", "do", "das", "dos", "e", "d'"]);
+const SUFIXOS = new Set(["ltda", "ltda.", "me", "epp", "eireli", "sa", "s.a.", "s/a", "mei", "slu"]);
+
+/**
+ * Nome curto para caber em cartões e tabelas: primeiro nome inteiro, os do meio como iniciais
+ * e o último inteiro. Ex.: "Maria Aparecida dos Santos Silva" → "Maria A. S. Silva".
+ * Nomes curtos ficam como estão.
+ */
+export function nomeCurto(nome: string | null | undefined, limite = 22) {
+  const n = (nome ?? "").trim().replace(/\s+/g, " ");
+  if (n.length <= limite) return n;
+  const p = n.split(" ");
+  if (p.length < 3) return n;
+  // empresas: mantém o sufixo (LTDA, ME…) junto com a palavra final
+  let fim = [p[p.length - 1]];
+  let meio = p.slice(1, -1);
+  if (SUFIXOS.has(fim[0].toLowerCase()) && meio.length > 0) {
+    fim = [meio[meio.length - 1], ...fim];
+    meio = meio.slice(0, -1);
+  }
+  const ini = meio.filter((w) => !PARTICULAS.has(w.toLowerCase())).map((w) => `${w[0].toUpperCase()}.`);
+  return [p[0], ...ini, ...fim].join(" ");
+}

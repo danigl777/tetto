@@ -31,7 +31,7 @@ export default function EnviarArquivo({
   rotulo,
   aceita,
 }: {
-  tipo: "foto_imovel" | "planta_imovel" | "contrato" | "aditivo";
+  tipo: "foto_imovel" | "planta_imovel" | "habite_se" | "alvara" | "contrato" | "aditivo";
   alvoId: string;
   rotulo: string;
   aceita: string;
@@ -61,7 +61,7 @@ export default function EnviarArquivo({
           bmp.close();
         } catch {}
       }
-      const pasta = tipo === "foto_imovel" || tipo === "planta_imovel" ? "imoveis" : "contratos";
+      const pasta = tipo === "contrato" || tipo === "aditivo" ? "contratos" : "imoveis";
       const path = await subir(arquivo, pasta);
       const r = await registrarArquivo({ tipo, alvoId, path, nome: arquivo.name });
       if (r && "erro" in r && r.erro) throw new Error(r.erro);

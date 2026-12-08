@@ -266,11 +266,18 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 
 .anexos-grade { display: grid; gap: 4px 18px; }
 .anexos .campo > label.botao { justify-self: start; }
-.item-anexo { display: flex; gap: 8px; align-items: center; }
+.item-anexo { display: flex; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
+.nome-arquivo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anexos-grade > .campo, .anexos .campo { min-width: 0; }
+.lista-docs li { min-width: 0; }
+.lista-docs li > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linha-dado > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.anexo-chip { min-width: 0; }
+.anexo-chip > .link, .anexo-chip > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-anexo .link { font-size: 13px; }
 @media (min-width: 700px) {
   .form-grade > .anexos { grid-column: 1 / -1; }
-  .anexos-grade { grid-template-columns: 1fr 1fr; }
+  .anexos-grade { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
 }
 
 .subbloco { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--linha); }
@@ -335,6 +342,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 
 /* Pastas que abrem ao clicar (página do inquilino) */
 .pastas { display: grid; gap: 10px; margin-top: 18px; }
+.pastas-col { display: contents; }
 .pasta { padding: 0; border-radius: 20px; }
 .pasta summary {
   list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 16px 20px; font-weight: 700;
@@ -362,7 +370,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .aluguel { padding: 18px 20px; }
 .aluguel-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .aluguel-quem { display: grid; gap: 2px; min-width: 0; }
-.aluguel-nome { font-weight: 700; font-size: 18px; color: var(--texto); text-decoration: none; }
+.aluguel-nome { font-weight: 700; font-size: 18px; color: var(--texto); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .aluguel-quem .sutil { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aluguel-valores { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 12px 0 14px; font-size: 16px; }
 .aluguel-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -644,7 +652,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 }
 @media (min-width: 960px) {
   .form-grade > section:last-of-type { grid-column: auto; }
-  .form-grade .parte-anexos .anexos-grade { grid-template-columns: 1fr; }
+  .form-grade .parte-anexos .anexos-grade { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   .bloco p.sutil, .bloco .sutil { font-size: 13px; }
   .instrucoes-boleto, .bloco .instrucoes { padding: 10px 12px; }
 }
@@ -721,8 +729,9 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .cabecalho-info h1 { font-size: 30px; }
   .cabecalho-info p { margin: 2px 0 10px; font-size: 14px; }
   .cabecalho-acoes .botao { padding: 7px 14px; font-size: 14px; }
-  .pastas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
-  .pastas > * { margin: 0 !important; }
+  .pastas { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; align-items: start; }
+  .pastas-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .pastas-col > * { margin: 0 !important; }
   .pasta summary { padding: 11px 16px; font-size: 15px; }
   .pasta-resumo { font-size: 13px; }
 
@@ -736,4 +745,83 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .tabela.mini td:nth-child(2) { width: 82px; white-space: nowrap; }
   .tabela.mini td:nth-child(3) { width: 96px; }
   .conferencia textarea { height: 56px; }
+}
+
+/* pendências anteriores ao app */
+.pendencias li { align-items: center; }
+.pend-info .corta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pend-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pend-info .sutil { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pend-acoes { display: flex; gap: 8px; align-items: center; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.pend-acoes .botao { padding: 5px 12px; font-size: 13px; }
+.lista-docs.pendencias li > :first-child { white-space: normal; }
+
+/* painel: o que vence hoje */
+.do-dia { padding: 8px 12px; border-radius: 16px; display: grid; gap: 2px; max-height: 32vh; overflow-y: auto; flex: none; }
+.do-dia-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; color: inherit; text-decoration: none; border-bottom: 1px solid var(--linha); min-width: 0; }
+.do-dia-item:last-child { border-bottom: 0; }
+.do-dia-nome { display: flex; flex-direction: column; min-width: 0; font-size: 13.5px; }
+.do-dia-nome .sutil { font-size: 12px; }
+.do-dia-nome .corta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.do-dia-valor { display: flex; align-items: center; gap: 8px; flex: none; font-size: 13.5px; }
+.do-dia-valor .selo { font-size: 11px; padding: 2px 8px; }
+
+/* inquilinos: tempo de contrato */
+.cartao-inquilino .info { flex: 1; }
+.cartao-inquilino .info .corta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contrato-tempo { margin-top: 4px; display: grid; gap: 3px; }
+.contrato-barra { height: 6px; border-radius: 99px; background: rgba(0,0,0,.08); overflow: hidden; }
+.contrato-barra span { display: block; height: 100%; border-radius: 99px; background: var(--ouro); }
+.contrato-barra.alerta span { background: #c0533f; }
+.contrato-datas { display: flex; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--cinza); }
+.contrato-datas .falta { font-weight: 700; }
+.contrato-datas .falta.alerta { color: #c0533f; }
+@media (min-width: 700px) { .grade-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .grade-cartoes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* galpões: ficha */
+.ficha-galpao { display: flex; flex-direction: column; gap: 12px; }
+.ficha-voltar { margin: 0; }
+.ficha-topo { display: grid; grid-template-columns: 1fr; gap: 16px; padding: 14px; border-radius: 20px; }
+.ficha-dados { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ficha-dados h1 { margin: 0; font-size: 28px; }
+.ficha-dados p { margin: 0; font-size: 14px; }
+.ficha-dados .corta, .ficha-item .corta, .ficha-col .corta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ficha-chips { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; }
+.ficha-docs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ficha-docs .botao { padding: 6px 14px; font-size: 13.5px; }
+.ficha-grade { display: grid; gap: 12px; }
+.ficha-col { padding: 12px 14px; border-radius: 18px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.ficha-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; min-height: 30px; }
+.ficha-cab .botao { padding: 5px 12px; font-size: 13px; }
+.ficha-rola { min-height: 0; overflow-y: auto; }
+.ficha-lista { list-style: none; margin: 0; padding: 0; }
+.ficha-lista li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--linha); min-width: 0; }
+.ficha-lista li:last-child { border-bottom: 0; }
+.ficha-item { display: flex; flex-direction: column; min-width: 0; flex: 1; font-size: 14px; }
+.ficha-item .sutil { font-size: 12.5px; }
+.ficha-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; font-size: 14px; }
+.ficha-dir .selo { font-size: 11px; padding: 2px 8px; white-space: nowrap; }
+.ficha-acoes { display: flex; gap: 8px; font-size: 12.5px; }
+.ficha-vazio { font-size: 13.5px; margin: 4px 0; }
+.ficha-sub { display: block; margin: 12px 0 2px; font-size: 11px; }
+.ficha-contrato .contrato-tempo { display: grid; margin-top: 5px; }
+.link-forte { font-weight: 700; color: var(--texto); text-decoration: none; }
+.link-forte:hover { text-decoration: underline; }
+.docs-imovel { display: inline-flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+@media (min-width: 700px) {
+  .ficha-topo { grid-template-columns: 170px minmax(0, 1fr); }
+}
+@media (min-width: 960px) {
+  .ficha-galpao { height: calc(100dvh - 56px); }
+  .ficha-topo .capa-mini { height: 120px; }
+  .ficha-grade { flex: 1; min-height: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.cartao-inquilino .info > .sutil { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contrato-datas > span { white-space: nowrap; }
+@media (min-width: 960px) {
+  .grade-cartoes { margin-top: 16px; gap: 12px; }
+  .cartao-inquilino { padding: 12px; gap: 14px; }
+  .cartao-inquilino .foto { width: 72px; height: 72px; border-radius: 16px; font-size: 22px; }
+  .cartao-inquilino .info { gap: 2px; font-size: 15px; }
 }

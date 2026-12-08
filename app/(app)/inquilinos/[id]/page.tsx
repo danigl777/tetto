@@ -8,7 +8,8 @@ import AjustarFoto from "@/components/AjustarFoto";
 import { formatarDoc } from "@/lib/mascaras";
 import { alternarContrato, removerDocumento, removerLaudo } from "@/app/actions/inquilinos";
 import { linksTemporarios } from "@/lib/arquivos";
-import { brl, dataBR, iniciais } from "@/lib/formatar";
+import Pendencias, { type Pendencia } from "@/components/Pendencias";
+import { brl, dataBR, hojeBR, iniciais, iso, nomeCurto } from "@/lib/formatar";
 import { carregarInquilino } from "./carregar";
 
 function Linha({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) {
@@ -30,9 +31,14 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
   const laudos = ((contrato?.laudos ?? []) as any[]).sort(
     (a, b) => (a.tipo === "laudo_entrada" ? -1 : 0) - (b.tipo === "laudo_entrada" ? -1 : 0) || b.data.localeCompare(a.data),
   );
+  // pendências de antes do app (sem a migração 012, a lista fica vazia)
+  const { data: pendRaw } = await supabase.from("pendencias").select("*").eq("inquilino_id", inq.id).eq("owner_id", inq.owner_id).order("vencimento", { nullsFirst: false });
   const links = await linksTemporarios(supabase, [
     imovel?.foto_path,
     imovel?.planta_path,
+    imovel?.habite_se_path,
+    imovel?.alvara_path,
+    ...((pendRaw ?? []) as any[]).map((p) => p.comprovante_path),
     contrato?.caucao_comprovante_path,
     ...((contrato?.caucao_parcelas ?? []) as any[]).map((p) => p.comprovante),
     ...documentos.map((d) => d.arquivo_path),
@@ -44,6 +50,21 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
     ? await supabase.from("contratos").select("valor, ativo, inquilinos(id, nome)").eq("imovel_id", imovel.id).eq("owner_id", inq.owner_id).neq("inquilino_id", inq.id)
     : { data: [] as any[] };
   const dividem = (vizinhos ?? []).filter((v: any) => v.ativo && v.inquilinos);
+  const pendencias: Pendencia[] = ((pendRaw ?? []) as any[])
+    .map((p) => ({
+      id: p.id,
+      descricao: p.descricao,
+      vencimento: p.vencimento,
+      valor: Number(p.valor),
+      protestado: !!p.protestado,
+      obs: p.obs,
+      pagoEm: p.pago_em,
+      valorPago: p.valor_pago != null ? Number(p.valor_pago) : null,
+      comprovanteUrl: p.comprovante_path ? links[p.comprovante_path] ?? null : null,
+    }))
+    .sort((a, b) => Number(!!a.pagoEm) - Number(!!b.pagoEm));
+  const pendAbertas = pendencias.filter((p) => !p.pagoEm);
+  const h = hojeBR();
   const whatsapp = inq.telefone ? `https://wa.me/55${String(inq.telefone).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "")}` : null;
 
   return (
@@ -59,7 +80,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           )}
         </div>
         <div className="cabecalho-info">
-          <h1>{inq.nome}</h1>
+          <h1 title={inq.nome}>{nomeCurto(inq.nome, 34)}</h1>
           <p className="sutil">
             {imovel?.nome ?? "Sem imóvel"}
             {imovel?.tipo ? ` · ${imovel.tipo}` : ""}
@@ -84,6 +105,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
       </header>
 
       <div className="pastas">
+        <div className="pastas-col">
         <Pasta titulo={inq.tipo_pessoa === "pj" ? "Inquilino · pessoa jurídica" : "Inquilino · pessoa física"} resumo={inq.documento && formatarDoc(inq.documento, inq.tipo_pessoa === "pj" ? "cnpj" : "cpf")}>
           <Linha rotulo={inq.tipo_pessoa === "pj" ? "CNPJ" : "CPF"} valor={inq.documento && formatarDoc(inq.documento, inq.tipo_pessoa === "pj" ? "cnpj" : "cpf")} />
           {inq.tipo_pessoa === "pj" && (
@@ -95,40 +117,6 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           )}
           <Linha rotulo="Telefone" valor={inq.telefone && (whatsapp ? <a href={whatsapp} target="_blank" rel="noreferrer">{inq.telefone}</a> : inq.telefone)} />
           <Linha rotulo="E-mail" valor={inq.email && <a href={`mailto:${inq.email}`}>{inq.email}</a>} />
-        </Pasta>
-
-        <Pasta titulo="Imóvel" resumo={imovel?.tipo ?? undefined}>
-          <Linha rotulo="Endereço" valor={imovel?.endereco} />
-          <Linha
-            rotulo="IPTU"
-            valor={
-              imovel?.iptu || imovel?.site_prefeitura ? (
-                <span>
-                  {imovel?.iptu ?? ""}
-                  {imovel?.site_prefeitura && (
-                    <>
-                      {imovel?.iptu ? " · " : ""}
-                      <a href={imovel.site_prefeitura} target="_blank" rel="noreferrer">site da prefeitura</a>
-                    </>
-                  )}
-                </span>
-              ) : null
-            }
-          />
-          <Linha
-            rotulo="Condomínio"
-            valor={imovel?.em_condominio || imovel?.site_condominio ? (imovel?.site_condominio ? <a href={imovel.site_condominio} target="_blank" rel="noreferrer">Sim · abrir site</a> : "Sim") : "Não"}
-          />
-          {dividem.length > 0 && (
-            <Linha
-              rotulo="Dividido com"
-              valor={dividem.map((v: any, i: number) => (
-                <span key={i}>{i > 0 ? ", " : ""}<Link href={`/inquilinos/${v.inquilinos.id}`} className="link">{v.inquilinos.nome}</Link> ({brl(Number(v.valor))})</span>
-              ))}
-            />
-          )}
-          <Linha rotulo="Planta" valor={imovel?.planta_path && <Ver href={links[imovel.planta_path]} titulo="Planta do imóvel">Abrir planta</Ver>} />
-          {imovel && <div style={{ marginTop: 10 }}><EnviarArquivo tipo="planta_imovel" alvoId={imovel.id} rotulo={imovel.planta_path ? "Trocar planta" : "+ Planta"} aceita="application/pdf,image/*" /></div>}
         </Pasta>
 
         {contrato && (
@@ -144,17 +132,6 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
               <input type="hidden" name="ativo" value={String(!contrato.ativo)} />
               <button className="link sutil">{contrato.ativo ? "Encerrar contrato" : "Reativar contrato"}</button>
             </form>
-          </Pasta>
-        )}
-
-        {contrato && (
-          <Pasta titulo="Pagamento e atraso" resumo={contrato.forma_pagamento === "transferencia" ? "Transferência" : "Boleto"}>
-            <Linha rotulo="Pagamento" valor={contrato.forma_pagamento === "transferencia" ? "Transferência bancária" : "Boleto"} />
-            {contrato.forma_pagamento === "transferencia" && <Linha rotulo="Dados para depósito" valor={contrato.dados_bancarios && <span style={{ whiteSpace: "pre-wrap" }}>{contrato.dados_bancarios}</span>} />}
-            <Linha rotulo="Multa" valor={contrato.multa_percentual != null ? `${String(contrato.multa_percentual).replace(".", ",")}%` : null} />
-            <Linha rotulo="Juros" valor={contrato.juros_percentual_mes != null ? `${String(contrato.juros_percentual_mes).replace(".", ",")}% ao mês` : null} />
-            <Linha rotulo="Protesto" valor={contrato.protesto_dias != null ? `após ${contrato.protesto_dias} dias` : null} />
-            {contrato.forma_pagamento !== "transferencia" && <Linha rotulo="Enviar boleto" valor={`${contrato.boleto_envio_dias ?? 10} dias antes do vencimento`} />}
           </Pasta>
         )}
 
@@ -191,30 +168,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
         )}
 
         {contrato && (
-          <Pasta titulo="Contrato e aditivos" resumo={`${documentos.length} ${documentos.length === 1 ? "arquivo" : "arquivos"}`}>
-            {documentos.length === 0 && <p className="sutil">Nenhum documento anexado.</p>}
-            <ul className="lista-docs">
-              {documentos.map((d) => (
-                <li key={d.id}>
-                  <Ver href={links[d.arquivo_path]} titulo={d.nome ?? "Documento"}>
-                    {d.tipo === "contrato" ? "Contrato" : "Aditivo"} · {d.nome ?? "arquivo"}
-                  </Ver>
-                  <form action={removerDocumento}>
-                    <input type="hidden" name="id" value={d.id} />
-                    <button className="link sutil" aria-label="Remover documento">Remover</button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-            <div className="botoes-linha">
-              <EnviarArquivo tipo="contrato" alvoId={contrato.id} rotulo="+ Contrato" aceita="application/pdf,image/*" />
-              <EnviarArquivo tipo="aditivo" alvoId={contrato.id} rotulo="+ Aditivo" aceita="application/pdf,image/*" />
-            </div>
-          </Pasta>
-        )}
-
-      {contrato && (
-        <Pasta titulo="Laudo de entrada e observações" resumo={`${laudos.length} ${laudos.length === 1 ? "registro" : "registros"}`}>
+          <Pasta titulo="Laudo de entrada e observações" resumo={`${laudos.length} ${laudos.length === 1 ? "registro" : "registros"}`}>
           {laudos.length === 0 && <p className="sutil">Nada registrado ainda.</p>}
           {laudos.map((l) => (
             <article key={l.id} className="registro">
@@ -245,6 +199,102 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           <NovoLaudo contratoId={contrato.id} temLaudo={laudos.some((l) => l.tipo === "laudo_entrada")} />
         </Pasta>
       )}
+        </div>
+        <div className="pastas-col">
+        <Pasta titulo="Imóvel" resumo={imovel?.tipo ?? undefined}>
+          <Linha rotulo="Endereço" valor={imovel?.endereco} />
+          <Linha
+            rotulo="IPTU"
+            valor={
+              imovel?.iptu || imovel?.site_prefeitura ? (
+                <span>
+                  {imovel?.iptu ?? ""}
+                  {imovel?.site_prefeitura && (
+                    <>
+                      {imovel?.iptu ? " · " : ""}
+                      <a href={imovel.site_prefeitura} target="_blank" rel="noreferrer">site da prefeitura</a>
+                    </>
+                  )}
+                </span>
+              ) : null
+            }
+          />
+          <Linha
+            rotulo="Condomínio"
+            valor={imovel?.em_condominio || imovel?.site_condominio ? (imovel?.site_condominio ? <a href={imovel.site_condominio} target="_blank" rel="noreferrer">Sim · abrir site</a> : "Sim") : "Não"}
+          />
+          {dividem.length > 0 && (
+            <Linha
+              rotulo="Dividido com"
+              valor={dividem.map((v: any, i: number) => (
+                <span key={i}>{i > 0 ? ", " : ""}<Link href={`/inquilinos/${v.inquilinos.id}`} className="link">{v.inquilinos.nome}</Link> ({brl(Number(v.valor))})</span>
+              ))}
+            />
+          )}
+          <Linha
+            rotulo="Documentos"
+            valor={
+              imovel?.planta_path || imovel?.habite_se_path || imovel?.alvara_path ? (
+                <span className="docs-imovel">
+                  {imovel?.planta_path && <Ver href={links[imovel.planta_path]} titulo="Planta do imóvel">Planta</Ver>}
+                  {imovel?.habite_se_path && <Ver href={links[imovel.habite_se_path]} titulo="Habite-se">Habite-se</Ver>}
+                  {imovel?.alvara_path && <Ver href={links[imovel.alvara_path]} titulo="Alvará">Alvará</Ver>}
+                </span>
+              ) : null
+            }
+          />
+          {imovel && (
+            <div className="botoes-linha" style={{ marginTop: 10 }}>
+              <EnviarArquivo tipo="planta_imovel" alvoId={imovel.id} rotulo={imovel.planta_path ? "Trocar planta" : "+ Planta"} aceita="application/pdf,image/*" />
+              <EnviarArquivo tipo="habite_se" alvoId={imovel.id} rotulo={imovel.habite_se_path ? "Trocar habite-se" : "+ Habite-se"} aceita="application/pdf,image/*" />
+              <EnviarArquivo tipo="alvara" alvoId={imovel.id} rotulo={imovel.alvara_path ? "Trocar alvará" : "+ Alvará"} aceita="application/pdf,image/*" />
+            </div>
+          )}
+          {imovel && <p style={{ margin: "10px 0 0" }}><Link href={`/galpoes/${imovel.id}`} className="link">Abrir ficha do galpão →</Link></p>}
+        </Pasta>
+
+        {contrato && (
+          <Pasta titulo="Pagamento e atraso" resumo={contrato.forma_pagamento === "transferencia" ? "Transferência" : "Boleto"}>
+            <Linha rotulo="Pagamento" valor={contrato.forma_pagamento === "transferencia" ? "Transferência bancária" : "Boleto"} />
+            {contrato.forma_pagamento === "transferencia" && <Linha rotulo="Dados para depósito" valor={contrato.dados_bancarios && <span style={{ whiteSpace: "pre-wrap" }}>{contrato.dados_bancarios}</span>} />}
+            <Linha rotulo="Multa" valor={contrato.multa_percentual != null ? `${String(contrato.multa_percentual).replace(".", ",")}%` : null} />
+            <Linha rotulo="Juros" valor={contrato.juros_percentual_mes != null ? `${String(contrato.juros_percentual_mes).replace(".", ",")}% ao mês` : null} />
+            <Linha rotulo="Protesto" valor={contrato.protesto_dias != null ? `após ${contrato.protesto_dias} dias` : null} />
+            {contrato.forma_pagamento !== "transferencia" && <Linha rotulo="Enviar boleto" valor={`${contrato.boleto_envio_dias ?? 10} dias antes do vencimento`} />}
+          </Pasta>
+        )}
+
+        {contrato && (
+          <Pasta titulo="Contrato e aditivos" resumo={`${documentos.length} ${documentos.length === 1 ? "arquivo" : "arquivos"}`}>
+            {documentos.length === 0 && <p className="sutil">Nenhum documento anexado.</p>}
+            <ul className="lista-docs">
+              {documentos.map((d) => (
+                <li key={d.id}>
+                  <Ver href={links[d.arquivo_path]} titulo={d.nome ?? "Documento"}>
+                    {d.tipo === "contrato" ? "Contrato" : "Aditivo"} · {d.nome ?? "arquivo"}
+                  </Ver>
+                  <form action={removerDocumento}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <button className="link sutil" aria-label="Remover documento">Remover</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+            <div className="botoes-linha">
+              <EnviarArquivo tipo="contrato" alvoId={contrato.id} rotulo="+ Contrato" aceita="application/pdf,image/*" />
+              <EnviarArquivo tipo="aditivo" alvoId={contrato.id} rotulo="+ Aditivo" aceita="application/pdf,image/*" />
+            </div>
+          </Pasta>
+        )}
+
+        <Pasta
+          titulo="Pendências anteriores"
+          resumo={pendAbertas.length ? `${pendAbertas.length} em aberto · ${brl(pendAbertas.reduce((t, p) => t + p.valor, 0))}` : pendencias.length ? "tudo quitado" : "nenhuma"}
+          aberta={pendAbertas.length > 0}
+        >
+          <Pendencias inquilinoId={inq.id} lista={pendencias} hoje={iso(h.ano, h.mes, h.dia)} />
+        </Pasta>
+        </div>
       </div>
     </>
   );

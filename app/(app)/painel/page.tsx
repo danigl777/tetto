@@ -3,7 +3,7 @@ import Logo from "@/components/Logo";
 import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
 import { contexto } from "@/lib/db";
 import { contaNoMes, vencimentoContaNoMes } from "@/lib/contas";
-import { brl, dataLonga, diasNoMes, hojeBR, iniciais, iso, mesAno, nomeMes, saudacao } from "@/lib/formatar";
+import { brl, dataLonga, diasNoMes, hojeBR, iso, mesAno, nomeCurto, nomeMes, saudacao } from "@/lib/formatar";
 
 type Linha = {
   id: string;
@@ -22,13 +22,20 @@ export default async function Painel() {
   const referencia = iso(hoje.ano, hoje.mes, 1);
 
   // select("*") continua funcionando mesmo se uma migração nova ainda não tiver sido rodada
-  const [{ data: contratos }, { data: boletos }, { data: contasMes }, { data: pagasMes, error: erroContas }, { data: resolvidos }] = await Promise.all([
+  const [{ data: contratos }, { data: boletos }, { data: contasMes }, { data: pagasMes, error: erroContas }, { data: resolvidos }, { data: galpoes }, { data: pendAbertas }] = await Promise.all([
     supabase.from("contratos").select("*, inquilinos(nome), imoveis(nome)").eq("owner_id", uid).eq("ativo", true).order("dia_vencimento"),
     supabase.from("boletos").select("id, contrato_id, situacao, vencimento, valor, pdf_path, enviado_em, baixas(valor_pago)").eq("owner_id", uid).eq("referencia", referencia),
     supabase.from("contas").select("*, inquilinos(nome)").eq("owner_id", uid),
     supabase.from("contas_pagamentos").select("conta_id").eq("owner_id", uid).eq("referencia", referencia),
     supabase.from("avisos_resolvidos").select("chave").eq("owner_id", uid),
+    supabase.from("imoveis").select("id, nome").eq("owner_id", uid),
+    // pendências de antes do app ainda não quitadas (sem a migração 012, vem vazio)
+    supabase.from("pendencias").select("id, inquilino_id, descricao, valor, protestado, inquilinos(nome)").eq("owner_id", uid).is("pago_em", null),
   ]);
+  const nomeGalpao = new Map<string, string>((galpoes ?? []).map((g: any) => [g.id, g.nome]));
+  // o que vence hoje: contas e aluguéis
+  type DoDia = { id: string; tipo: "conta" | "aluguel"; nome: string; detalhe: string; valor: number; pago: boolean; href: string };
+  const doDia: DoDia[] = [];
   // relatório do mês que acabou: avisa até ser conferido e aprovado (sem a migração 010, não avisa)
   const mesPassado = hoje.mes === 1 ? { ano: hoje.ano - 1, mes: 12 } : { ano: hoje.ano, mes: hoje.mes - 1 };
   const { data: relPassado, error: semRel } = await supabase
@@ -60,7 +67,7 @@ export default async function Painel() {
     const b: any = (boletos ?? []).find((x: any) => x.contrato_id === c.id);
     const dia = Math.min(c.dia_vencimento, ultimoDia);
     const vencimento = b?.vencimento ?? iso(hoje.ano, hoje.mes, dia);
-    const nome = c.inquilinos?.nome ?? "Inquilino";
+    const nome = nomeCurto(c.inquilinos?.nome ?? "Inquilino");
     let situacao: Linha["situacao"] = "aberto";
     if (b?.situacao === "pago") situacao = "pago";
     else if (vencimento < hojeIso) situacao = "atrasado";
@@ -76,6 +83,7 @@ export default async function Painel() {
         });
       }
     }
+    if (vencimento === hojeIso) doDia.push({ id: `a:${c.id}`, tipo: "aluguel", nome: `Aluguel · ${nome}`, detalhe: c.imoveis?.nome ?? "", valor: Number(b?.valor ?? c.valor), pago: situacao === "pago", href: `/financeiro` });
     return { id: c.id, inquilino: nome, imovel: c.imoveis?.nome ?? "—", valor: Number(c.valor), dia: c.dia_vencimento, situacao };
   });
 
@@ -84,8 +92,12 @@ export default async function Painel() {
     const mHoje = { ano: hoje.ano, mes: hoje.mes };
     const pagas = new Set((pagasMes ?? []).map((p: any) => p.conta_id));
     for (const c of (contasMes ?? []) as any[]) {
-      if (c.origem === "inquilino" || c.lembrete === false || !contaNoMes(c, mHoje) || pagas.has(c.id)) continue;
+      if (c.origem === "inquilino" || !contaNoMes(c, mHoje)) continue;
       const venc = vencimentoContaNoMes(c, mHoje);
+      if (venc === hojeIso) {
+        doDia.push({ id: `c:${c.id}`, tipo: "conta", nome: c.descricao, detalhe: [c.imovel_id ? nomeGalpao.get(c.imovel_id) : null, c.obs].filter(Boolean).join(" · "), valor: Number(c.valor), pago: pagas.has(c.id), href: "/financeiro" });
+      }
+      if (c.lembrete === false || pagas.has(c.id)) continue;
       const faltam = Math.round((Date.parse(venc) - Date.parse(hojeIso)) / 86400000);
       if (faltam > 3) continue;
       const quem = "";
@@ -96,6 +108,15 @@ export default async function Painel() {
         urgente: faltam < 0,
       });
     }
+  }
+
+  for (const p of (pendAbertas ?? []) as any[]) {
+    const quem = nomeCurto((Array.isArray(p.inquilinos) ? p.inquilinos[0] : p.inquilinos)?.nome ?? "Inquilino");
+    avisos.push({
+      chave: `pendencia:${p.id}`,
+      texto: `${quem}: pendência em aberto (${p.descricao}, ${brl(Number(p.valor))})${p.protestado ? " · protestado" : ""}. Dê baixa na ficha do inquilino quando pagar`,
+      urgente: !!p.protestado,
+    });
   }
 
   const inicioRelatorios = "2026-12-01"; // relatórios começam no primeiro mês de uso do app
@@ -114,7 +135,7 @@ export default async function Painel() {
 
   const linhasCarencia: Linha[] = (emCarencia as any[]).map((c) => ({
     id: c.id,
-    inquilino: c.inquilinos?.nome ?? "Inquilino",
+    inquilino: nomeCurto(c.inquilinos?.nome ?? "Inquilino"),
     imovel: c.imoveis?.nome ?? "—",
     valor: Number(c.valor),
     dia: c.dia_vencimento,
@@ -198,7 +219,26 @@ export default async function Painel() {
         </section>
 
         <section className="secao">
-          <span className="rotulo">Precisa de atenção</span>
+          <span className="rotulo">Vence hoje</span>
+          <div className="vidro do-dia">
+            {doDia.length === 0 ? (
+              <p className="sutil" style={{ margin: 0, fontSize: 13.5 }}>Nenhuma conta ou aluguel vence hoje.</p>
+            ) : (
+              doDia.map((d) => (
+                <Link key={d.id} href={d.href} className="do-dia-item">
+                  <span className="do-dia-nome">
+                    <b className="corta" title={d.nome}>{d.nome}</b>
+                    {d.detalhe && <span className="sutil corta" title={d.detalhe}>{d.detalhe}</span>}
+                  </span>
+                  <span className="do-dia-valor">
+                    <b>{brl(d.valor)}</b>
+                    {d.pago ? <span className="selo ok">{d.tipo === "conta" ? "Paga" : "Recebido"}</span> : <span className="selo aberto">{d.tipo === "conta" ? "Pagar" : "Receber"}</span>}
+                  </span>
+                </Link>
+              ))
+            )}
+          </div>
+          <span className="rotulo" style={{ marginTop: 12 }}>Precisa de atenção</span>
           <div className="avisos-rolagem"><ListaAvisos avisos={avisosAbertos} /></div>
         </section>
       </div>

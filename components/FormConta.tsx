@@ -12,9 +12,10 @@ export type Inq = { id: string; nome: string };
 const paraTexto = (v?: number) => (v ? v.toFixed(2).replace(".", ",") : "");
 const paraNumero = (t: string) => Number(t.replace(/\./g, "").replace(",", "."));
 
-export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { inicial?: DadosConta; inquilinos: Inq[]; fechar: () => void; hoje: string; mes?: string }) {
+export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, mes }: { inicial?: DadosConta; galpoes: Inq[]; galpaoFixo?: string; fechar: () => void; hoje: string; mes?: string }) {
   const origem = "proprietaria" as const;
-  const [inquilinoId, setInquilinoId] = useState(inicial?.inquilinoId ?? "");
+  const inquilinoId = inicial?.inquilinoId ?? "";
+  const [imovelId, setImovelId] = useState(inicial?.imovelId ?? galpaoFixo ?? "");
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
   const [categoria, setCategoria] = useState(inicial?.categoria ?? "");
   const [valor, setValor] = useState(paraTexto(inicial?.valor));
@@ -40,6 +41,7 @@ export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { 
         id: idSalvo,
         origem,
         inquilinoId: inquilinoId || null,
+        imovelId: imovelId || null,
         descricao,
         categoria,
         valor: paraNumero(valor),
@@ -92,10 +94,10 @@ export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { 
             <input id="ct-venc" type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} required />
           </div>
           <div className="campo">
-            <label htmlFor="ct-inq">Inquilino (opcional)</label>
-            <select id="ct-inq" value={inquilinoId} onChange={(e) => setInquilinoId(e.target.value)}>
+            <label htmlFor="ct-inq">Galpão (opcional)</label>
+            <select id="ct-inq" value={imovelId} onChange={(e) => setImovelId(e.target.value)}>
               <option value="">Nenhum / geral</option>
-              {inquilinos.map((i) => (
+              {galpoes.map((i) => (
                 <option key={i.id} value={i.id}>{i.nome}</option>
               ))}
             </select>
@@ -150,12 +152,12 @@ export default function FormConta({ inicial, inquilinos, fechar, hoje, mes }: { 
   );
 }
 
-export function NovaConta({ inquilinos, hoje }: { inquilinos: Inq[]; hoje: string }) {
+export function NovaConta({ galpoes, hoje, galpaoFixo, rotulo = "+ Nova conta" }: { galpoes: Inq[]; hoje: string; galpaoFixo?: string; rotulo?: string }) {
   const [aberta, setAberta] = useState(false);
   return (
     <>
-      <button type="button" className="botao pequeno" onClick={() => setAberta(true)}>+ Nova conta</button>
-      {aberta && <FormConta inquilinos={inquilinos} hoje={hoje} fechar={() => setAberta(false)} />}
+      <button type="button" className="botao pequeno" onClick={() => setAberta(true)}>{rotulo}</button>
+      {aberta && <FormConta galpoes={galpoes} galpaoFixo={galpaoFixo} hoje={hoje} fechar={() => setAberta(false)} />}
     </>
   );
 }

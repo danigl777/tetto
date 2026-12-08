@@ -219,3 +219,4 @@ create policy "arquivos do dono" on storage.objects for all
 -- supabase/migracoes/009_arquivos_contas.sql
 -- supabase/migracoes/010_relatorios.sql
 -- supabase/migracoes/011_vencimento_do_mes.sql
+-- supabase/migracoes/012_galpoes_pendencias.sql

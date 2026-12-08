@@ -7,6 +7,9 @@ export const Icones = {
   inquilinos: (
     <svg viewBox="0 0 24 24" {...p}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" /><circle cx="17" cy="7" r="2.6" /><path d="M17 12.5c2.4 0 4 1.5 4.6 4" /></svg>
   ),
+  galpoes: (
+    <svg viewBox="0 0 24 24" {...p}><path d="M2.5 10 12 4l9.5 6" /><path d="M4.5 9v11.5h15V9" /><path d="M8 20.5v-7h8v7M8 16.5h8" /></svg>
+  ),
   financeiro: (
     <svg viewBox="0 0 24 24" {...p}><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
   ),

@@ -19,7 +19,7 @@ export type DadosLinhaConta = {
 
 const SELOS = { pago: ["ok", "Pago"], atrasado: ["atraso", "Atrasado"], aberto: ["aberto", "Em aberto"] } as const;
 
-export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinhaConta; mes: string; hoje: string; inquilinos: Inq[] }) {
+export default function LinhaConta({ d, mes, hoje, galpoes }: { d: DadosLinhaConta; mes: string; hoje: string; galpoes: Inq[] }) {
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
   const [pagando, setPagando] = useState(false);
@@ -126,7 +126,7 @@ export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinha
       </div>
       {erro && <div className="aviso erro" style={{ marginTop: 12, marginBottom: 0 }}>{erro}</div>}
       {pagando && <Pagar d={d} mes={mes} hoje={hoje} fechar={() => setPagando(false)} />}
-      {editando && <FormConta inicial={c} inquilinos={inquilinos} hoje={hoje} mes={mes} fechar={() => setEditando(false)} />}
+      {editando && <FormConta inicial={c} galpoes={galpoes} hoje={hoje} mes={mes} fechar={() => setEditando(false)} />}
     </div>
   );
 }

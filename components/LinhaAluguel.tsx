@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import Ver from "@/components/Ver";
 import { subir } from "@/components/EnviarArquivo";
 import { anexarBoleto, darBaixa, desfazerBaixa, linkParaEnviar, marcarEnviado } from "@/app/actions/financeiro";
-import { brl, dataBR } from "@/lib/formatar";
+import { brl, dataBR, nomeCurto } from "@/lib/formatar";
 import { numeroWhatsApp, valorComAtraso } from "@/lib/financeiro";
 
 export type DadosLinha = {
@@ -155,7 +155,7 @@ export default function LinhaAluguel({
         <div className="aluguel-topo">
           <label className="marcar check-boleto">
             <input type="checkbox" checked={l.enviado} onChange={alternarEnviado} disabled={ocupado || l.situacao === "pago"} />
-            <span className="aluguel-nome">{l.inquilino}</span>
+            <span className="aluguel-nome" title={l.inquilino}>{nomeCurto(l.inquilino)}</span>
           </label>
           {prazo ? <span className={`selo ${prazo.cls}`}>{prazo.txt}</span> : <span className="selo ok">Enviado</span>}
         </div>
@@ -183,7 +183,7 @@ export default function LinhaAluguel({
     <div className="vidro aluguel">
       <div className="aluguel-topo">
         <div className="aluguel-quem">
-          <Link href={`/inquilinos/${l.inquilinoId}`} className="aluguel-nome">{l.inquilino}</Link>
+          <Link href={`/inquilinos/${l.inquilinoId}`} className="aluguel-nome" title={l.inquilino}>{nomeCurto(l.inquilino)}</Link>
           <span className="sutil">{l.imovel}</span>
         </div>
         <span className={`selo ${selo}`}>{rotuloSelo}</span>

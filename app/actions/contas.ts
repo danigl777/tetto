@@ -12,6 +12,7 @@ const dataOk = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.te
 const atualizar = () => {
   revalidatePath("/financeiro");
   revalidatePath("/painel");
+  revalidatePath("/galpoes", "layout");
 };
 const detalhe = (e: { message?: string } | null) =>
   e?.message?.includes("contas_arquivos")
@@ -30,6 +31,7 @@ export type DadosConta = {
   id?: string;
   origem: "proprietaria" | "inquilino";
   inquilinoId?: string | null;
+  imovelId?: string | null;
   descricao: string;
   categoria?: string | null;
   valor: number;
@@ -50,8 +52,13 @@ export async function salvarConta(d: DadosConta): Promise<Resultado> {
     const { data: inq } = await db.from("inquilinos").select("id").eq("id", d.inquilinoId).eq("owner_id", uid).maybeSingle();
     if (!inq) return { erro: "Inquilino não encontrado." };
   }
-  const linha = {
+  if (d.imovelId) {
+    const { data: im } = await db.from("imoveis").select("id").eq("id", d.imovelId).eq("owner_id", uid).maybeSingle();
+    if (!im) return { erro: "Galpão não encontrado." };
+  }
+  const linha: Record<string, unknown> = {
     owner_id: uid,
+    imovel_id: d.imovelId || null,
     origem: d.origem,
     inquilino_id: d.inquilinoId || null,
     descricao: d.descricao.trim(),
@@ -62,9 +69,15 @@ export async function salvarConta(d: DadosConta): Promise<Resultado> {
     fim: d.repeteMensal ? d.fim || null : null,
     obs: d.obs?.trim() || null,
   };
-  const { data: salva, error } = d.id
-    ? await db.from("contas").update(linha).eq("id", d.id).eq("owner_id", uid).select("id").maybeSingle()
-    : await db.from("contas").insert(linha).select("id").single();
+  const gravar = (l: Record<string, unknown>) =>
+    d.id ? db.from("contas").update(l).eq("id", d.id).eq("owner_id", uid).select("id").maybeSingle() : db.from("contas").insert(l).select("id").single();
+  let { data: salva, error } = await gravar(linha);
+  // sem a migração 012 a coluna imovel_id não existe: salva sem o galpão
+  if (error && /imovel_id/.test(error.message ?? "")) {
+    if (d.imovelId) return { erro: "Para ligar a conta a um galpão, rode a migração 012 no Supabase." };
+    const { imovel_id: _, ...semGalpao } = linha;
+    ({ data: salva, error } = await gravar(semGalpao));
+  }
   if (error || !salva) return { erro: "Não foi possível salvar a conta." + detalhe(error) };
   atualizar();
   return { ok: true, id: salva.id };

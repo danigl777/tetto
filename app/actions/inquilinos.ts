@@ -189,12 +189,14 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
         .insert({ contrato_id: ct.id, tipo: "contrato", nome: "Contrato de locação", arquivo_path: contratoPath, owner_id: uid });
     }
     // anexos enviados na mesma página: foto, aditivos e laudo de entrada
-    let anexos: { foto?: string; planta?: string; aditivos?: { path: string; nome: string }[]; laudoFotos?: string[] } = {};
+    let anexos: { foto?: string; planta?: string; habiteSe?: string; alvara?: string; aditivos?: { path: string; nome: string }[]; laudoFotos?: string[] } = {};
     try {
       anexos = JSON.parse(String(form.get("anexos") ?? "{}"));
     } catch {}
     if (meu(anexos.foto)) await supabase.from("imoveis").update({ foto_path: anexos.foto }).eq("id", im.id).eq("owner_id", user.id);
     if (meu(anexos.planta)) await supabase.from("imoveis").update({ planta_path: anexos.planta }).eq("id", im.id).eq("owner_id", user.id);
+    if (meu(anexos.habiteSe)) await supabase.from("imoveis").update({ habite_se_path: anexos.habiteSe }).eq("id", im.id).eq("owner_id", user.id);
+    if (meu(anexos.alvara)) await supabase.from("imoveis").update({ alvara_path: anexos.alvara }).eq("id", im.id).eq("owner_id", user.id);
     const aditivos = (anexos.aditivos ?? []).filter((a) => meu(a?.path));
     if (aditivos.length) {
       await supabase
@@ -214,23 +216,24 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   redirect(`/inquilinos/${idFinal}`);
 }
 
-type Arquivo = { tipo: "foto_imovel" | "planta_imovel" | "contrato" | "aditivo"; alvoId: string; path: string; nome?: string };
+type Arquivo = { tipo: "foto_imovel" | "planta_imovel" | "habite_se" | "alvara" | "contrato" | "aditivo"; alvoId: string; path: string; nome?: string };
+const COLUNA_IMOVEL = { foto_imovel: "foto_path", planta_imovel: "planta_path", habite_se: "habite_se_path", alvara: "alvara_path" } as const;
+const NOME_ARQ = { foto_imovel: "a foto", planta_imovel: "a planta", habite_se: "o habite-se", alvara: "o alvará" } as const;
 
 /** Depois que o navegador sobe o arquivo para o Storage, registra no banco. */
 export async function registrarArquivo(a: Arquivo) {
   const { supabase, user } = await usuario();
   if (!a.path.startsWith(`${user.id}/`)) return { erro: "Caminho inválido." };
 
-  if (a.tipo === "planta_imovel") {
-    const { data: antigo } = await supabase.from("imoveis").select("planta_path").eq("id", a.alvoId).eq("owner_id", user.id).single();
-    const { error } = await supabase.from("imoveis").update({ planta_path: a.path }).eq("id", a.alvoId).eq("owner_id", user.id);
-    if (error) return { erro: "Não foi possível salvar a planta." };
-    if (antigo?.planta_path && antigo.planta_path !== a.path) await supabase.storage.from("arquivos").remove([antigo.planta_path]);
-  } else if (a.tipo === "foto_imovel") {
-    const { data: antigo } = await supabase.from("imoveis").select("foto_path").eq("id", a.alvoId).eq("owner_id", user.id).single();
-    const { error } = await supabase.from("imoveis").update({ foto_path: a.path }).eq("id", a.alvoId).eq("owner_id", user.id);
-    if (error) return { erro: "Não foi possível salvar a foto." };
-    if (antigo?.foto_path && antigo.foto_path !== a.path) await supabase.storage.from("arquivos").remove([antigo.foto_path]);
+  if (a.tipo in COLUNA_IMOVEL) {
+    const t = a.tipo as keyof typeof COLUNA_IMOVEL;
+    const col = COLUNA_IMOVEL[t];
+    const { data: antigo } = await supabase.from("imoveis").select("*").eq("id", a.alvoId).eq("owner_id", user.id).single();
+    const { error } = await supabase.from("imoveis").update({ [col]: a.path }).eq("id", a.alvoId).eq("owner_id", user.id);
+    if (error) return { erro: `Não foi possível salvar ${NOME_ARQ[t]}.${t === "habite_se" || t === "alvara" ? " Rode a migração 012 no Supabase." : ""}` };
+    const velho = (antigo as any)?.[col];
+    if (velho && velho !== a.path) await supabase.storage.from("arquivos").remove([velho]);
+    revalidatePath("/galpoes", "layout");
   } else {
     if (!(await contratoEhDela(supabase, a.alvoId, user.id))) return { erro: "Contrato não encontrado." };
     const { error } = await supabase

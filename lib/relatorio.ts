@@ -33,7 +33,7 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
   const fim = iso(m.ano, m.mes, diasNoMes(m.ano, m.mes));
   const ref = referencia(m);
 
-  const [{ data: baixas }, { data: pags }, { data: contratos }, { data: boletos }, { data: contas }, { data: pagsRef }] = await Promise.all([
+  const [{ data: baixas }, { data: pags }, { data: contratos }, { data: boletos }, { data: contas }, { data: pagsRef }, { data: pends }] = await Promise.all([
     db
       .from("baixas")
       .select("valor_pago, data_pagamento, numero_recibo, boletos(referencia, contratos(inquilinos(nome), imoveis(nome, endereco)))")
@@ -46,6 +46,8 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
     db.from("boletos").select("contrato_id, situacao").eq("owner_id", uid).eq("referencia", ref),
     db.from("contas").select("*").eq("owner_id", uid),
     db.from("contas_pagamentos").select("conta_id").eq("owner_id", uid).eq("referencia", ref),
+    // pendências de antes do app quitadas no mês (sem a migração 012, vem vazio)
+    db.from("pendencias").select("descricao, valor_pago, valor, pago_em, inquilinos(nome)").eq("owner_id", uid).gte("pago_em", ini).lte("pago_em", fim).order("pago_em"),
   ]);
 
   const entradas: Entrada[] = (baixas ?? []).map((b: any) => {
@@ -61,6 +63,18 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
       recibo: b.numero_recibo ?? null,
     };
   });
+
+  for (const p of (pends ?? []) as any[]) {
+    entradas.push({
+      inquilino: um<any>(p.inquilinos)?.nome ?? "Inquilino",
+      imovel: "",
+      referencia: `Pendência · ${p.descricao}`,
+      pagamento: p.pago_em,
+      valor: Number(p.valor_pago ?? p.valor),
+      recibo: null,
+    });
+  }
+  entradas.sort((a, b) => a.pagamento.localeCompare(b.pagamento));
 
   const saidas: Saida[] = (pags ?? []).map((p: any) => {
     const c: any = um(p.contas);

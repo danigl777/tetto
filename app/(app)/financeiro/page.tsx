@@ -6,7 +6,7 @@ import PlanilhaFinanceiro from "@/components/PlanilhaFinanceiro";
 import CalendarioFinanceiro from "@/components/CalendarioFinanceiro";
 import { contexto } from "@/lib/db";
 import { linksTemporarios } from "@/lib/arquivos";
-import { brl, hojeBR, iso } from "@/lib/formatar";
+import { brl, hojeBR, iso, nomeCurto } from "@/lib/formatar";
 import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes } from "@/lib/financeiro";
 import { contaNoMes, vencimentoContaNoMes } from "@/lib/contas";
 import type { Item } from "@/lib/itens";
@@ -42,13 +42,13 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     return `/financeiro?${p}`;
   };
 
-  const [{ data: contratos }, { data: boletos }, { data: perfil }, { data: contas }, { data: pagamentos, error: erroContas }, { data: inquilinos }, { data: anexosContas }] = await Promise.all([
+  const [{ data: contratos }, { data: boletos }, { data: perfil }, { data: contas }, { data: pagamentos, error: erroContas }, { data: galpoes }, { data: anexosContas }] = await Promise.all([
     db.from("contratos").select("*, inquilinos(*), imoveis(*)").eq("owner_id", uid).eq("ativo", true).order("dia_vencimento"),
     db.from("boletos").select("*, baixas(*)").eq("owner_id", uid).eq("referencia", ref),
     db.from("profiles").select("nome, razao_social, cpf_cnpj").eq("id", uid).maybeSingle(),
     db.from("contas").select("*, inquilinos(nome)").eq("owner_id", uid).order("vencimento"),
     db.from("contas_pagamentos").select("*").eq("owner_id", uid).eq("referencia", ref),
-    db.from("inquilinos").select("id, nome").eq("owner_id", uid).order("nome"),
+    db.from("imoveis").select("id, nome").eq("owner_id", uid).order("nome"),
     // boletos e notas das contas (sem a migração 009, a lista fica vazia)
     db.from("contas_arquivos").select("id, conta_id, path, nome").eq("owner_id", uid).eq("referencia", ref).order("created_at"),
   ]);
@@ -93,6 +93,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   });
 
   // ---- contas
+  const nomeGalpao = new Map<string, string>((galpoes ?? []).map((g: any) => [g.id, g.nome]));
   const linhasContas: DadosLinhaConta[] = erroContas
     ? []
     : (contas ?? [])
@@ -105,6 +106,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
               id: c.id,
               origem: c.origem,
               inquilinoId: c.inquilino_id,
+              imovelId: c.imovel_id ?? null,
               descricao: c.descricao,
               categoria: c.categoria,
               valor: Number(c.valor),
@@ -113,7 +115,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
               fim: c.fim,
               obs: c.obs,
             },
-            inquilino: c.inquilinos?.nome ?? null,
+            inquilino: (c.imovel_id && nomeGalpao.get(c.imovel_id)) || c.inquilinos?.nome || null,
             vencimento,
             situacao: p ? "pago" : vencimento < hojeIso ? "atrasado" : "aberto",
             arquivos: (anexosContas ?? [])
@@ -131,7 +133,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       id: `a:${a.contratoId}`,
       tipo: "receber",
       descricao: "Aluguel",
-      pessoa: a.inquilino,
+      pessoa: nomeCurto(a.inquilino),
       detalhe: a.imovel,
       vencimento: a.vencimento,
       valor: a.valor,
@@ -165,13 +167,13 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   // valor original (sem multa) do que já foi quitado, para o "A receber"/"A pagar" mostrar só o que falta
   const recebidoPrevisto = alugueis.filter((l) => l.baixa).reduce((s, l) => s + l.valor, 0);
   const pagoPrevisto = minhas.filter((l) => l.pago).reduce((s, l) => s + l.conta.valor, 0);
-  const listaInquilinos = (inquilinos ?? []).map((i: any) => ({ id: i.id, nome: i.nome }));
+  const listaGalpoes = (galpoes ?? []).map((g: any) => ({ id: g.id, nome: g.nome }));
   const mesTxt = chaveMes(m);
   const mostrar = (f: Filtro) => filtro === "todas" || filtro === f;
 
   const vazio = (t: string) => <p className="sutil vazio-coluna">{t}</p>;
   const aluguelCard = (l: DadosLinha) => <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao={perfil?.nome ?? ""} />;
-  const contaCard = (d: DadosLinhaConta) => <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} inquilinos={listaInquilinos} />;
+  const contaCard = (d: DadosLinhaConta) => <LinhaConta key={d.conta.id} d={d} mes={mesTxt} hoje={hojeIso} galpoes={listaGalpoes} />;
   const aReceberAbertos = alugueis.filter((l) => !l.baixa);
   const recebidos = alugueis.filter((l) => l.baixa);
   const boletoCard = (l: DadosLinha) => <LinhaAluguel key={l.contratoId} l={l} mes={mesTxt} referencia={nomeDoMes(m)} hoje={hojeIso} assinaturaPadrao="" modo="boleto" />;
@@ -264,7 +266,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         )}
         <div className="fin-topo-fim">
           {!perfil?.cpf_cnpj && <Link href="/ajustes" className="lembrete-locadora">Preencha seus dados para os recibos →</Link>}
-          {!erroContas && <NovaConta inquilinos={listaInquilinos} hoje={hojeIso} />}
+          {!erroContas && <NovaConta galpoes={listaGalpoes} hoje={hojeIso} />}
         </div>
       </div>
 
