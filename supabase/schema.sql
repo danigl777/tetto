@@ -207,3 +207,6 @@ drop policy if exists "arquivos do dono" on storage.objects;
 create policy "arquivos do dono" on storage.objects for all
   using (bucket_id = 'arquivos' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'arquivos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Migrações posteriores (rode também em instalações novas):
+-- supabase/migracoes/002_cadastro_completo.sql

@@ -48,7 +48,8 @@ export default function NovoInquilino({ iaAtiva }: { iaAtiva: boolean }) {
         nome: x.inquilino_nome || undefined,
         telefone: x.inquilino_telefone || undefined,
         email: x.inquilino_email || undefined,
-        imovel_nome: x.imovel_nome_curto || undefined,
+        documento: x.inquilino_documento || undefined,
+        tipo_pessoa: x.inquilino_documento.replace(/\D/g, "").length === 14 ? "pj" : undefined,
         tipo: x.imovel_tipo || undefined,
         endereco: x.imovel_endereco || undefined,
         iptu: x.iptu || undefined,
@@ -62,7 +63,6 @@ export default function NovoInquilino({ iaAtiva }: { iaAtiva: boolean }) {
         .filter(([k, v]) => k !== "contrato_path" && v !== undefined)
         .map(([k]) => k);
       const avisos = [...x.alertas];
-      if (x.inquilino_documento) avisos.unshift(`CPF/CNPJ do inquilino no contrato: ${x.inquilino_documento}`);
       setDados(novo);
       setPreenchidos(campos);
       setAlertas(avisos);

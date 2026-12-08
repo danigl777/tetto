@@ -54,7 +54,15 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
 
       <div className="grade-detalhe">
         <section className="vidro bloco">
-          <span className="rotulo">Contato</span>
+          <span className="rotulo">{inq.tipo_pessoa === "pj" ? "Pessoa jurídica" : "Pessoa física"}</span>
+          <Linha rotulo={inq.tipo_pessoa === "pj" ? "CNPJ" : "CPF"} valor={inq.documento} />
+          {inq.tipo_pessoa === "pj" && (
+            <>
+              <Linha rotulo="Representante" valor={inq.rep_nome} />
+              <Linha rotulo="CPF do representante" valor={inq.rep_cpf} />
+              <Linha rotulo="Endereço do representante" valor={inq.rep_endereco} />
+            </>
+          )}
           <Linha rotulo="Telefone" valor={inq.telefone && (whatsapp ? <a href={whatsapp} target="_blank" rel="noreferrer">{inq.telefone}</a> : inq.telefone)} />
           <Linha rotulo="E-mail" valor={inq.email && <a href={`mailto:${inq.email}`}>{inq.email}</a>} />
         </section>
@@ -63,7 +71,11 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           <span className="rotulo">Imóvel</span>
           <Linha rotulo="Endereço" valor={imovel?.endereco} />
           <Linha rotulo="IPTU" valor={imovel?.iptu} />
-          <Linha rotulo="Condomínio" valor={imovel?.site_condominio && <a href={imovel.site_condominio} target="_blank" rel="noreferrer">Abrir site</a>} />
+          <Linha rotulo="Prefeitura" valor={imovel?.site_prefeitura && <a href={imovel.site_prefeitura} target="_blank" rel="noreferrer">Abrir site</a>} />
+          <Linha
+            rotulo="Condomínio"
+            valor={imovel?.em_condominio || imovel?.site_condominio ? (imovel?.site_condominio ? <a href={imovel.site_condominio} target="_blank" rel="noreferrer">Sim · abrir site</a> : "Sim") : "Não"}
+          />
         </section>
 
         {contrato && (
@@ -73,6 +85,12 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
             <Linha rotulo="Vencimento" valor={`Todo dia ${contrato.dia_vencimento}`} />
             <Linha rotulo="Vigência" valor={`${dataBR(contrato.inicio)} a ${contrato.fim ? dataBR(contrato.fim) : "sem data"}`} />
             <Linha rotulo="Reajuste" valor={contrato.indice_reajuste} />
+            <Linha rotulo="Pagamento" valor={contrato.forma_pagamento === "transferencia" ? "Transferência bancária" : "Boleto"} />
+            {contrato.forma_pagamento === "transferencia" && <Linha rotulo="Dados para depósito" valor={contrato.dados_bancarios && <span style={{ whiteSpace: "pre-wrap" }}>{contrato.dados_bancarios}</span>} />}
+            <Linha rotulo="Multa" valor={contrato.multa_percentual != null ? `${String(contrato.multa_percentual).replace(".", ",")}%` : null} />
+            <Linha rotulo="Juros" valor={contrato.juros_percentual_mes != null ? `${String(contrato.juros_percentual_mes).replace(".", ",")}% ao mês` : null} />
+            <Linha rotulo="Protesto" valor={contrato.protesto_dias != null ? `após ${contrato.protesto_dias} dias` : null} />
+            <Linha rotulo="Caução" valor={contrato.caucao_valor != null ? `${brl(Number(contrato.caucao_valor))}${contrato.caucao_data ? ` · depositada em ${dataBR(contrato.caucao_data)}` : ""}` : null} />
             <form action={alternarContrato} style={{ marginTop: 14 }}>
               <input type="hidden" name="id" value={contrato.id} />
               <input type="hidden" name="ativo" value={String(!contrato.ativo)} />

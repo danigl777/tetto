@@ -6,7 +6,7 @@ export async function carregarInquilino(id: string) {
   const supabase = await createClient();
   const { data: inq } = await supabase
     .from("inquilinos")
-    .select("id, nome, telefone, email, imoveis(*), contratos(*, contrato_documentos(*), laudos(*))")
+    .select("*, imoveis(*), contratos(*, contrato_documentos(*), laudos(*))")
     .eq("id", id)
     .maybeSingle();
   if (!inq) notFound();

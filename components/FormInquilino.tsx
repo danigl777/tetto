@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { salvarInquilino } from "@/app/actions/inquilinos";
 
 export type DadosInquilino = {
@@ -9,45 +9,110 @@ export type DadosInquilino = {
   inquilino_id?: string;
   imovel_id?: string;
   contrato_id?: string;
+  // inquilino
+  tipo_pessoa?: "pf" | "pj";
   nome?: string;
+  documento?: string | null;
   telefone?: string | null;
   email?: string | null;
-  imovel_nome?: string;
-  tipo?: string | null;
+  rep_nome?: string | null;
+  rep_cpf?: string | null;
+  rep_endereco?: string | null;
+  // imóvel
   endereco?: string | null;
+  tipo?: string | null;
   iptu?: string | null;
+  site_prefeitura?: string | null;
+  em_condominio?: boolean;
   site_condominio?: string | null;
+  // contrato
   valor?: number;
   dia_vencimento?: number;
   inicio?: string;
   fim?: string | null;
   indice_reajuste?: string;
+  forma_pagamento?: "boleto" | "transferencia";
+  dados_bancarios?: string | null;
+  multa_percentual?: number | null;
+  juros_percentual_mes?: number | null;
+  protesto_dias?: number | null;
+  caucao_valor?: number | null;
+  caucao_data?: string | null;
 };
 
 const TIPOS = ["Apartamento", "Casa", "Sala comercial", "Studio", "Galpão", "Loja", "Outro"];
 
-function Campo(props: { nome: string; rotulo: string; valor?: string | number | null; tipo?: string; obrigatorio?: boolean; dica?: string; inputMode?: "numeric" | "decimal" | "tel" | "email"; ia?: boolean }) {
+const num = (v?: number | null) => (v != null ? v.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "");
+const pct = (v?: number | null) => (v != null ? String(v).replace(".", ",") : "");
+
+type CampoProps = {
+  nome: string;
+  rotulo: string;
+  valor?: string | number | null;
+  tipo?: string;
+  obrigatorio?: boolean;
+  dica?: string;
+  inputMode?: "numeric" | "decimal" | "tel" | "email" | "url";
+  ia?: boolean;
+  onChange?: (v: string) => void;
+};
+
+function Campo(p: CampoProps) {
   return (
-    <div className={props.ia ? "campo ia" : "campo"}>
-      <label htmlFor={props.nome}>{props.rotulo}{props.obrigatorio ? " *" : ""}</label>
+    <div className={p.ia ? "campo ia" : "campo"}>
+      <label htmlFor={p.nome}>{p.rotulo}{p.obrigatorio ? " *" : ""}</label>
       <input
-        id={props.nome}
-        name={props.nome}
-        type={props.tipo ?? "text"}
-        defaultValue={props.valor ?? ""}
-        required={props.obrigatorio}
-        placeholder={props.dica}
-        inputMode={props.inputMode}
+        id={p.nome}
+        name={p.nome}
+        type={p.tipo ?? "text"}
+        defaultValue={p.valor ?? ""}
+        required={p.obrigatorio}
+        placeholder={p.dica}
+        inputMode={p.inputMode}
+        onChange={p.onChange ? (e) => p.onChange!(e.target.value) : undefined}
       />
     </div>
   );
 }
 
+function Escolha<T extends string>({ nome, valor, opcoes, mudar }: { nome: string; valor: T; opcoes: [T, string][]; mudar: (v: T) => void }) {
+  return (
+    <div className="segmentos" role="radiogroup">
+      <input type="hidden" name={nome} value={valor} />
+      {opcoes.map(([v, r]) => (
+        <button key={v} type="button" role="radio" aria-checked={valor === v} className={valor === v ? "ativo" : ""} onClick={() => mudar(v)}>
+          {r}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function instrucoesBoleto(multa: string, juros: string, protesto: string) {
+  const partes: string[] = [];
+  const m = multa.trim(), j = juros.trim(), p = protesto.trim();
+  if (m && Number(m.replace(",", ".")) > 0) partes.push(`multa de ${m}%`);
+  if (j && Number(j.replace(",", ".")) > 0) partes.push(`juros de ${j}% ao mês (pro rata die)`);
+  const linhas: string[] = [];
+  if (partes.length) linhas.push(`Após o vencimento, cobrar ${partes.join(" e ")}.`);
+  if (p && Number(p) > 0) linhas.push(`Sujeito a protesto após ${p} dias corridos do vencimento.`);
+  linhas.push("Não receber após 60 dias do vencimento.");
+  return linhas.join(" ");
+}
+
 export default function FormInquilino({ d = {}, preenchidosIA = [], children }: { d?: DadosInquilino; preenchidosIA?: string[]; children?: React.ReactNode }) {
-  const ia = (campo: string) => preenchidosIA.includes(campo);
   const [estado, acao, pendente] = useActionState(salvarInquilino, undefined);
-  const valorBR = d.valor != null ? d.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : "";
+  const ia = (campo: string) => preenchidosIA.includes(campo);
   const voltar = d.inquilino_id ? `/inquilinos/${d.inquilino_id}` : "/inquilinos";
+
+  const [pessoa, setPessoa] = useState<"pf" | "pj">(d.tipo_pessoa ?? "pf");
+  const [condominio, setCondominio] = useState<"sim" | "nao">(d.em_condominio ? "sim" : "nao");
+  const [forma, setForma] = useState<"boleto" | "transferencia">(d.forma_pagamento ?? "boleto");
+  const [multa, setMulta] = useState(pct(d.multa_percentual));
+  const [juros, setJuros] = useState(pct(d.juros_percentual_mes));
+  const [protesto, setProtesto] = useState(d.protesto_dias != null ? String(d.protesto_dias) : "");
+  const [copiado, setCopiado] = useState(false);
+  const instrucoes = instrucoesBoleto(multa, juros, protesto);
 
   return (
     <form action={acao} className="form-grade">
@@ -56,18 +121,28 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
       <input type="hidden" name="contrato_id" value={d.contrato_id ?? ""} />
       <input type="hidden" name="contrato_path" value={d.contrato_path ?? ""} />
 
-      {estado?.erro && <div className="aviso erro" role="alert" style={{ gridColumn: "1 / -1" }}>{estado.erro}</div>}
+      {estado?.erro && <div className="aviso erro" role="alert">{estado.erro}</div>}
 
       <section className="vidro bloco">
         <h2 className="rotulo legenda">Inquilino</h2>
-        <Campo nome="nome" rotulo="Nome ou razão social" valor={d.nome} obrigatorio ia={ia("nome")} />
+        <Escolha nome="tipo_pessoa" valor={pessoa} mudar={setPessoa} opcoes={[["pf", "Pessoa física"], ["pj", "Pessoa jurídica"]]} />
+        <Campo nome="nome" rotulo={pessoa === "pj" ? "Razão social" : "Nome completo"} valor={d.nome} obrigatorio ia={ia("nome")} />
+        <Campo nome="documento" rotulo={pessoa === "pj" ? "CNPJ" : "CPF"} valor={d.documento} dica={pessoa === "pj" ? "00.000.000/0000-00" : "000.000.000-00"} inputMode="numeric" ia={ia("documento")} />
         <Campo nome="telefone" rotulo="Telefone com WhatsApp" valor={d.telefone} tipo="tel" dica="(11) 99999-9999" inputMode="tel" ia={ia("telefone")} />
         <Campo nome="email" rotulo="E-mail" valor={d.email} tipo="email" dica="inquilino@email.com" ia={ia("email")} />
+        {pessoa === "pj" && (
+          <div className="subbloco">
+            <h3 className="rotulo legenda">Representante legal</h3>
+            <Campo nome="rep_nome" rotulo="Nome completo" valor={d.rep_nome} />
+            <Campo nome="rep_cpf" rotulo="CPF" valor={d.rep_cpf} dica="000.000.000-00" inputMode="numeric" />
+            <Campo nome="rep_endereco" rotulo="Endereço residencial" valor={d.rep_endereco} />
+          </div>
+        )}
       </section>
 
       <section className="vidro bloco">
         <h2 className="rotulo legenda">Imóvel</h2>
-        <Campo nome="imovel_nome" rotulo="Nome do imóvel" valor={d.imovel_nome} obrigatorio dica="Ex.: Apto 302" ia={ia("imovel_nome")} />
+        <Campo nome="endereco" rotulo="Endereço completo" valor={d.endereco} obrigatorio dica="Rua, número, complemento, bairro, cidade" ia={ia("endereco")} />
         <div className={ia("tipo") ? "campo ia" : "campo"}>
           <label htmlFor="tipo">Tipo</label>
           <select id="tipo" name="tipo" defaultValue={d.tipo ?? ""}>
@@ -75,14 +150,18 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
             {TIPOS.map((t) => <option key={t}>{t}</option>)}
           </select>
         </div>
-        <Campo nome="endereco" rotulo="Endereço" valor={d.endereco} ia={ia("endereco")} />
         <Campo nome="iptu" rotulo="Inscrição do IPTU" valor={d.iptu} ia={ia("iptu")} />
-        <Campo nome="site_condominio" rotulo="Site do condomínio" valor={d.site_condominio} tipo="url" dica="https://" ia={ia("site_condominio")} />
+        <Campo nome="site_prefeitura" rotulo="Site da prefeitura (IPTU)" valor={d.site_prefeitura} tipo="url" dica="https://" />
+        <div className="campo">
+          <label>Está em condomínio?</label>
+          <Escolha nome="em_condominio" valor={condominio} mudar={setCondominio} opcoes={[["sim", "Sim"], ["nao", "Não"]]} />
+        </div>
+        {condominio === "sim" && <Campo nome="site_condominio" rotulo="Site do condomínio" valor={d.site_condominio} tipo="url" dica="https://" />}
       </section>
 
       <section className="vidro bloco">
         <h2 className="rotulo legenda">Contrato</h2>
-        <Campo nome="valor" rotulo="Valor do aluguel (R$)" valor={valorBR} obrigatorio dica="2.480,00" inputMode="decimal" ia={ia("valor")} />
+        <Campo nome="valor" rotulo="Valor do aluguel (R$)" valor={num(d.valor)} obrigatorio dica="2.480,00" inputMode="decimal" ia={ia("valor")} />
         <Campo nome="dia_vencimento" rotulo="Dia do vencimento" valor={d.dia_vencimento} tipo="number" obrigatorio dica="10" inputMode="numeric" ia={ia("dia_vencimento")} />
         <Campo nome="inicio" rotulo="Início" valor={d.inicio} tipo="date" obrigatorio ia={ia("inicio")} />
         <Campo nome="fim" rotulo="Fim" valor={d.fim} tipo="date" ia={ia("fim")} />
@@ -93,6 +172,44 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
             <option>IPCA</option>
           </select>
         </div>
+      </section>
+
+      <section className="vidro bloco">
+        <h2 className="rotulo legenda">Pagamento e atraso</h2>
+        <div className="campo">
+          <label>Forma de pagamento</label>
+          <Escolha nome="forma_pagamento" valor={forma} mudar={setForma} opcoes={[["boleto", "Boleto"], ["transferencia", "Transferência bancária"]]} />
+        </div>
+        {forma === "transferencia" && (
+          <div className="campo">
+            <label htmlFor="dados_bancarios">Dados para depósito</label>
+            <textarea id="dados_bancarios" name="dados_bancarios" rows={3} defaultValue={d.dados_bancarios ?? ""} placeholder="Banco, agência, conta, titular, CPF/CNPJ ou chave Pix" />
+          </div>
+        )}
+        <div className="tres-campos">
+          <Campo nome="multa_percentual" rotulo="Multa (%)" valor={multa} dica="2" inputMode="decimal" onChange={setMulta} />
+          <Campo nome="juros_percentual_mes" rotulo="Juros ao mês (%)" valor={juros} dica="1" inputMode="decimal" onChange={setJuros} />
+          <Campo nome="protesto_dias" rotulo="Protesto após (dias)" valor={protesto} dica="30" inputMode="numeric" onChange={setProtesto} />
+        </div>
+        {forma === "boleto" && (
+          <div className="instrucoes">
+            <span className="rotulo">Instruções para o boleto</span>
+            <p>{instrucoes}</p>
+            <button
+              type="button"
+              className="link"
+              onClick={() => navigator.clipboard?.writeText(instrucoes).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000); })}
+            >
+              {copiado ? "Copiado!" : "Copiar texto"}
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section className="vidro bloco">
+        <h2 className="rotulo legenda">Caução</h2>
+        <Campo nome="caucao_valor" rotulo="Valor da caução (R$)" valor={num(d.caucao_valor)} dica="7.440,00" inputMode="decimal" />
+        <Campo nome="caucao_data" rotulo="Data do depósito" valor={d.caucao_data} tipo="date" />
       </section>
 
       {children}

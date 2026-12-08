@@ -17,6 +17,13 @@ export async function parseValor(v: string | null) {
   return Number(limpo.includes(",") ? limpo.replace(/\./g, "").replace(",", ".") : limpo);
 }
 
+function erroBanco(e: { message?: string } | null) {
+  if (e?.message && /column|schema cache/i.test(e.message)) {
+    return "O banco de dados precisa de uma atualização (migração 002). Rode o arquivo no Supabase e tente de novo.";
+  }
+  return "Não foi possível salvar. Tente de novo.";
+}
+
 async function usuario() {
   const supabase = await createClient();
   const {
@@ -34,32 +41,65 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   const contratoId = texto(form, "contrato_id");
 
   const nome = texto(form, "nome");
-  const imovelNome = texto(form, "imovel_nome");
+  const endereco = texto(form, "endereco");
   const valor = await parseValor(texto(form, "valor"));
   const dia = Number(texto(form, "dia_vencimento"));
   const inicio = texto(form, "inicio");
-  if (!nome) return { erro: "Informe o nome do inquilino." };
-  if (!imovelNome) return { erro: "Informe o nome do imóvel (ex.: Apto 302)." };
+  if (!nome) return { erro: "Informe o nome ou a razão social do inquilino." };
+  if (!endereco) return { erro: "Informe o endereço do imóvel." };
   if (!Number.isFinite(valor) || valor <= 0) return { erro: "Informe o valor do aluguel (ex.: 2.480,00)." };
   if (!Number.isInteger(dia) || dia < 1 || dia > 31) return { erro: "O dia do vencimento vai de 1 a 31." };
   if (!inicio) return { erro: "Informe a data de início do contrato." };
   const fim = texto(form, "fim");
   if (fim && fim < inicio) return { erro: "O fim do contrato não pode ser antes do início." };
 
-  const imovel = {
-    nome: imovelNome,
-    tipo: texto(form, "tipo"),
-    endereco: texto(form, "endereco"),
-    iptu: texto(form, "iptu"),
-    site_condominio: texto(form, "site_condominio"),
+  const opcional = async (campo: string) => {
+    const v = await parseValor(texto(form, campo));
+    return Number.isFinite(v) ? v : null;
   };
-  const inquilino = { nome, telefone: texto(form, "telefone"), email: texto(form, "email") };
+  const multa = await opcional("multa_percentual");
+  const juros = await opcional("juros_percentual_mes");
+  const protesto = await opcional("protesto_dias");
+  const caucao = await opcional("caucao_valor");
+  if (multa != null && (multa < 0 || multa > 100)) return { erro: "A multa deve ser um percentual entre 0 e 100." };
+  if (juros != null && (juros < 0 || juros > 100)) return { erro: "Os juros devem ser um percentual entre 0 e 100." };
+
+  const pj = form.get("tipo_pessoa") === "pj";
+  const emCondominio = form.get("em_condominio") === "sim";
+  const transferencia = form.get("forma_pagamento") === "transferencia";
+
+  const imovel = {
+    nome: endereco, // o imóvel é identificado pelo endereço
+    endereco,
+    tipo: texto(form, "tipo"),
+    iptu: texto(form, "iptu"),
+    site_prefeitura: texto(form, "site_prefeitura"),
+    em_condominio: emCondominio,
+    site_condominio: emCondominio ? texto(form, "site_condominio") : null,
+  };
+  const inquilino = {
+    nome,
+    tipo_pessoa: pj ? "pj" : "pf",
+    documento: texto(form, "documento"),
+    telefone: texto(form, "telefone"),
+    email: texto(form, "email"),
+    rep_nome: pj ? texto(form, "rep_nome") : null,
+    rep_cpf: pj ? texto(form, "rep_cpf") : null,
+    rep_endereco: pj ? texto(form, "rep_endereco") : null,
+  };
   const contrato = {
     valor,
     dia_vencimento: dia,
     inicio,
     fim,
     indice_reajuste: texto(form, "indice_reajuste") ?? "IGP-M",
+    forma_pagamento: transferencia ? "transferencia" : "boleto",
+    dados_bancarios: transferencia ? texto(form, "dados_bancarios") : null,
+    multa_percentual: multa,
+    juros_percentual_mes: juros,
+    protesto_dias: protesto != null ? Math.round(protesto) : null,
+    caucao_valor: caucao,
+    caucao_data: texto(form, "caucao_data"),
   };
 
   let idFinal = inquilinoId;
@@ -67,10 +107,10 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
     const r1 = await supabase.from("imoveis").update(imovel).eq("id", imovelId);
     const r2 = await supabase.from("inquilinos").update(inquilino).eq("id", inquilinoId);
     const r3 = await supabase.from("contratos").update(contrato).eq("id", contratoId);
-    if (r1.error || r2.error || r3.error) return { erro: "Não foi possível salvar. Tente de novo." };
+    if (r1.error || r2.error || r3.error) return { erro: erroBanco(r1.error ?? r2.error ?? r3.error) };
   } else {
     const { data: im, error: e1 } = await supabase.from("imoveis").insert(imovel).select("id").single();
-    if (e1 || !im) return { erro: "Não foi possível salvar o imóvel. Tente de novo." };
+    if (e1 || !im) return { erro: erroBanco(e1) };
     const { data: inq, error: e2 } = await supabase
       .from("inquilinos")
       .insert({ ...inquilino, imovel_id: im.id })
