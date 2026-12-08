@@ -19,12 +19,9 @@ export default async function Painel() {
   const hojeIso = iso(hoje.ano, hoje.mes, hoje.dia);
   const referencia = iso(hoje.ano, hoje.mes, 1);
 
+  // select("*") continua funcionando mesmo se uma migração nova ainda não tiver sido rodada
   const [{ data: contratos }, { data: boletos }] = await Promise.all([
-    supabase
-      .from("contratos")
-      .select("id, valor, dia_vencimento, forma_pagamento, boleto_envio_dias, inquilinos(nome), imoveis(nome)")
-      .eq("ativo", true)
-      .order("dia_vencimento"),
+    supabase.from("contratos").select("*, inquilinos(nome), imoveis(nome)").eq("ativo", true).order("dia_vencimento"),
     supabase.from("boletos").select("id, contrato_id, situacao, vencimento, valor, pdf_path, enviado_em, baixas(valor_pago)").eq("referencia", referencia),
   ]);
 
