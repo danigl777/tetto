@@ -2,6 +2,7 @@ import Link from "next/link";
 import EnviarArquivo from "@/components/EnviarArquivo";
 import NovoLaudo from "@/components/NovoLaudo";
 import Ver from "@/components/Ver";
+import Pasta from "@/components/Pasta";
 import FotoCapa from "@/components/FotoCapa";
 import AjustarFoto from "@/components/AjustarFoto";
 import { formatarDoc } from "@/lib/mascaras";
@@ -77,9 +78,8 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
         </div>
       </header>
 
-      <div className="grade-detalhe">
-        <section className="vidro bloco">
-          <span className="rotulo">{inq.tipo_pessoa === "pj" ? "Pessoa jurídica" : "Pessoa física"}</span>
+      <div className="pastas">
+        <Pasta titulo={inq.tipo_pessoa === "pj" ? "Inquilino · pessoa jurídica" : "Inquilino · pessoa física"} resumo={inq.documento && formatarDoc(inq.documento, inq.tipo_pessoa === "pj" ? "cnpj" : "cpf")}>
           <Linha rotulo={inq.tipo_pessoa === "pj" ? "CNPJ" : "CPF"} valor={inq.documento && formatarDoc(inq.documento, inq.tipo_pessoa === "pj" ? "cnpj" : "cpf")} />
           {inq.tipo_pessoa === "pj" && (
             <>
@@ -90,10 +90,9 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           )}
           <Linha rotulo="Telefone" valor={inq.telefone && (whatsapp ? <a href={whatsapp} target="_blank" rel="noreferrer">{inq.telefone}</a> : inq.telefone)} />
           <Linha rotulo="E-mail" valor={inq.email && <a href={`mailto:${inq.email}`}>{inq.email}</a>} />
-        </section>
+        </Pasta>
 
-        <section className="vidro bloco">
-          <span className="rotulo">Imóvel</span>
+        <Pasta titulo="Imóvel" resumo={imovel?.tipo ?? undefined}>
           <Linha rotulo="Endereço" valor={imovel?.endereco} />
           <Linha
             rotulo="IPTU"
@@ -117,22 +116,36 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           />
           <Linha rotulo="Planta" valor={imovel?.planta_path && <Ver href={links[imovel.planta_path]} titulo="Planta do imóvel">Abrir planta</Ver>} />
           {imovel && <div style={{ marginTop: 10 }}><EnviarArquivo tipo="planta_imovel" alvoId={imovel.id} rotulo={imovel.planta_path ? "Trocar planta" : "+ Planta"} aceita="application/pdf,image/*" /></div>}
-        </section>
+        </Pasta>
 
         {contrato && (
-          <section className="vidro bloco">
-            <span className="rotulo">Contrato</span>
+          <Pasta titulo="Contrato" resumo={`${brl(Number(contrato.valor))} · dia ${contrato.dia_vencimento}`}>
             <Linha rotulo="Aluguel" valor={brl(Number(contrato.valor))} />
             <Linha rotulo="Vencimento" valor={`Todo dia ${contrato.dia_vencimento}`} />
             <Linha rotulo="Vigência" valor={`${dataBR(contrato.inicio)} a ${contrato.fim ? dataBR(contrato.fim) : "sem data"}`} />
             {contrato.primeiro_aluguel && <Linha rotulo="Primeiro aluguel" valor={`vence em ${dataBR(contrato.primeiro_aluguel)} (carência até lá)`} />}
             <Linha rotulo="Reajuste" valor={contrato.indice_reajuste} />
+            <form action={alternarContrato} style={{ marginTop: 14 }}>
+              <input type="hidden" name="id" value={contrato.id} />
+              <input type="hidden" name="ativo" value={String(!contrato.ativo)} />
+              <button className="link sutil">{contrato.ativo ? "Encerrar contrato" : "Reativar contrato"}</button>
+            </form>
+          </Pasta>
+        )}
+
+        {contrato && (
+          <Pasta titulo="Pagamento e atraso" resumo={contrato.forma_pagamento === "transferencia" ? "Transferência" : "Boleto"}>
             <Linha rotulo="Pagamento" valor={contrato.forma_pagamento === "transferencia" ? "Transferência bancária" : "Boleto"} />
             {contrato.forma_pagamento === "transferencia" && <Linha rotulo="Dados para depósito" valor={contrato.dados_bancarios && <span style={{ whiteSpace: "pre-wrap" }}>{contrato.dados_bancarios}</span>} />}
             <Linha rotulo="Multa" valor={contrato.multa_percentual != null ? `${String(contrato.multa_percentual).replace(".", ",")}%` : null} />
             <Linha rotulo="Juros" valor={contrato.juros_percentual_mes != null ? `${String(contrato.juros_percentual_mes).replace(".", ",")}% ao mês` : null} />
             <Linha rotulo="Protesto" valor={contrato.protesto_dias != null ? `após ${contrato.protesto_dias} dias` : null} />
             {contrato.forma_pagamento !== "transferencia" && <Linha rotulo="Enviar boleto" valor={`${contrato.boleto_envio_dias ?? 10} dias antes do vencimento`} />}
+          </Pasta>
+        )}
+
+        {contrato && (
+          <Pasta titulo="Caução" resumo={contrato.caucao_valor != null ? `${brl(Number(contrato.caucao_valor))}${contrato.caucao_parcelada ? " · parcelada" : ""}` : undefined}>
             {contrato.caucao_parcelada ? (
               <Linha
                 rotulo={`Caução parcelada (${brl(Number(contrato.caucao_valor ?? 0))})`}
@@ -160,17 +173,11 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
                 }
               />
             )}
-            <form action={alternarContrato} style={{ marginTop: 14 }}>
-              <input type="hidden" name="id" value={contrato.id} />
-              <input type="hidden" name="ativo" value={String(!contrato.ativo)} />
-              <button className="link sutil">{contrato.ativo ? "Encerrar contrato" : "Reativar contrato"}</button>
-            </form>
-          </section>
+          </Pasta>
         )}
 
         {contrato && (
-          <section className="vidro bloco">
-            <span className="rotulo">Contrato e aditivos (PDF)</span>
+          <Pasta titulo="Contrato e aditivos" resumo={`${documentos.length} ${documentos.length === 1 ? "arquivo" : "arquivos"}`}>
             {documentos.length === 0 && <p className="sutil">Nenhum documento anexado.</p>}
             <ul className="lista-docs">
               {documentos.map((d) => (
@@ -189,16 +196,14 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
               <EnviarArquivo tipo="contrato" alvoId={contrato.id} rotulo="+ Contrato" aceita="application/pdf,image/*" />
               <EnviarArquivo tipo="aditivo" alvoId={contrato.id} rotulo="+ Aditivo" aceita="application/pdf,image/*" />
             </div>
-          </section>
+          </Pasta>
         )}
-      </div>
 
       {contrato && (
-        <section className="secao">
-          <span className="rotulo">Laudo de entrada e observações</span>
+        <Pasta titulo="Laudo de entrada e observações" resumo={`${laudos.length} ${laudos.length === 1 ? "registro" : "registros"}`}>
           {laudos.length === 0 && <p className="sutil">Nada registrado ainda.</p>}
           {laudos.map((l) => (
-            <article key={l.id} className="vidro bloco" style={{ marginBottom: 12 }}>
+            <article key={l.id} className="registro">
               <div className="topo-acoes">
                 <b>{tituloLaudo(l.tipo, l.data)}</b>
                 <form action={removerLaudo}>
@@ -224,8 +229,9 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
             </article>
           ))}
           <NovoLaudo contratoId={contrato.id} temLaudo={laudos.some((l) => l.tipo === "laudo_entrada")} />
-        </section>
+        </Pasta>
       )}
+      </div>
     </>
   );
 }

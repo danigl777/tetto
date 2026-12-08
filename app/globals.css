@@ -332,3 +332,18 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .cabecalho-inquilino { grid-template-columns: 240px 1fr; gap: 26px; padding: 18px; }
   .capa-mini { max-width: none; }
 }
+
+/* Pastas que abrem ao clicar (página do inquilino) */
+.pastas { display: grid; gap: 10px; margin-top: 18px; }
+.pasta { padding: 0; border-radius: 20px; }
+.pasta summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 16px 20px; font-weight: 700;
+}
+.pasta summary::-webkit-details-marker { display: none; }
+.pasta-titulo { flex: none; }
+.pasta-resumo { flex: 1; text-align: right; font-weight: 400; color: var(--cinza); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pasta-seta { width: 20px; height: 20px; flex: none; transition: transform 0.2s ease; color: var(--cinza); }
+.pasta[open] .pasta-seta { transform: rotate(180deg); }
+.pasta-corpo { padding: 0 20px 18px; border-top: 1px solid var(--linha); padding-top: 8px; }
+.registro { padding: 12px 0; border-bottom: 1px solid var(--linha); }
+.registro:last-of-type { border-bottom: 0; margin-bottom: 10px; }
