@@ -20,6 +20,12 @@ export default function Ver({ href, titulo, children, className }: { href?: stri
 
   if (!href) return <>{children}</>;
 
+  // o Supabase devolve o arquivo com o nome pedido no parâmetro "download"
+  const ext = (href.split("?")[0].match(/\.([a-z0-9]+)$/i)?.[1] ?? "").toLowerCase();
+  let nomeArquivo = (titulo ?? "documento").replace(/[\\/:*?"<>|]+/g, "-").trim();
+  if (ext && !nomeArquivo.toLowerCase().endsWith(`.${ext}`)) nomeArquivo += `.${ext}`;
+  const baixar = `${href}${href.includes("?") ? "&" : "?"}download=${encodeURIComponent(nomeArquivo)}`;
+
   return (
     <>
       <a
@@ -37,7 +43,7 @@ export default function Ver({ href, titulo, children, className }: { href?: stri
           <div className="visualizador-topo" onClick={(e) => e.stopPropagation()}>
             <span>{titulo ?? "Documento"}</span>
             <span className="visualizador-acoes">
-              <a href={href} download className="link">Baixar</a>
+              <a href={baixar} download={nomeArquivo} className="link">Baixar</a>
               <button type="button" className="botao pequeno" onClick={() => setAberto(false)}>Fechar</button>
             </span>
           </div>
