@@ -477,3 +477,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .cal-painel .cal-detalhe .linha-dado { flex-direction: column; gap: 2px; }
   .cal-painel .cal-detalhe .linha-dado span:last-child { text-align: left; }
 }
+.anexos-conta { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
+.anexo-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 13px; padding: 4px 6px 4px 10px; border-radius: 999px; background: rgba(0,0,0,.05); }
+.anexo-chip .link, .anexo-chip > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; font-weight: 400; }
+.anexo-chip button { background: none; border: 0; cursor: pointer; font-size: 16px; line-height: 1; color: var(--cinza); padding: 0 2px; }

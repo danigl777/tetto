@@ -49,6 +49,8 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     db.from("contas_pagamentos").select("*").eq("owner_id", uid).eq("referencia", ref),
     db.from("inquilinos").select("id, nome").eq("owner_id", uid).order("nome"),
   ]);
+  // boletos e notas das contas (sem a migração 009, a lista fica vazia)
+  const { data: anexosContas } = await db.from("contas_arquivos").select("id, conta_id, path, nome").eq("owner_id", uid).eq("referencia", ref).order("created_at");
 
   // ---- aluguéis
   const doMes = (contratos ?? []).filter((c: any) => cobraNoMes(c, m));
@@ -59,6 +61,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     if (bx?.recibo_pdf_path) caminhos.push(bx.recibo_pdf_path);
   }
   for (const p of pagamentos ?? []) if (p.comprovante_path) caminhos.push(p.comprovante_path);
+  for (const a of anexosContas ?? []) caminhos.push(a.path);
   const links = await linksTemporarios(db, caminhos);
 
   const alugueis: DadosLinha[] = doMes.map((c: any) => {
@@ -110,6 +113,9 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
             inquilino: c.inquilinos?.nome ?? null,
             vencimento,
             situacao: p ? "pago" : vencimento < hojeIso ? "atrasado" : "aberto",
+            arquivos: (anexosContas ?? [])
+              .filter((a: any) => a.conta_id === c.id)
+              .map((a: any) => ({ id: a.id, nome: a.nome ?? "Arquivo", url: links[a.path] ?? null })),
             pago: p ? { valor: Number(p.valor_pago), em: p.pago_em, comprovanteUrl: p.comprovante_path ? links[p.comprovante_path] ?? null : null } : null,
           } as DadosLinhaConta;
         })

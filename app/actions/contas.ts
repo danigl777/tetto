@@ -6,14 +6,19 @@ import { contaNoMes } from "@/lib/contas";
 import { lerMes, referencia, somarMes } from "@/lib/financeiro";
 import { diasNoMes, iso } from "@/lib/formatar";
 
-type Resultado = { ok: true } | { ok?: false; erro: string };
+type Resultado = { ok: true; id?: string } | { ok?: false; erro: string };
 
 const dataOk = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const atualizar = () => {
   revalidatePath("/financeiro");
   revalidatePath("/painel");
 };
-const detalhe = (e: { message?: string } | null) => (e?.message?.includes("contas_pagamentos") || e?.message?.includes("categoria") ? " Rode a migração 008 no Supabase." : "");
+const detalhe = (e: { message?: string } | null) =>
+  e?.message?.includes("contas_arquivos")
+    ? " Rode a migração 009 no Supabase."
+    : e?.message?.includes("contas_pagamentos") || e?.message?.includes("categoria")
+      ? " Rode a migração 008 no Supabase."
+      : "";
 
 async function contaDela(contaId: string) {
   const { db, uid } = await contexto();
@@ -57,12 +62,12 @@ export async function salvarConta(d: DadosConta): Promise<Resultado> {
     fim: d.repeteMensal ? d.fim || null : null,
     obs: d.obs?.trim() || null,
   };
-  const { error } = d.id
-    ? await db.from("contas").update(linha).eq("id", d.id).eq("owner_id", uid)
-    : await db.from("contas").insert(linha);
-  if (error) return { erro: "Não foi possível salvar a conta." + detalhe(error) };
+  const { data: salva, error } = d.id
+    ? await db.from("contas").update(linha).eq("id", d.id).eq("owner_id", uid).select("id").maybeSingle()
+    : await db.from("contas").insert(linha).select("id").single();
+  if (error || !salva) return { erro: "Não foi possível salvar a conta." + detalhe(error) };
   atualizar();
-  return { ok: true };
+  return { ok: true, id: salva.id };
 }
 
 export async function pagarConta(contaId: string, mes: string, valorPago: number, pagoEm: string, comprovantePath?: string | null): Promise<Resultado> {
@@ -119,11 +124,38 @@ export async function encerrarConta(contaId: string, mes: string): Promise<Resul
 
 export async function excluirConta(contaId: string): Promise<Resultado> {
   const { db, uid } = await contexto();
-  const { data: pags } = await db.from("contas_pagamentos").select("comprovante_path").eq("conta_id", contaId).eq("owner_id", uid);
-  const arquivos = (pags ?? []).map((p: any) => p.comprovante_path).filter(Boolean);
+  const [{ data: pags }, { data: anexos }] = await Promise.all([
+    db.from("contas_pagamentos").select("comprovante_path").eq("conta_id", contaId).eq("owner_id", uid),
+    db.from("contas_arquivos").select("path").eq("conta_id", contaId).eq("owner_id", uid),
+  ]);
+  const arquivos = [...(pags ?? []).map((p: any) => p.comprovante_path), ...(anexos ?? []).map((a: any) => a.path)].filter(Boolean);
   const { error } = await db.from("contas").delete().eq("id", contaId).eq("owner_id", uid);
   if (error) return { erro: "Não foi possível apagar a conta." };
   if (arquivos.length) await db.storage.from("arquivos").remove(arquivos);
+  atualizar();
+  return { ok: true };
+}
+
+/** Boleto ou nota da conta, guardado no mês (contas que repetem têm um por mês). */
+export async function anexarArquivoConta(contaId: string, mes: string, path: string, nome: string): Promise<Resultado> {
+  const { db, uid, conta } = await contaDela(contaId);
+  if (!conta) return { erro: "Conta não encontrada." };
+  if (!path.startsWith(`${uid}/`)) return { erro: "Arquivo inválido." };
+  const m = lerMes(mes, { ano: 0, mes: 0 });
+  if (!m.ano) return { erro: "Mês inválido." };
+  const { error } = await db.from("contas_arquivos").insert({ owner_id: uid, conta_id: contaId, referencia: referencia(m), path, nome: nome.slice(0, 200) });
+  if (error) {
+    await db.storage.from("arquivos").remove([path]);
+    return { erro: "Não foi possível anexar o arquivo." + detalhe(error) };
+  }
+  atualizar();
+  return { ok: true };
+}
+
+export async function removerArquivoConta(arquivoId: string): Promise<Resultado> {
+  const { db, uid } = await contexto();
+  const { data } = await db.from("contas_arquivos").delete().eq("id", arquivoId).eq("owner_id", uid).select("path").maybeSingle();
+  if (data?.path) await db.storage.from("arquivos").remove([data.path]);
   atualizar();
   return { ok: true };
 }

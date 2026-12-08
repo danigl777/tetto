@@ -216,3 +216,4 @@ create policy "arquivos do dono" on storage.objects for all
 -- supabase/migracoes/006_avisos_resolvidos.sql
 -- supabase/migracoes/007_enquadramento_foto.sql
 -- supabase/migracoes/008_contas.sql
+-- supabase/migracoes/009_arquivos_contas.sql

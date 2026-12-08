@@ -6,7 +6,7 @@ import Janela from "@/components/Janela";
 import Ver from "@/components/Ver";
 import FormConta, { type Inq } from "@/components/FormConta";
 import { subir } from "@/components/EnviarArquivo";
-import { desfazerPagamento, encerrarConta, pagarConta, type DadosConta } from "@/app/actions/contas";
+import { anexarArquivoConta, desfazerPagamento, encerrarConta, pagarConta, removerArquivoConta, type DadosConta } from "@/app/actions/contas";
 import { brl, dataBR } from "@/lib/formatar";
 
 export type DadosLinhaConta = {
@@ -15,6 +15,7 @@ export type DadosLinhaConta = {
   vencimento: string;
   situacao: "pago" | "atrasado" | "aberto";
   pago: { valor: number; em: string; comprovanteUrl: string | null } | null;
+  arquivos: { id: string; nome: string; url: string | null }[];
 };
 
 const SELOS = { pago: ["ok", "Pago"], atrasado: ["atraso", "Atrasado"], aberto: ["aberto", "Em aberto"] } as const;
@@ -28,6 +29,36 @@ export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinha
   const c = d.conta;
   const [selo, rotulo] = SELOS[d.situacao];
   const doInquilino = c.origem === "inquilino";
+  const [enviando, setEnviando] = useState(false);
+  const seletor = useRef<HTMLInputElement>(null);
+
+  async function anexar(e: React.ChangeEvent<HTMLInputElement>) {
+    const lista = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!lista.length) return;
+    setErro(null);
+    setEnviando(true);
+    try {
+      for (const f of lista) {
+        const path = await subir(f, "contas");
+        const r = await anexarArquivoConta(c.id, mes, path, f.name);
+        if ("erro" in r && r.erro) throw new Error(r.erro);
+      }
+      router.refresh();
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : "Erro ao enviar.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  function tirarArquivo(id: string, nome: string) {
+    if (!window.confirm(`Tirar o arquivo "${nome}"?`)) return;
+    iniciar(async () => {
+      await removerArquivoConta(id);
+      router.refresh();
+    });
+  }
 
   function desfazer() {
     if (!window.confirm("Desfazer o pagamento deste mês?")) return;
@@ -68,6 +99,16 @@ export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinha
           <span><span className="sutil">{doInquilino ? "Pago pelo inquilino em " : "Pago em "}</span><b>{dataBR(d.pago.em)}</b> · {brl(d.pago.valor)}</span>
         )}
       </div>
+      {d.arquivos.length > 0 && (
+        <div className="anexos-conta">
+          {d.arquivos.map((a) => (
+            <span key={a.id} className="anexo-chip">
+              <Ver href={a.url ?? undefined} titulo={a.nome} className="link">{a.nome}</Ver>
+              <button type="button" aria-label="Tirar arquivo" onClick={() => tirarArquivo(a.id, a.nome)} disabled={pendente}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
       {c.obs && <p className="sutil" style={{ margin: "-4px 0 12px", fontSize: 14 }}>{c.obs}</p>}
       <div className="aluguel-acoes">
         {d.pago ? (
@@ -82,12 +123,16 @@ export default function LinhaConta({ d, mes, hoje, inquilinos }: { d: DadosLinha
             {doInquilino ? "Inquilino pagou" : "Marcar como paga"}
           </button>
         )}
+        <input ref={seletor} type="file" accept="application/pdf,image/*" multiple hidden onChange={anexar} />
+        <button type="button" className="botao secundario pequeno" onClick={() => seletor.current?.click()} disabled={pendente || enviando}>
+          {enviando ? "Enviando…" : "Boleto/nota"}
+        </button>
         <button type="button" className="botao secundario pequeno" onClick={() => setEditando(true)} disabled={pendente}>Editar</button>
         <button type="button" className="link-discreto" onClick={encerrar} disabled={pendente}>{c.repeteMensal ? "Parar de repetir" : "Apagar"}</button>
       </div>
       {erro && <div className="aviso erro" style={{ marginTop: 12, marginBottom: 0 }}>{erro}</div>}
       {pagando && <Pagar d={d} mes={mes} hoje={hoje} fechar={() => setPagando(false)} />}
-      {editando && <FormConta inicial={c} inquilinos={inquilinos} hoje={hoje} fechar={() => setEditando(false)} />}
+      {editando && <FormConta inicial={c} inquilinos={inquilinos} hoje={hoje} mes={mes} fechar={() => setEditando(false)} />}
     </div>
   );
 }
