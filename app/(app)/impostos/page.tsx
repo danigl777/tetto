@@ -17,7 +17,7 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
   // venda de terreno: calculada à parte, pela data do recebimento (sem a migração 015, vem vazio)
   const { data: vRaw } = await db
     .from("vendas_parcelas")
-    .select("numero, valor, valor_pago, recebida_em, vendas(descricao, aliquota_pct)")
+    .select("*, vendas(descricao, aliquota_pct)")
     .eq("owner_id", uid)
     .gte("recebida_em", iso(m.ano, m.mes, 1))
     .lte("recebida_em", iso(m.ano, m.mes, diasNoMes(m.ano, m.mes)))
@@ -26,11 +26,15 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
     const v = Array.isArray(x.vendas) ? x.vendas[0] : x.vendas;
     const valor = Number(x.valor_pago ?? x.valor);
     const aliq = v?.aliquota_pct != null ? Number(v.aliquota_pct) : null;
-    return { descricao: v?.descricao ?? "Venda", numero: x.numero as number, data: x.recebida_em as string, valor, aliq, imposto: aliq != null ? Math.round(valor * aliq) / 100 : null };
+    return { descricao: v?.descricao ?? "Venda", numero: x.numero as number, data: x.recebida_em as string, valor, aliq, imposto: x.imposto_valor != null ? Number(x.imposto_valor) : aliq != null ? Math.round(valor * aliq) / 100 : null, pagoEm: (x.imposto_pago_em ?? null) as string | null };
   });
   const vTotal = vendas.reduce((a, x) => a + x.valor, 0);
   const vImposto = vendas.reduce((a, x) => a + (x.imposto ?? 0), 0);
-  const semAliq = vendas.some((x) => x.aliq == null);
+  const semAliq = vendas.some((x) => x.aliq == null && x.imposto == null);
+  // IRPJ/CSLL trimestral da venda que vence ou foi pago neste mês (sem a migração 016, vem vazio)
+  const ini = iso(m.ano, m.mes, 1), fim = iso(m.ano, m.mes, diasNoMes(m.ano, m.mes));
+  const { data: irRaw } = await db.from("vendas_irpj").select("referencia, valor, vencimento, pago_em").eq("owner_id", uid);
+  const irpj = ((irRaw ?? []) as any[]).filter((x) => (x.vencimento >= ini && x.vencimento <= fim) || (x.pago_em >= ini && x.pago_em <= fim));
 
   const csv: (string | number)[][] = [
     ["Inquilino", "Imóvel", "Aluguel de", "Data do pagamento", "Valor recebido"],
@@ -47,6 +51,7 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
           ["Venda", "Parcela", "Alíquota", "Data do recebimento", "Valor recebido", "Imposto"],
           ...vendas.map((x) => [x.descricao, x.numero, x.aliq != null ? num(x.aliq) + "%" : "definir", dataBR(x.data), num(x.valor), x.imposto != null ? num(x.imposto) : ""]),
           ["", "", "", "Total venda", num(vTotal), num(vImposto)],
+          ...irpj.map((x) => ["IRPJ/CSLL " + x.referencia, "", "", x.pago_em ? "pago " + dataBR(x.pago_em) : "vence " + dataBR(x.vencimento), "", num(Number(x.valor))]),
         ]
       : []),
   ];
@@ -112,7 +117,10 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
             )}
           </div>
           <div className="linha"><span>Recebido</span><b>{brl(vTotal)}</b></div>
-          <div className="linha"><span>Imposto {vendas[0]?.aliq != null ? `(${String(vendas[0].aliq).replace(".", ",")}%)` : ""}</span><b className="texto-atraso">{brl(vImposto)}</b></div>
+          <div className="linha"><span>PIS/COFINS {vendas[0]?.aliq != null ? `(${String(vendas[0].aliq).replace(".", ",")}%)` : ""}{vendas.length > 0 && vendas.every((x) => x.pagoEm) ? " · pago" : ""}</span><b className="texto-atraso">{brl(vImposto)}</b></div>
+          {irpj.map((x, i) => (
+            <div key={i} className="linha"><span>IRPJ/CSLL {x.referencia}{x.pago_em ? " · pago" : ""}</span><b className="texto-atraso">{brl(Number(x.valor))}</b></div>
+          ))}
           {semAliq && <p className="sutil" style={{ fontSize: 12.5, margin: 0 }}>Defina a alíquota em <a href="/vendas" className="link">Venda de terreno</a> (Editar venda).</p>}
         </div>
       </div>

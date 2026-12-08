@@ -926,11 +926,35 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .link-acordo { color: inherit; text-decoration: none; } .link-acordo:hover { text-decoration: underline; }
 
 /* venda de terreno */
-.venda-col { flex: 1; min-height: 0; }
+.venda-grade { display: grid; gap: 12px; }
+.venda-lado { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
+.venda-num { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-weight: 700; }
+.venda-corretores { display: flex; flex-direction: column; gap: 6px; }
+.venda-corretor { display: flex; gap: 6px; align-items: center; }
+.venda-corretor input:first-child { flex: 1; min-width: 0; }
+.venda-corretor input:nth-child(2) { width: 64px; }
+.venda-tabela .botao { padding: 3px 10px; font-size: 12px; }
+.venda-tabela td { overflow: hidden; }
+.venda-tot { font-size: 12.5px; padding-left: 10px !important; }
+.venda-lado .ficha-cab .botao { padding: 4px 10px; font-size: 12px; }
+.chip-pg { border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; border: 1px solid var(--linha); background: transparent; color: var(--cinza); font-family: inherit; }
+.chip-pg.pago { background: var(--verde-bg); color: var(--verde); border-color: transparent; }
+.chip-pg.devido { border-color: var(--ouro); color: var(--texto); background: rgba(184, 146, 58, .12); }
+.chip-pg:hover:not(:disabled) { filter: brightness(.96); }
+@media (min-width: 960px) {
+  .venda-grade { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 250px; }
+  .venda-grade > .ficha-col { min-height: 0; }
+  .venda-irpj { flex: 1; min-height: 0; }
+}
 .venda-troca { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .venda-troca a { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--linha); color: inherit; text-decoration: none; }
 .venda-troca a.ativo { background: var(--texto); color: #fff; border-color: transparent; }
-.venda-tabela { table-layout: fixed; width: 100%; font-size: 13.5px; }
+.venda-tabela { table-layout: fixed; width: 100%; min-width: 0; font-size: 13px; }
+.venda-tabela td, .venda-tabela th { padding-left: 6px !important; padding-right: 6px !important; }
+.venda-tabela th { letter-spacing: .04em; }
+.venda-tabela td .botao { white-space: nowrap; }
+.venda-tabela th { font-size: 11px; }
+.venda-tabela th .corta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .venda-tabela td, .venda-tabela th { padding-top: 6px; padding-bottom: 6px; vertical-align: middle; }
 .venda-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .venda-acoes .botao { padding: 4px 12px; font-size: 12.5px; }

@@ -4,14 +4,24 @@ import { useRef, useState, useTransition } from "react";
 import Janela from "@/components/Janela";
 import Ver from "@/components/Ver";
 import { subir } from "@/components/EnviarArquivo";
-import { baixarParcelaVenda, comissaoParcela, desfazerParcelaVenda, editarParcelaVenda, excluirParcelaVenda, excluirVenda, salvarVenda } from "@/app/actions/vendas";
-import { brl, dataBR } from "@/lib/formatar";
+import {
+  baixarParcelaVenda, comissaoCorretor, desfazerParcelaVenda, editarParcelaVenda, excluirIrpj, excluirParcelaVenda, excluirVenda,
+  impostoParcelaVenda, pagarIrpj, salvarIrpj, salvarVenda, type Comissionado,
+} from "@/app/actions/vendas";
+import { brl, dataBR, nomeCurto } from "@/lib/formatar";
+import { impostoDa, parteDe } from "@/lib/vendas";
 
 const paraNumero = (t: string) => Number(t.replace(/\./g, "").replace(",", "."));
 const paraTexto = (v?: number | null) => (v != null && v !== 0 ? v.toFixed(2).replace(".", ",") : "");
 const pctTexto = (v?: number | null) => (v != null ? String(v).replace(".", ",") : "");
+const sem = (v: number) => brl(v).replace(/R\$\s?/, "");
+const soNum = (t: string) => t.replace(/[^\d,.]/g, "");
+type Res = { ok: true } | { erro: string };
 
-export type Venda = { id: string; descricao: string; comprador: string | null; totalParcelas: number | null; comissaoPct: number | null; comissionado: string | null; aliquotaPct: number | null; obs: string | null };
+export type Venda = {
+  id: string; descricao: string; comprador: string | null; totalParcelas: number | null; comissaoPct: number | null;
+  comissionado: string | null; aliquotaPct: number | null; obs: string | null; valorTotal: number | null; comissionados: Comissionado[];
+};
 export type ParcelaVenda = {
   id: string;
   numero: number;
@@ -21,8 +31,11 @@ export type ParcelaVenda = {
   valorPago: number | null;
   comprovanteUrl: string | null;
   comissaoValor: number | null;
-  comissaoPagaEm: string | null;
+  comissaoPaga: Record<string, string>;
+  impostoValor: number | null;
+  impostoPagoEm: string | null;
 };
+export type Irpj = { id: string; referencia: string; valor: number; vencimento: string | null; pagoEm: string | null };
 
 /* ---------- cadastro / edição ---------- */
 export function BotaoVenda({ inicial, hoje, rotulo, classe = "botao pequeno" }: { inicial?: Venda; hoje: string; rotulo: string; classe?: string }) {
@@ -38,10 +51,13 @@ export function BotaoVenda({ inicial, hoje, rotulo, classe = "botao pequeno" }: 
 function FormVenda({ inicial, hoje, fechar }: { inicial?: Venda; hoje: string; fechar: () => void }) {
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
   const [comprador, setComprador] = useState(inicial?.comprador ?? "");
+  const [valorTotal, setValorTotal] = useState(paraTexto(inicial?.valorTotal));
   const [totalParcelas, setTotalParcelas] = useState(inicial?.totalParcelas ? String(inicial.totalParcelas) : "");
   const [comissaoPct, setComissaoPct] = useState(pctTexto(inicial?.comissaoPct));
-  const [comissionado, setComissionado] = useState(inicial?.comissionado ?? "");
-  const [aliquota, setAliquota] = useState(pctTexto(inicial?.aliquotaPct));
+  const [corretores, setCorretores] = useState<{ nome: string; pct: string }[]>(
+    inicial?.comissionados?.length ? inicial.comissionados.map((c) => ({ nome: c.nome, pct: pctTexto(c.pct) })) : [{ nome: inicial?.comissionado ?? "", pct: "100" }],
+  );
+  const [aliquota, setAliquota] = useState(inicial ? pctTexto(inicial.aliquotaPct) : "3,65");
   const [obs, setObs] = useState(inicial?.obs ?? "");
   const [primeiroNumero, setPrimeiroNumero] = useState("1");
   const [quantidade, setQuantidade] = useState("");
@@ -50,6 +66,7 @@ function FormVenda({ inicial, hoje, fechar }: { inicial?: Venda; hoje: string; f
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   const num = (t: string) => (t.trim() ? Number(t.replace(",", ".")) : null);
+  const mudar = (i: number, campo: "nome" | "pct", v: string) => setCorretores((cs) => cs.map((c, k) => (k === i ? { ...c, [campo]: v } : c)));
 
   function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -59,9 +76,11 @@ function FormVenda({ inicial, hoje, fechar }: { inicial?: Venda; hoje: string; f
         id: inicial?.id,
         descricao,
         comprador,
+        valorTotal: valorTotal ? paraNumero(valorTotal) : null,
         totalParcelas: num(totalParcelas),
         comissaoPct: num(comissaoPct),
-        comissionado,
+        comissionados: corretores.filter((c) => c.nome.trim()).map((c) => ({ nome: c.nome, pct: num(c.pct) ?? 0 })),
+        comissionado: corretores[0]?.nome ?? null,
         aliquotaPct: num(aliquota),
         obs,
         restantes: inicial || !quantidade ? null : { primeiroNumero: Number(primeiroNumero) || 1, quantidade: Number(quantidade), valor: paraNumero(valor), primeiroVencimento: primeiroVenc },
@@ -83,6 +102,10 @@ function FormVenda({ inicial, hoje, fechar }: { inicial?: Venda; hoje: string; f
             <label htmlFor="vd-comp">Comprador</label>
             <input id="vd-comp" value={comprador} onChange={(e) => setComprador(e.target.value)} />
           </div>
+          <div className="campo">
+            <label htmlFor="vd-vt">Valor da venda (R$)</label>
+            <input id="vd-vt" inputMode="decimal" value={valorTotal} onChange={(e) => setValorTotal(soNum(e.target.value))} placeholder="ex.: 1.300.000,00" />
+          </div>
           {!inicial && (
             <>
               <div className="campo">
@@ -91,7 +114,7 @@ function FormVenda({ inicial, hoje, fechar }: { inicial?: Venda; hoje: string; f
               </div>
               <div className="campo">
                 <label htmlFor="vd-v">Valor da parcela (R$)</label>
-                <input id="vd-v" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value.replace(/[^\d,.]/g, ""))} required />
+                <input id="vd-v" inputMode="decimal" value={valor} onChange={(e) => setValor(soNum(e.target.value))} required />
               </div>
               <div className="campo">
                 <label htmlFor="vd-pv">Próxima parcela vence</label>
@@ -100,30 +123,39 @@ function FormVenda({ inicial, hoje, fechar }: { inicial?: Venda; hoje: string; f
               <div className="campo">
                 <label htmlFor="vd-pn">Nº da próxima parcela</label>
                 <input id="vd-pn" type="number" min={1} value={primeiroNumero} onChange={(e) => setPrimeiroNumero(e.target.value)} />
-                <span className="sutil dica">Ex.: 13, se já recebeu 12</span>
               </div>
             </>
           )}
           <div className="campo">
-            <label htmlFor="vd-tot">Total de parcelas do contrato</label>
-            <input id="vd-tot" type="number" min={1} value={totalParcelas} onChange={(e) => setTotalParcelas(e.target.value)} placeholder="ex.: 40" />
+            <label htmlFor="vd-tot">Total de parcelas</label>
+            <input id="vd-tot" type="number" min={1} value={totalParcelas} onChange={(e) => setTotalParcelas(e.target.value)} placeholder="ex.: 12" />
           </div>
           <div className="campo">
-            <label htmlFor="vd-ali">Imposto sobre a venda (%)</label>
-            <input id="vd-ali" inputMode="decimal" value={aliquota} onChange={(e) => setAliquota(e.target.value.replace(/[^\d,.]/g, ""))} placeholder="ex.: 5,93" />
-            <span className="sutil dica">Calculado à parte, em Impostos</span>
+            <label htmlFor="vd-ali">PIS/COFINS da venda (%)</label>
+            <input id="vd-ali" inputMode="decimal" value={aliquota} onChange={(e) => setAliquota(soNum(e.target.value))} placeholder="3,65" />
           </div>
           <div className="campo">
-            <label htmlFor="vd-cp">Comissão (% da parcela)</label>
-            <input id="vd-cp" inputMode="decimal" value={comissaoPct} onChange={(e) => setComissaoPct(e.target.value.replace(/[^\d,.]/g, ""))} placeholder="ex.: 6" />
-          </div>
-          <div className="campo">
-            <label htmlFor="vd-cq">Comissão para</label>
-            <input id="vd-cq" value={comissionado} onChange={(e) => setComissionado(e.target.value)} placeholder="corretor / imobiliária" />
+            <label htmlFor="vd-cp">Comissão (% de cada parcela)</label>
+            <input id="vd-cp" inputMode="decimal" value={comissaoPct} onChange={(e) => setComissaoPct(soNum(e.target.value))} placeholder="ex.: 6" />
           </div>
           <div className="campo">
             <label htmlFor="vd-obs">Observação</label>
             <input id="vd-obs" value={obs} onChange={(e) => setObs(e.target.value)} />
+          </div>
+          <div className="campo g2">
+            <label>Divisão da comissão</label>
+            <div className="venda-corretores">
+              {corretores.map((c, i) => (
+                <div key={i} className="venda-corretor">
+                  <input aria-label="Nome" value={c.nome} onChange={(e) => mudar(i, "nome", e.target.value)} placeholder="Nome do corretor" />
+                  <input aria-label="%" inputMode="decimal" value={c.pct} onChange={(e) => mudar(i, "pct", soNum(e.target.value))} placeholder="%" />
+                  <span className="sutil">%</span>
+                  {corretores.length > 1 && <button type="button" className="link sutil" onClick={() => setCorretores((cs) => cs.filter((_, k) => k !== i))}>tirar</button>}
+                </div>
+              ))}
+              {corretores.length < 6 && <button type="button" className="link" onClick={() => setCorretores((cs) => [...cs, { nome: "", pct: "" }])}>+ corretor</button>}
+            </div>
+            <span className="sutil dica">A soma precisa dar 100%. Ex.: 50, 25 e 25.</span>
           </div>
         </div>
         {erro && <div className="aviso erro">{erro}</div>}
@@ -156,14 +188,17 @@ export function ApagarVenda({ id }: { id: string }) {
 }
 
 /* ---------- parcelas ---------- */
-export function TabelaParcelasVenda({ parcelas, total, hoje, comissionado }: { parcelas: ParcelaVenda[]; total: number | null; hoje: string; comissionado: string | null }) {
+type Marcar = { titulo: string; sub?: string; valor?: number | null; rotuloValor?: string; salvar: (valor: number | null, data: string) => Promise<Res> };
+
+export function TabelaParcelasVenda({ parcelas, total, hoje, corretores, aliquota }: { parcelas: ParcelaVenda[]; total: number | null; hoje: string; corretores: Comissionado[]; aliquota: number | null }) {
   const [baixando, setBaixando] = useState<ParcelaVenda | null>(null);
-  const [comissao, setComissao] = useState<ParcelaVenda | null>(null);
   const [editando, setEditando] = useState<ParcelaVenda | null>(null);
+  const [marcando, setMarcando] = useState<Marcar | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   const rot = (n: number) => (total ? `${n} de ${total}` : `${n}ª`);
-  const agir = (msg: string, f: () => Promise<{ ok: true } | { erro: string }>) => {
+  const curto = (n: number) => (total ? `${n}/${total}` : `${n}ª`);
+  const agir = (msg: string, f: () => Promise<Res>) => {
     if (!window.confirm(msg)) return;
     setErro(null);
     iniciar(async () => {
@@ -171,64 +206,126 @@ export function TabelaParcelasVenda({ parcelas, total, hoje, comissionado }: { p
       if ("erro" in r) setErro(r.erro);
     });
   };
+  const soma = (f: (p: ParcelaVenda) => number) => parcelas.reduce((t, p) => t + f(p), 0);
+  const cs = corretores.length ? corretores : [{ nome: "Comissão", pct: 100 }];
+
   return (
     <>
       {erro && <div className="aviso erro">{erro}</div>}
       <table className="tabela planilha venda-tabela">
-        <colgroup><col style={{ width: 80 }} /><col style={{ width: 110 }} /><col style={{ width: 120 }} /><col /><col style={{ width: 120 }} /><col /></colgroup>
         <thead>
-          <tr><th>Parcela</th><th>Vencimento</th><th className="num">Valor</th><th>Recebimento</th><th className="num">Comissão</th><th>Comissão paga</th></tr>
+          <tr>
+            <th style={{ width: 46 }}>Parc.</th>
+            <th style={{ width: 70 }}>Vence</th>
+            <th className="num" style={{ width: 92 }}>Valor</th>
+            <th style={{ width: 84 }}>Recebida</th>
+            <th className="num" style={{ width: 78 }}>Comissão</th>
+            {cs.map((c, i) => <th key={i} title={`${c.nome} · ${pctTexto(c.pct)}% da comissão`}><span className="corta">{nomeCurto(c.nome, 14)}</span></th>)}
+            <th>PIS/COFINS</th>
+          </tr>
         </thead>
         <tbody>
           {parcelas.map((p) => {
             const atrasada = !p.recebidaEm && p.vencimento < hoje;
+            const imp = impostoDa(p, aliquota);
             return (
               <tr key={p.id}>
-                <td><b>{rot(p.numero)}</b></td>
-                <td>{dataBR(p.vencimento)}</td>
-                <td className="num">{brl(p.recebidaEm ? p.valorPago ?? p.valor : p.valor)}</td>
+                <td><button type="button" className="link-forte venda-num" title="Editar parcela" onClick={() => setEditando(p)}>{curto(p.numero)}</button></td>
+                <td className={atrasada ? "texto-atraso" : ""}>{dataBR(p.vencimento).slice(0, 6) + dataBR(p.vencimento).slice(8)}</td>
+                <td className="num">{sem(p.valorPago ?? p.valor)}</td>
                 <td>
-                  <span className="venda-acoes">
-                    {p.recebidaEm ? (
-                      <>
-                        <span className="selo ok">Recebida {dataBR(p.recebidaEm).slice(0, 5)}</span>
-                        {p.comprovanteUrl && <Ver href={p.comprovanteUrl} titulo={`Comprovante · parcela ${rot(p.numero)}`} className="link">comprovante</Ver>}
-                        <button type="button" className="link sutil" disabled={pendente} onClick={() => agir("Desfazer o recebimento?", () => desfazerParcelaVenda(p.id))}>desfazer</button>
-                      </>
-                    ) : (
-                      <>
-                        <span className={`selo ${atrasada ? "atraso" : "aberto"}`}>{atrasada ? "Atrasada" : "A receber"}</span>
-                        <button type="button" className="botao pequeno" disabled={pendente} onClick={() => setBaixando(p)}>Dar baixa</button>
-                        <button type="button" className="link sutil" disabled={pendente} onClick={() => setEditando(p)}>editar</button>
-                        <button type="button" className="link sutil" disabled={pendente} onClick={() => agir(`Apagar a parcela ${rot(p.numero)}?`, () => excluirParcelaVenda(p.id))}>apagar</button>
-                      </>
-                    )}
-                  </span>
+                  {p.recebidaEm ? (
+                    <span className="venda-acoes">
+                      <span className="selo ok">{dataBR(p.recebidaEm).slice(0, 5)}</span>
+                      {p.comprovanteUrl && <Ver href={p.comprovanteUrl} titulo={`Comprovante · parcela ${rot(p.numero)}`} className="link">ver</Ver>}
+                    </span>
+                  ) : (
+                    <button type="button" className="botao pequeno" disabled={pendente} onClick={() => setBaixando(p)}>Dar baixa</button>
+                  )}
                 </td>
-                <td className="num">{p.comissaoValor != null ? brl(p.comissaoValor) : "—"}</td>
+                <td className="num">{p.comissaoValor != null ? sem(p.comissaoValor) : "—"}</td>
+                {cs.map((c, i) => {
+                  const pago = p.comissaoPaga[String(i)];
+                  const v = parteDe(p, c);
+                  return (
+                    <td key={i}>
+                      <Chip
+                        pago={pago}
+                        valor={v}
+                        devido={!!p.recebidaEm}
+                        disabled={pendente || p.comissaoValor == null}
+                        onPago={() => agir(`Desfazer o pagamento da comissão de ${c.nome}?`, () => comissaoCorretor(p.id, i, null))}
+                        onPagar={() => setMarcando({ titulo: `Comissão de ${c.nome}`, sub: `Parcela ${rot(p.numero)} · ${brl(v)}`, salvar: (_, d) => comissaoCorretor(p.id, i, d) })}
+                      />
+                    </td>
+                  );
+                })}
                 <td>
-                  <span className="venda-acoes">
-                    {p.comissaoPagaEm ? (
-                      <>
-                        <span className="selo ok">Paga {dataBR(p.comissaoPagaEm).slice(0, 5)}</span>
-                        <button type="button" className="link sutil" disabled={pendente} onClick={() => agir("Desfazer o pagamento da comissão?", () => comissaoParcela(p.id, null, null))}>desfazer</button>
-                      </>
-                    ) : p.comissaoValor ? (
-                      <button type="button" className="botao secundario pequeno" disabled={pendente} onClick={() => setComissao(p)}>Pagar comissão</button>
-                    ) : (
-                      <span className="sutil">—</span>
-                    )}
-                  </span>
+                  <Chip
+                    pago={p.impostoPagoEm}
+                    valor={imp}
+                    devido={!!p.recebidaEm}
+                    disabled={pendente}
+                    onPago={() => agir("Desfazer o pagamento do PIS/COFINS desta parcela?", () => impostoParcelaVenda(p.id, null, null))}
+                    onPagar={() => setMarcando({ titulo: "PIS/COFINS da parcela", sub: `Parcela ${rot(p.numero)}${p.recebidaEm ? ` · recebida ${dataBR(p.recebidaEm)}` : ""}`, valor: imp, rotuloValor: "Valor da guia (R$)", salvar: (v, d) => impostoParcelaVenda(p.id, v, d) })}
+                  />
                 </td>
               </tr>
             );
           })}
         </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={2}><b>Total</b></td>
+            <td className="num"><b>{brl(soma((p) => p.valorPago ?? p.valor)).replace(/R\$\s?/, "")}</b></td>
+            <td />
+            <td className="num"><b>{sem(soma((p) => p.comissaoValor ?? 0))}</b></td>
+            {cs.map((c, i) => <td key={i} className="venda-tot"><b>{sem(soma((p) => parteDe(p, c)))}</b></td>)}
+            <td className="venda-tot"><b>{sem(soma((p) => impostoDa(p, aliquota) ?? 0))}</b></td>
+          </tr>
+        </tfoot>
       </table>
       {baixando && <BaixaVenda p={baixando} titulo={`Parcela ${rot(baixando.numero)}`} hoje={hoje} fechar={() => setBaixando(null)} />}
-      {comissao && <PagarComissao p={comissao} titulo={`Comissão da parcela ${rot(comissao.numero)}`} para={comissionado} hoje={hoje} fechar={() => setComissao(null)} />}
       {editando && <EditarParcela p={editando} titulo={`Parcela ${rot(editando.numero)}`} fechar={() => setEditando(null)} />}
+      {marcando && <MarcarPago m={marcando} hoje={hoje} fechar={() => setMarcando(null)} />}
     </>
+  );
+}
+
+function Chip({ pago, valor, devido, disabled, onPago, onPagar }: { pago: string | null | undefined; valor: number | null; devido: boolean; disabled?: boolean; onPago: () => void; onPagar: () => void }) {
+  if (valor == null) return <span className="sutil">—</span>;
+  const v = brl(valor).replace(/R\$\s?/, "");
+  if (pago) return <button type="button" className="chip-pg pago" disabled={disabled} title={`${brl(valor)} · pago em ${dataBR(pago)} · clique para desfazer`} onClick={onPago}>✓ {v}</button>;
+  return <button type="button" className={`chip-pg ${devido ? "devido" : "futuro"}`} disabled={disabled} title={`${brl(valor)} · ${devido ? "a pagar" : "parcela ainda não recebida"} · clique para marcar como pago`} onClick={onPagar}>{v}</button>;
+}
+
+function MarcarPago({ m, hoje, fechar }: { m: Marcar; hoje: string; fechar: () => void }) {
+  const [valor, setValor] = useState(paraTexto(m.valor));
+  const [data, setData] = useState(hoje);
+  const [erro, setErro] = useState<string | null>(null);
+  const [pendente, iniciar] = useTransition();
+  function confirmar(e: React.FormEvent) {
+    e.preventDefault();
+    iniciar(async () => {
+      const r = await m.salvar(m.rotuloValor && valor ? paraNumero(valor) : null, data);
+      if ("erro" in r) return setErro(r.erro);
+      fechar();
+    });
+  }
+  return (
+    <Janela titulo={m.titulo} rotulo="Marcar como pago" sub={m.sub} fechar={fechar} travada={pendente}>
+      <form onSubmit={confirmar}>
+        <div className="duas-colunas">
+          {m.rotuloValor && <div className="campo"><label htmlFor="mp-v">{m.rotuloValor}</label><input id="mp-v" inputMode="decimal" value={valor} onChange={(e) => setValor(soNum(e.target.value))} /></div>}
+          <div className="campo"><label htmlFor="mp-d">Data do pagamento</label><input id="mp-d" type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
+        </div>
+        {erro && <div className="aviso erro">{erro}</div>}
+        <div className="janela-acoes">
+          <button type="button" className="botao secundario pequeno" onClick={fechar} disabled={pendente}>Cancelar</button>
+          <button className="botao pequeno" disabled={pendente}>{pendente ? "Salvando…" : "Confirmar"}</button>
+        </div>
+      </form>
+    </Janela>
   );
 }
 
@@ -278,58 +375,113 @@ function BaixaVenda({ p, titulo, hoje, fechar }: { p: ParcelaVenda; titulo: stri
   );
 }
 
-function PagarComissao({ p, titulo, para, hoje, fechar }: { p: ParcelaVenda; titulo: string; para: string | null; hoje: string; fechar: () => void }) {
-  const [valor, setValor] = useState(paraTexto(p.comissaoValor));
-  const [data, setData] = useState(hoje);
+function EditarParcela({ p, titulo, fechar }: { p: ParcelaVenda; titulo: string; fechar: () => void }) {
+  const [valor, setValor] = useState(paraTexto(p.valor));
+  const [venc, setVenc] = useState(p.vencimento);
+  const [comissao, setComissao] = useState(paraTexto(p.comissaoValor));
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
-  function confirmar(e: React.FormEvent) {
-    e.preventDefault();
+  const rodar = (f: () => Promise<Res>) =>
     iniciar(async () => {
-      const r = await comissaoParcela(p.id, paraNumero(valor), data);
+      const r = await f();
       if ("erro" in r) return setErro(r.erro);
       fechar();
     });
-  }
   return (
-    <Janela titulo={titulo} rotulo="Pagar comissão" sub={para ? `Para ${para}` : undefined} fechar={fechar} travada={pendente}>
-      <form onSubmit={confirmar}>
+    <Janela titulo={titulo} rotulo="Editar parcela" fechar={fechar} travada={pendente}>
+      <form onSubmit={(e) => { e.preventDefault(); rodar(() => editarParcelaVenda(p.id, venc, paraNumero(valor), comissao ? paraNumero(comissao) : null)); }}>
         <div className="duas-colunas">
-          <div className="campo"><label htmlFor="pc-v">Valor da comissão (R$)</label><input id="pc-v" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value.replace(/[^\d,.]/g, ""))} /></div>
-          <div className="campo"><label htmlFor="pc-d">Data do pagamento</label><input id="pc-d" type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
+          <div className="campo"><label htmlFor="ev-v">Valor (R$)</label><input id="ev-v" inputMode="decimal" value={valor} onChange={(e) => setValor(soNum(e.target.value))} /></div>
+          <div className="campo"><label htmlFor="ev-d">Vencimento</label><input id="ev-d" type="date" value={venc} onChange={(e) => setVenc(e.target.value)} /></div>
         </div>
+        <div className="campo"><label htmlFor="ev-c">Comissão total da parcela (R$)</label><input id="ev-c" inputMode="decimal" value={comissao} onChange={(e) => setComissao(soNum(e.target.value))} /></div>
         {erro && <div className="aviso erro">{erro}</div>}
         <div className="janela-acoes">
+          {p.recebidaEm ? (
+            <button type="button" className="link sutil" disabled={pendente} onClick={() => window.confirm("Desfazer o recebimento desta parcela?") && rodar(() => desfazerParcelaVenda(p.id))}>Desfazer recebimento</button>
+          ) : (
+            <button type="button" className="link sutil" disabled={pendente} onClick={() => window.confirm("Apagar esta parcela?") && rodar(() => excluirParcelaVenda(p.id))}>Apagar parcela</button>
+          )}
+          <span style={{ flex: 1 }} />
           <button type="button" className="botao secundario pequeno" onClick={fechar} disabled={pendente}>Cancelar</button>
-          <button className="botao pequeno" disabled={pendente}>{pendente ? "Salvando…" : "Confirmar"}</button>
+          <button className="botao pequeno" disabled={pendente}>{pendente ? "Salvando…" : "Salvar"}</button>
         </div>
       </form>
     </Janela>
   );
 }
 
-function EditarParcela({ p, titulo, fechar }: { p: ParcelaVenda; titulo: string; fechar: () => void }) {
-  const [valor, setValor] = useState(paraTexto(p.valor));
-  const [venc, setVenc] = useState(p.vencimento);
+/* ---------- IRPJ/CSLL trimestral ---------- */
+export function ListaIrpj({ vendaId, itens, hoje }: { vendaId: string; itens: Irpj[]; hoje: string }) {
+  const [form, setForm] = useState<Irpj | "novo" | null>(null);
+  const [marcando, setMarcando] = useState<Marcar | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
-  function salvar(e: React.FormEvent) {
-    e.preventDefault();
+  const agir = (msg: string, f: () => Promise<Res>) => {
+    if (!window.confirm(msg)) return;
     iniciar(async () => {
-      const r = await editarParcelaVenda(p.id, venc, paraNumero(valor));
+      const r = await f();
+      if ("erro" in r) setErro(r.erro);
+    });
+  };
+  return (
+    <>
+      <div className="ficha-cab"><span className="rotulo">IRPJ/CSLL (trimestral)</span><button type="button" className="botao secundario pequeno" style={{ whiteSpace: "nowrap" }} onClick={() => setForm("novo")}>+ Lançar</button></div>
+      {erro && <div className="aviso erro">{erro}</div>}
+      {itens.length === 0 ? (
+        <p className="sutil ficha-vazio">Nenhum lançamento.</p>
+      ) : (
+        <ul className="ficha-lista">
+          {itens.map((x) => (
+            <li key={x.id}>
+              <span className="ficha-item">
+                <button type="button" className="link-forte corta venda-num" style={{ textAlign: "left" }} title="Editar" onClick={() => setForm(x)}>{x.referencia}</button>
+                <span className="sutil">{x.vencimento ? `vence ${dataBR(x.vencimento)}` : "sem vencimento"}</span>
+              </span>
+              <Chip
+                pago={x.pagoEm}
+                valor={x.valor}
+                devido
+                disabled={pendente}
+                onPago={() => agir("Desfazer o pagamento?", () => pagarIrpj(x.id, null))}
+                onPagar={() => setMarcando({ titulo: `IRPJ/CSLL · ${x.referencia}`, sub: brl(x.valor), salvar: (_, d) => pagarIrpj(x.id, d) })}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {form && <FormIrpj vendaId={vendaId} inicial={form === "novo" ? undefined : form} fechar={() => setForm(null)} />}
+      {marcando && <MarcarPago m={marcando} hoje={hoje} fechar={() => setMarcando(null)} />}
+    </>
+  );
+}
+
+function FormIrpj({ vendaId, inicial, fechar }: { vendaId: string; inicial?: Irpj; fechar: () => void }) {
+  const [referencia, setReferencia] = useState(inicial?.referencia ?? "");
+  const [valor, setValor] = useState(paraTexto(inicial?.valor));
+  const [venc, setVenc] = useState(inicial?.vencimento ?? "");
+  const [pago, setPago] = useState(inicial?.pagoEm ?? "");
+  const [erro, setErro] = useState<string | null>(null);
+  const [pendente, iniciar] = useTransition();
+  const rodar = (f: () => Promise<Res>) =>
+    iniciar(async () => {
+      const r = await f();
       if ("erro" in r) return setErro(r.erro);
       fechar();
     });
-  }
   return (
-    <Janela titulo={titulo} rotulo="Editar parcela" fechar={fechar} travada={pendente}>
-      <form onSubmit={salvar}>
+    <Janela titulo={inicial ? "Editar IRPJ/CSLL" : "Lançar IRPJ/CSLL"} rotulo="Venda de terreno" fechar={fechar} travada={pendente}>
+      <form onSubmit={(e) => { e.preventDefault(); rodar(() => salvarIrpj({ id: inicial?.id, vendaId, referencia, valor: paraNumero(valor), vencimento: venc || null, pagoEm: pago || null })); }}>
         <div className="duas-colunas">
-          <div className="campo"><label htmlFor="ev-v">Valor (R$)</label><input id="ev-v" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value.replace(/[^\d,.]/g, ""))} /></div>
-          <div className="campo"><label htmlFor="ev-d">Vencimento</label><input id="ev-d" type="date" value={venc} onChange={(e) => setVenc(e.target.value)} /></div>
+          <div className="campo"><label htmlFor="ir-r">Referência</label><input id="ir-r" value={referencia} onChange={(e) => setReferencia(e.target.value)} placeholder="ex.: 4º trimestre/2026" required /></div>
+          <div className="campo"><label htmlFor="ir-v">Valor (R$)</label><input id="ir-v" inputMode="decimal" value={valor} onChange={(e) => setValor(soNum(e.target.value))} required /></div>
+          <div className="campo"><label htmlFor="ir-d">Vencimento</label><input id="ir-d" type="date" value={venc} onChange={(e) => setVenc(e.target.value)} /></div>
+          <div className="campo"><label htmlFor="ir-p">Pago em (se já pagou)</label><input id="ir-p" type="date" value={pago} onChange={(e) => setPago(e.target.value)} /></div>
         </div>
         {erro && <div className="aviso erro">{erro}</div>}
         <div className="janela-acoes">
+          {inicial && <button type="button" className="link sutil" disabled={pendente} onClick={() => window.confirm("Apagar este lançamento?") && rodar(() => excluirIrpj(inicial.id))}>Apagar</button>}
+          <span style={{ flex: 1 }} />
           <button type="button" className="botao secundario pequeno" onClick={fechar} disabled={pendente}>Cancelar</button>
           <button className="botao pequeno" disabled={pendente}>{pendente ? "Salvando…" : "Salvar"}</button>
         </div>
