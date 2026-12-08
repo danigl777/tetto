@@ -6,16 +6,12 @@ import { subir } from "@/components/EnviarArquivo";
 export type Anexos = {
   foto?: { path: string; nome: string };
   aditivos: { path: string; nome: string }[];
-  laudoTexto: string;
-  laudoData: string;
   laudoFotos: { path: string; nome: string }[];
 };
 
 export function anexosVazios(): Anexos {
   return {
     aditivos: [],
-    laudoTexto: "",
-    laudoData: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()),
     laudoFotos: [],
   };
 }
@@ -73,24 +69,14 @@ export default function AnexosNovos({ valor, mudar }: { valor: Anexos; mudar: (a
       </div>
 
       <div className="campo">
-        <label htmlFor="laudo_texto">Laudo de entrada</label>
-        <textarea id="laudo_texto" name="laudo_texto" rows={4} value={valor.laudoTexto} onChange={(e) => { const t = e.target.value; mudar((x) => ({ ...x, laudoTexto: t })); }} placeholder="Estado do imóvel na entrada: pintura, piso, portas, louças, chaves entregues…" />
-      </div>
-      <div className="anexos-grade">
-        <div className="campo">
-          <label htmlFor="laudo_data">Data do laudo</label>
-          <input id="laudo_data" name="laudo_data" type="date" value={valor.laudoData} onChange={(e) => { const t = e.target.value; mudar((x) => ({ ...x, laudoData: t })); }} />
-        </div>
-        <div className="campo">
-          <label>Fotos do laudo</label>
-          <label className="botao secundario pequeno">
-            {enviando === "laudoFotos" ? "Enviando…" : "+ Fotos"}
-            <input type="file" accept="image/*" multiple hidden onChange={(e) => { enviar(e.target.files, "laudos", "laudoFotos"); e.target.value = ""; }} />
-          </label>
-          {valor.laudoFotos.length > 0 && (
-            <span className="sutil">{valor.laudoFotos.length} foto(s) <button type="button" className="link" onClick={() => mudar((x) => ({ ...x, laudoFotos: [] }))}>limpar</button></span>
-          )}
-        </div>
+        <label>Laudo de entrada assinado (PDF ou foto)</label>
+        <label className="botao secundario pequeno">
+          {enviando === "laudoFotos" ? "Enviando…" : "+ Laudo"}
+          <input type="file" accept="application/pdf,image/*" multiple hidden onChange={(e) => { enviar(e.target.files, "laudos", "laudoFotos"); e.target.value = ""; }} />
+        </label>
+        {valor.laudoFotos.map((a) => (
+          <span key={a.path} className="sutil item-anexo">{a.nome} <button type="button" className="link" onClick={() => remover("laudoFotos", a.path)}>remover</button></span>
+        ))}
       </div>
     </section>
   );

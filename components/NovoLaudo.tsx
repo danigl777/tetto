@@ -38,7 +38,7 @@ export default function NovoLaudo({ contratoId, temLaudo }: { contratoId: string
   if (!aberto) {
     return (
       <button type="button" className="botao secundario pequeno" onClick={() => setAberto(true)}>
-        + Registrar laudo ou observação
+        + Anexar laudo ou registrar observação
       </button>
     );
   }
@@ -50,6 +50,7 @@ export default function NovoLaudo({ contratoId, temLaudo }: { contratoId: string
         <button type="button" className={tipo === "laudo_entrada" ? "ativo" : ""} onClick={() => setTipo("laudo_entrada")}>Laudo de entrada</button>
         <button type="button" className={tipo === "observacao" ? "ativo" : ""} onClick={() => setTipo("observacao")}>Observação</button>
       </div>
+      {tipo === "observacao" && (<>
       <div className="campo">
         <label htmlFor="laudo-data">Data</label>
         <input id="laudo-data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
@@ -58,10 +59,11 @@ export default function NovoLaudo({ contratoId, temLaudo }: { contratoId: string
         <label htmlFor="laudo-texto">Descrição</label>
         <textarea id="laudo-texto" rows={4} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: pintura nova, piso da sala com risco perto da janela…" />
       </div>
+      </>)}
       <div className="campo">
-        <label htmlFor="laudo-fotos">Fotos</label>
-        <input id="laudo-fotos" type="file" accept="image/*" multiple onChange={(e) => setFotos(Array.from(e.target.files ?? []))} />
-        {fotos.length > 0 && <span className="sutil">{fotos.length} foto(s) selecionada(s)</span>}
+        <label htmlFor="laudo-fotos">{tipo === "laudo_entrada" ? "Laudo assinado (PDF ou foto)" : "Fotos"}</label>
+        <input id="laudo-fotos" type="file" accept={tipo === "laudo_entrada" ? "application/pdf,image/*" : "image/*"} multiple onChange={(e) => setFotos(Array.from(e.target.files ?? []))} />
+        {fotos.length > 0 && <span className="sutil">{fotos.length} arquivo(s) selecionado(s)</span>}
       </div>
       <div className="acoes-form">
         <button type="button" className="botao secundario" onClick={() => setAberto(false)} disabled={salvando}>Cancelar</button>

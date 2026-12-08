@@ -113,7 +113,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           {laudos.map((l) => (
             <article key={l.id} className="vidro bloco" style={{ marginBottom: 12 }}>
               <div className="topo-acoes">
-                <b>{l.tipo === "laudo_entrada" ? "Laudo de entrada" : "Observação"} · {dataBR(l.data)}</b>
+                <b>{l.tipo === "laudo_entrada" ? "Laudo de entrada assinado" : `Observação · ${dataBR(l.data)}`}</b>
                 <form action={removerLaudo}>
                   <input type="hidden" name="id" value={l.id} />
                   <button className="link sutil">Remover</button>
@@ -122,12 +122,16 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
               {l.texto && <p style={{ whiteSpace: "pre-wrap" }}>{l.texto}</p>}
               {l.fotos?.length > 0 && (
                 <div className="miniaturas">
-                  {l.fotos.map((f: string) => (
-                    <a key={f} href={links[f]} target="_blank" rel="noreferrer">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={links[f]} alt="Foto do laudo" />
-                    </a>
-                  ))}
+                  {l.fotos.map((f: string) =>
+                    f.toLowerCase().endsWith(".pdf") ? (
+                      <a key={f} href={links[f]} target="_blank" rel="noreferrer" className="botao secundario pequeno">Abrir PDF</a>
+                    ) : (
+                      <a key={f} href={links[f]} target="_blank" rel="noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={links[f]} alt="Arquivo do laudo" />
+                      </a>
+                    ),
+                  )}
                 </div>
               )}
             </article>

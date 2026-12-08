@@ -103,16 +103,10 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
         .from("contrato_documentos")
         .insert(aditivos.map((a) => ({ contrato_id: ct.id, tipo: "aditivo", nome: String(a.nome ?? "Aditivo").slice(0, 200), arquivo_path: a.path })));
     }
-    const laudoTexto = texto(form, "laudo_texto");
-    const laudoFotos = (anexos.laudoFotos ?? []).filter(meu);
-    if (laudoTexto || laudoFotos.length) {
-      await supabase.from("laudos").insert({
-        contrato_id: ct.id,
-        tipo: "laudo_entrada",
-        texto: laudoTexto,
-        fotos: laudoFotos,
-        data: texto(form, "laudo_data") ?? new Date().toISOString().slice(0, 10),
-      });
+    // laudo de entrada: feito fora do app e assinado pelas partes, aqui só é anexado
+    const laudoArquivos = (anexos.laudoFotos ?? []).filter(meu);
+    if (laudoArquivos.length) {
+      await supabase.from("laudos").insert({ contrato_id: ct.id, tipo: "laudo_entrada", texto: null, fotos: laudoArquivos });
     }
     idFinal = inq.id;
   }
