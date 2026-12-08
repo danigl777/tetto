@@ -236,7 +236,9 @@ export function TabelaParcelasVenda({ parcelas, total, hoje, corretores, aliquot
                 <td>
                   {p.recebidaEm ? (
                     <span className="venda-acoes">
-                      <span className="selo ok">{dataBR(p.recebidaEm).slice(0, 5)}</span>
+                      <button type="button" className="chip-pg pago desfaz" disabled={pendente} title={`Recebida em ${dataBR(p.recebidaEm)} · clique para desfazer`} onClick={() => agir(`Desfazer o recebimento da parcela ${rot(p.numero)}?`, () => desfazerParcelaVenda(p.id))}>
+                        <span className="ver">✓ {dataBR(p.recebidaEm).slice(0, 5)}</span><span className="hover">desfazer</span>
+                      </button>
                       {p.comprovanteUrl && <Ver href={p.comprovanteUrl} titulo={`Comprovante · parcela ${rot(p.numero)}`} className="link">ver</Ver>}
                     </span>
                   ) : (

@@ -973,3 +973,8 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .reembolso-conta { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; padding: 10px 12px; border-radius: 12px; background: rgba(184, 146, 58, .1); cursor: pointer; }
 .reembolso-conta input { margin-top: 3px; }
 .encargos-txt { font-size: 12px; }
+.chip-pg.desfaz .hover { display: none; }
+.chip-pg.desfaz:hover { background: var(--vermelho-bg); color: var(--vermelho); }
+.chip-pg.desfaz:hover .ver { display: none; }
+.chip-pg.desfaz:hover .hover { display: inline; }
+@media (hover: none) { .chip-pg.desfaz .ver::after { content: " ×"; } }
