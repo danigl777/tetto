@@ -255,7 +255,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
             <div className="vidro tabela-painel">
               <table className="tabela">
                 <colgroup><col style={{ width: "34%" }} /><col /><col style={{ width: 96 }} /><col style={{ width: 150 }} /></colgroup>
-                <thead><tr><th>INQUILINO</th><th>IMÓVEL</th><th>VENCE</th><th style={{ textAlign: "right" }}>SITUAÇÃO</th></tr></thead>
+                <thead><tr><th>INQUILINO</th><th>DESCRIÇÃO</th><th>VENCE</th><th style={{ textAlign: "right" }}>SITUAÇÃO</th></tr></thead>
                 <tbody>
                   {tabela.map((l) => (
                     <tr key={l.id}>
