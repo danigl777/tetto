@@ -2,6 +2,7 @@ import Link from "next/link";
 import EnviarArquivo from "@/components/EnviarArquivo";
 import NovoLaudo from "@/components/NovoLaudo";
 import Ver from "@/components/Ver";
+import { formatarDoc } from "@/lib/mascaras";
 import { alternarContrato, removerDocumento, removerLaudo } from "@/app/actions/inquilinos";
 import { linksTemporarios } from "@/lib/arquivos";
 import { brl, dataBR, iniciais } from "@/lib/formatar";
@@ -61,11 +62,11 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
       <div className="grade-detalhe">
         <section className="vidro bloco">
           <span className="rotulo">{inq.tipo_pessoa === "pj" ? "Pessoa jurídica" : "Pessoa física"}</span>
-          <Linha rotulo={inq.tipo_pessoa === "pj" ? "CNPJ" : "CPF"} valor={inq.documento} />
+          <Linha rotulo={inq.tipo_pessoa === "pj" ? "CNPJ" : "CPF"} valor={inq.documento && formatarDoc(inq.documento, inq.tipo_pessoa === "pj" ? "cnpj" : "cpf")} />
           {inq.tipo_pessoa === "pj" && (
             <>
               <Linha rotulo="Representante" valor={inq.rep_nome} />
-              <Linha rotulo="CPF do representante" valor={inq.rep_cpf} />
+              <Linha rotulo="CPF do representante" valor={inq.rep_cpf && formatarDoc(inq.rep_cpf, "cpf")} />
               <Linha rotulo="Endereço do representante" valor={inq.rep_endereco} />
             </>
           )}

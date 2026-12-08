@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { contexto } from "@/lib/db";
+import { formatarDoc } from "@/lib/mascaras";
 
 export type FormState = { erro?: string } | undefined;
 
@@ -106,11 +107,11 @@ export async function salvarInquilino(_: FormState, form: FormData): Promise<For
   const inquilino = {
     nome,
     tipo_pessoa: pj ? "pj" : "pf",
-    documento: texto(form, "documento"),
+    documento: texto(form, "documento") ? formatarDoc(texto(form, "documento"), pj ? "cnpj" : "cpf") : null,
     telefone: texto(form, "telefone"),
     email: texto(form, "email"),
     rep_nome: pj ? texto(form, "rep_nome") : null,
-    rep_cpf: pj ? texto(form, "rep_cpf") : null,
+    rep_cpf: pj && texto(form, "rep_cpf") ? formatarDoc(texto(form, "rep_cpf"), "cpf") : null,
     rep_endereco: pj ? texto(form, "rep_endereco") : null,
   };
   const contrato = {

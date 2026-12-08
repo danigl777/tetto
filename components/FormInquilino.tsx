@@ -4,6 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { salvarInquilino } from "@/app/actions/inquilinos";
 import { subir } from "@/components/EnviarArquivo";
+import { formatarDoc } from "@/lib/mascaras";
 
 export type DadosInquilino = {
   contrato_path?: string;
@@ -95,6 +96,7 @@ type CampoProps = {
   inputMode?: "numeric" | "decimal" | "tel" | "email" | "url";
   ia?: boolean;
   onChange?: (v: string) => void;
+  mascara?: "cpf" | "cnpj";
 };
 
 function Campo(p: CampoProps) {
@@ -105,7 +107,9 @@ function Campo(p: CampoProps) {
         id={p.nome}
         name={p.nome}
         type={p.tipo ?? "text"}
-        defaultValue={p.valor ?? ""}
+        defaultValue={p.mascara ? formatarDoc(String(p.valor ?? ""), p.mascara) : p.valor ?? ""}
+        maxLength={p.mascara === "cpf" ? 14 : p.mascara === "cnpj" ? 18 : undefined}
+        onInput={p.mascara ? (e) => { e.currentTarget.value = formatarDoc(e.currentTarget.value, p.mascara); } : undefined}
         required={p.obrigatorio}
         placeholder={p.dica}
         inputMode={p.inputMode}
@@ -187,14 +191,14 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children }: 
         <h2 className="rotulo legenda">Inquilino</h2>
         <Escolha nome="tipo_pessoa" valor={pessoa} mudar={setPessoa} opcoes={[["pf", "Pessoa física"], ["pj", "Pessoa jurídica"]]} />
         <Campo nome="nome" rotulo={pessoa === "pj" ? "Razão social" : "Nome completo"} valor={d.nome} obrigatorio ia={ia("nome")} />
-        <Campo nome="documento" rotulo={pessoa === "pj" ? "CNPJ" : "CPF"} valor={d.documento} dica={pessoa === "pj" ? "00.000.000/0000-00" : "000.000.000-00"} inputMode="numeric" ia={ia("documento")} />
+        <Campo key={pessoa} nome="documento" rotulo={pessoa === "pj" ? "CNPJ" : "CPF"} valor={d.documento} mascara={pessoa === "pj" ? "cnpj" : "cpf"} dica={pessoa === "pj" ? "00.000.000/0000-00" : "000.000.000-00"} inputMode="numeric" ia={ia("documento")} />
         <Campo nome="telefone" rotulo="Telefone com WhatsApp" valor={d.telefone} tipo="tel" dica="(11) 99999-9999" inputMode="tel" ia={ia("telefone")} />
         <Campo nome="email" rotulo="E-mail" valor={d.email} tipo="email" dica="inquilino@email.com" ia={ia("email")} />
         {pessoa === "pj" && (
           <div className="subbloco">
             <h3 className="rotulo legenda">Representante legal</h3>
             <Campo nome="rep_nome" rotulo="Nome completo" valor={d.rep_nome} />
-            <Campo nome="rep_cpf" rotulo="CPF" valor={d.rep_cpf} dica="000.000.000-00" inputMode="numeric" />
+            <Campo nome="rep_cpf" rotulo="CPF" valor={d.rep_cpf} mascara="cpf" dica="000.000.000-00" inputMode="numeric" />
             <Campo nome="rep_endereco" rotulo="Endereço residencial" valor={d.rep_endereco} />
           </div>
         )}
