@@ -2,7 +2,7 @@ import Link from "next/link";
 import { contexto } from "@/lib/db";
 import FotoCapa from "@/components/FotoCapa";
 import { linksTemporarios } from "@/lib/arquivos";
-import { contaNoMes } from "@/lib/contas";
+import { contaNoMes, sugerirGalpao } from "@/lib/contas";
 import { brl, hojeBR, iniciais, iso, nomeCurto } from "@/lib/formatar";
 
 export default async function Galpoes() {
@@ -20,6 +20,8 @@ export default async function Galpoes() {
   const links = await linksTemporarios(db, lista.map((i) => i.foto_path));
   const pagasSet = new Set((pagas ?? []).map((p: any) => p.conta_id));
   const m = { ano: h.ano, mes: h.mes };
+  const opcoes = lista.map((x) => ({ id: x.id, nome: x.nome, endereco: x.endereco }));
+  const galpaoDa = (c: any) => c.imovel_id ?? sugerirGalpao(`${c.descricao} ${c.obs ?? ""}`, opcoes);
 
   return (
     <>
@@ -37,7 +39,7 @@ export default async function Galpoes() {
         <div className="grade-cartoes">
           {lista.map((g) => {
             const ativos = ((contratos ?? []) as any[]).filter((c) => c.imovel_id === g.id && c.ativo && c.inquilinos);
-            const contasG = ((contas ?? []) as any[]).filter((c) => c.imovel_id === g.id && c.origem !== "inquilino" && contaNoMes(c, m));
+            const contasG = ((contas ?? []) as any[]).filter((c) => galpaoDa(c) === g.id && c.origem !== "inquilino" && contaNoMes(c, m));
             const abertas = contasG.filter((c) => !pagasSet.has(c.id)).length;
             const reps = ((reparos ?? []) as any[]).filter((r) => r.imovel_id === g.id);
             const foto = g.foto_path ? links[g.foto_path] : null;

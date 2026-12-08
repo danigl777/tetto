@@ -5,9 +5,9 @@ import Janela from "@/components/Janela";
 import { anexarArquivoConta, salvarConta, type DadosConta } from "@/app/actions/contas";
 import { subir } from "@/components/EnviarArquivo";
 import { nomeDoMes } from "@/lib/financeiro";
-import { CATEGORIAS } from "@/lib/contas";
+import { CATEGORIAS, sugerirGalpao, type GalpaoOpcao } from "@/lib/contas";
 
-export type Inq = { id: string; nome: string };
+export type Inq = GalpaoOpcao;
 
 const paraTexto = (v?: number) => (v ? v.toFixed(2).replace(".", ",") : "");
 const paraNumero = (t: string) => Number(t.replace(/\./g, "").replace(",", "."));
@@ -15,14 +15,17 @@ const paraNumero = (t: string) => Number(t.replace(/\./g, "").replace(",", "."))
 export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, mes }: { inicial?: DadosConta; galpoes: Inq[]; galpaoFixo?: string; fechar: () => void; hoje: string; mes?: string }) {
   const origem = "proprietaria" as const;
   const inquilinoId = inicial?.inquilinoId ?? "";
-  const [imovelId, setImovelId] = useState(inicial?.imovelId ?? galpaoFixo ?? "");
+  const [escolhido, setEscolhido] = useState<string | null>(inicial?.imovelId ?? galpaoFixo ?? null);
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
+  const [obs, setObs] = useState(inicial?.obs ?? "");
+  // enquanto você não escolhe, o galpão é sugerido pelas palavras da descrição e da observação
+  const sugerido = escolhido === null ? sugerirGalpao(`${descricao} ${obs}`, galpoes) : null;
+  const imovelId = escolhido ?? sugerido ?? "";
   const [categoria, setCategoria] = useState(inicial?.categoria ?? "");
   const [valor, setValor] = useState(paraTexto(inicial?.valor));
   const [vencimento, setVencimento] = useState(inicial?.vencimento ?? hoje);
   const [repete, setRepete] = useState(inicial?.repeteMensal ?? false);
   const [fim, setFim] = useState(inicial?.fim ?? "");
-  const [obs, setObs] = useState(inicial?.obs ?? "");
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   const [arquivos, setArquivos] = useState<File[]>([]);
@@ -94,11 +97,11 @@ export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, 
             <input id="ct-venc" type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} required />
           </div>
           <div className="campo">
-            <label htmlFor="ct-inq">Galpão (opcional)</label>
-            <select id="ct-inq" value={imovelId} onChange={(e) => setImovelId(e.target.value)}>
+            <label htmlFor="ct-inq">De qual galpão é{sugerido ? <span className="sutil dica"> · sugerido</span> : null}</label>
+            <select id="ct-inq" value={imovelId} onChange={(e) => setEscolhido(e.target.value)}>
               <option value="">Nenhum / geral</option>
               {galpoes.map((i) => (
-                <option key={i.id} value={i.id}>{i.nome}</option>
+                <option key={i.id} value={i.id}>{i.endereco && !i.endereco.startsWith(i.nome) ? `${i.nome} · ${i.endereco}` : i.nome}</option>
               ))}
             </select>
           </div>

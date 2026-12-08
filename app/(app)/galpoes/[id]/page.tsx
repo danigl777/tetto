@@ -7,7 +7,7 @@ import EnviarArquivo from "@/components/EnviarArquivo";
 import { NovaConta } from "@/components/FormConta";
 import { ListaReparos, NovoReparo, type Reparo } from "@/components/Reparos";
 import { linksTemporarios } from "@/lib/arquivos";
-import { contaNoMes, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
 import { brl, dataBR, hojeBR, iniciais, iso, nomeCurto } from "@/lib/formatar";
 
 export default async function FichaGalpao({ params }: { params: Promise<{ id: string }> }) {
@@ -18,14 +18,19 @@ export default async function FichaGalpao({ params }: { params: Promise<{ id: st
   const ref = iso(h.ano, h.mes, 1);
   const m = { ano: h.ano, mes: h.mes };
 
-  const [{ data: g }, { data: contratos }, { data: contas, error: semColuna }, { data: reparosRaw }, { data: galpoes }] = await Promise.all([
+  const [{ data: g }, { data: contratos }, { data: todasContas }, { data: reparosRaw }, { data: galpoes }] = await Promise.all([
     db.from("imoveis").select("*").eq("id", id).eq("owner_id", uid).maybeSingle(),
     db.from("contratos").select("id, valor, ativo, inicio, fim, dia_vencimento, inquilinos(id, nome)").eq("owner_id", uid).eq("imovel_id", id),
-    db.from("contas").select("*").eq("owner_id", uid).eq("imovel_id", id).order("vencimento"),
+    db.from("contas").select("*").eq("owner_id", uid).order("vencimento"),
     db.from("reparos").select("*").eq("owner_id", uid).eq("imovel_id", id).order("data", { ascending: false }),
-    db.from("imoveis").select("id, nome").eq("owner_id", uid).order("nome"),
+    db.from("imoveis").select("id, nome, endereco").eq("owner_id", uid).order("nome"),
   ]);
   if (!g) notFound();
+  // contas ligadas a este galpão, ou sem galpão escolhido mas que citam este galpão na descrição/observação
+  const opcoes = ((galpoes ?? []) as any[]).map((x) => ({ id: x.id, nome: x.nome, endereco: x.endereco }));
+  const contas = ((todasContas ?? []) as any[])
+    .map((c) => ({ ...c, sugerida: !c.imovel_id }))
+    .filter((c) => (c.imovel_id ? c.imovel_id === id : sugerirGalpao(`${c.descricao} ${c.obs ?? ""}`, opcoes) === id));
 
   const idsContas = ((contas ?? []) as any[]).map((c) => c.id);
   const { data: pagamentos } = idsContas.length
@@ -116,12 +121,10 @@ export default async function FichaGalpao({ params }: { params: Promise<{ id: st
         <section className="vidro ficha-col">
           <div className="ficha-cab">
             <span className="rotulo">Contas de {mesNome}</span>
-            {!semColuna && <NovaConta galpoes={(galpoes ?? []) as any[]} galpaoFixo={g.id} hoje={hoje} rotulo="+ Conta" />}
+            <NovaConta galpoes={opcoes} galpaoFixo={g.id} hoje={hoje} rotulo="+ Conta" />
           </div>
           <div className="ficha-rola">
-            {semColuna ? (
-              <p className="sutil ficha-vazio">Rode a migração 012 no Supabase para ligar contas aos galpões.</p>
-            ) : doMes.length === 0 ? (
+            {doMes.length === 0 ? (
               <p className="sutil ficha-vazio">Nenhuma conta ligada neste mês. Ao criar ou editar uma conta no Financeiro, escolha o galpão.</p>
             ) : (
               <ul className="ficha-lista">
@@ -129,7 +132,7 @@ export default async function FichaGalpao({ params }: { params: Promise<{ id: st
                   <li key={c.id}>
                     <span className="ficha-item">
                       <b className="corta" title={c.descricao}>{c.descricao}</b>
-                      <span className="sutil corta">vence {dataBR(venc)}{c.repete_mensal ? " · todo mês" : ""}{c.obs ? ` · ${c.obs}` : ""}</span>
+                      <span className="sutil corta" title={c.sugerida ? "Ligada pela descrição. Para fixar, edite a conta e escolha o galpão." : undefined}>vence {dataBR(venc)}{c.repete_mensal ? " · todo mês" : ""}{c.obs ? ` · ${c.obs}` : ""}{c.sugerida ? " · pela descrição" : ""}</span>
                     </span>
                     <span className="ficha-dir">
                       <b>{brl(pago ? Number(pago.valor_pago) : Number(c.valor))}</b>

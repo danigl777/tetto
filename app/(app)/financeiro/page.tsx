@@ -8,7 +8,7 @@ import { contexto } from "@/lib/db";
 import { linksTemporarios } from "@/lib/arquivos";
 import { brl, hojeBR, iso, nomeCurto } from "@/lib/formatar";
 import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes } from "@/lib/financeiro";
-import { contaNoMes, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
 import type { Item } from "@/lib/itens";
 
 const VISOES = [
@@ -48,7 +48,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     db.from("profiles").select("nome, razao_social, cpf_cnpj").eq("id", uid).maybeSingle(),
     db.from("contas").select("*, inquilinos(nome)").eq("owner_id", uid).order("vencimento"),
     db.from("contas_pagamentos").select("*").eq("owner_id", uid).eq("referencia", ref),
-    db.from("imoveis").select("id, nome").eq("owner_id", uid).order("nome"),
+    db.from("imoveis").select("id, nome, endereco").eq("owner_id", uid).order("nome"),
     // boletos e notas das contas (sem a migração 009, a lista fica vazia)
     db.from("contas_arquivos").select("id, conta_id, path, nome").eq("owner_id", uid).eq("referencia", ref).order("created_at"),
   ]);
@@ -94,6 +94,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
 
   // ---- contas
   const nomeGalpao = new Map<string, string>((galpoes ?? []).map((g: any) => [g.id, g.nome]));
+  const listaGalpoes = (galpoes ?? []).map((g: any) => ({ id: g.id, nome: g.nome, endereco: g.endereco }));
   const linhasContas: DadosLinhaConta[] = erroContas
     ? []
     : (contas ?? [])
@@ -115,7 +116,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
               fim: c.fim,
               obs: c.obs,
             },
-            inquilino: (c.imovel_id && nomeGalpao.get(c.imovel_id)) || c.inquilinos?.nome || null,
+            inquilino: nomeGalpao.get(c.imovel_id ?? sugerirGalpao(`${c.descricao} ${c.obs ?? ""}`, listaGalpoes) ?? "") || c.inquilinos?.nome || null,
             vencimento,
             situacao: p ? "pago" : vencimento < hojeIso ? "atrasado" : "aberto",
             arquivos: (anexosContas ?? [])
@@ -167,7 +168,6 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   // valor original (sem multa) do que já foi quitado, para o "A receber"/"A pagar" mostrar só o que falta
   const recebidoPrevisto = alugueis.filter((l) => l.baixa).reduce((s, l) => s + l.valor, 0);
   const pagoPrevisto = minhas.filter((l) => l.pago).reduce((s, l) => s + l.conta.valor, 0);
-  const listaGalpoes = (galpoes ?? []).map((g: any) => ({ id: g.id, nome: g.nome }));
   const mesTxt = chaveMes(m);
   const mostrar = (f: Filtro) => filtro === "todas" || filtro === f;
 

@@ -22,3 +22,38 @@ export function vencimentoContaNoMes(c: ContaBase, m: Mes) {
 }
 
 export const CATEGORIAS = ["IPTU", "Condomínio", "Seguro", "Manutenção", "Imposto", "Taxa", "Outros"];
+
+export type GalpaoOpcao = { id: string; nome: string; endereco?: string | null };
+
+const IGNORAR = new Set(["de", "da", "do", "das", "dos", "e", "a", "o", "rua", "r", "av", "avenida", "estrada", "rod", "rodovia", "galpao", "galpoes", "condominio", "cond", "iptu", "conta", "taxa", "luz", "agua", "gas", "seguro", "terreno", "n", "no", "sp", "centro", "bairro", "lote", "quadra"]);
+const palavras = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/sta\b/g, "santa")
+    .replace(/sto\b/g, "santo")
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && !IGNORAR.has(w));
+
+/** Sugere o galpão de uma conta pelas palavras da descrição e da observação (ex.: "San José II"). */
+export function sugerirGalpao(texto: string, galpoes: GalpaoOpcao[]): string | null {
+  const t = new Set(palavras(texto));
+  if (t.size === 0) return null;
+  const notas = galpoes
+    .map((g) => {
+      const ws = new Set(palavras(`${g.nome} ${g.endereco ?? ""}`));
+      let n = 0;
+      for (const w of ws) if (t.has(w)) n += /^\d+$/.test(w) ? 2 : 1;
+      // "San José I" não pode casar com "San José II": algarismo romano diferente derruba a nota
+      const romanos = (s: Set<string>) => [...s].filter((w) => /^(i|ii|iii|iv|v|vi|vii|viii|ix|x)$/.test(w));
+      const rg = romanos(ws), rt = romanos(t);
+      if (rg.length && rt.length && !rg.some((r) => rt.includes(r))) n = 0;
+      if (rg.length && !rt.length && galpoes.some((o) => o.id !== g.id && romanos(new Set(palavras(o.nome))).length)) n -= 0.5;
+      return { id: g.id, n };
+    })
+    .sort((a, b) => b.n - a.n);
+  if (!notas.length || notas[0].n < 1) return null;
+  if (notas[1] && notas[1].n === notas[0].n) return null;
+  return notas[0].id;
+}
