@@ -2,6 +2,7 @@ import "server-only";
 import * as webpush from "web-push";
 import { contaNoMes, parcelaNoMes, vencimentoContaNoMes } from "@/lib/contas";
 import { brl, hojeBR, iso } from "@/lib/formatar";
+import { estimativa, resumoEstimativa, variacoes } from "@/lib/reajustes";
 
 type Db = any;
 
@@ -85,6 +86,24 @@ export async function avisosDoDia(db: Db, ownerId: string): Promise<(Mensagem & 
   }
   if (hojeL.length) saida.push({ chave: `contas-hoje:${hoje}`, tag: `contas-hoje-${hoje}`, url: "/financeiro", titulo: hojeL.length === 1 ? "Conta vence hoje" : `${hojeL.length} contas vencem hoje`, texto: hojeL.join("\n") });
   if (amanhaL.length) saida.push({ chave: `contas-amanha:${hoje}`, tag: `contas-amanha-${hoje}`, url: "/financeiro", titulo: amanhaL.length === 1 ? "Conta vence amanhã" : `${amanhaL.length} contas vencem amanhã`, texto: amanhaL.join("\n") });
+
+  // reajuste: 60 dias antes, uma vez por reajuste (para avisar o inquilino)
+  const { data: cts } = await db.from("contratos").select("*, inquilinos(nome)").eq("owner_id", ownerId).eq("ativo", true);
+  let series: Record<string, any> | null = null;
+  for (const c of (cts ?? []) as any[]) {
+    if (!c.inicio) continue;
+    series ??= { "IGP-M": await variacoes("IGP-M"), IPCA: await variacoes("IPCA") };
+    const e = estimativa(c, series, hoje);
+    if (e.faltam > 60 || e.faltam < 0) continue;
+    const nome = (Array.isArray(c.inquilinos) ? c.inquilinos[0] : c.inquilinos)?.nome ?? "Inquilino";
+    saida.push({
+      chave: `reajuste60:${c.id}:${e.proximo}`,
+      tag: `reajuste-${c.id}-${e.proximo}`,
+      url: `/reajustes?c=${c.id}`,
+      titulo: `Reajuste ${e.indice} em ${e.faltam} dias · ${nome.split(" ")[0]}`,
+      texto: `Reajuste em ${e.proximo.split("-").reverse().join("/")}. ${resumoEstimativa(e)}. Avise o inquilino.`,
+    });
+  }
 
   // relatório do mês que acabou, no 1º dia útil (só a partir de dezembro/2026)
   const ant = h.mes === 1 ? { ano: h.ano - 1, mes: 12 } : { ano: h.ano, mes: h.mes - 1 };

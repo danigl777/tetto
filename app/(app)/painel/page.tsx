@@ -3,7 +3,7 @@ import Logo from "@/components/Logo";
 import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
 import VisaoGeral from "@/components/VisaoGeral";
 import { parcelasDoMes } from "@/lib/judiciais";
-import { proximoReajuste } from "@/lib/reajustes";
+import { estimativa, proximoReajuste, resumoEstimativa, variacoes } from "@/lib/reajustes";
 import { contexto } from "@/lib/db";
 import { contaNoMes, encargosNoMes, parcelaNoMes, somaEncargos, vencimentoContaNoMes, valorLocacao } from "@/lib/contas";
 import { brl, dataLonga, diasNoMes, hojeBR, iso, mesAno, nomeCurto, nomeMes, saudacao } from "@/lib/formatar";
@@ -175,17 +175,20 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     });
   }
 
-  // reajuste anual: avisa 30 dias antes e fica até ser aplicado em Reajustes
-  for (const c of (contratos ?? []) as any[]) {
-    if (!c.inicio) continue;
-    const prox = proximoReajuste(c.reajuste_base ?? null, c.inicio, c.created_at);
-    const faltam = Math.round((Date.parse(prox) - Date.parse(hojeIso)) / 86400000);
-    if (faltam > 30) continue;
-    avisos.push({
-      chave: `reajuste:${c.id}:${prox}`,
-      texto: `${nomeCurto(c.inquilinos?.nome ?? "Inquilino")}: reajuste ${c.indice_reajuste || "IGP-M"} ${faltam < 0 ? "venceu" : faltam === 0 ? "é hoje" : `em ${faltam} dias`} (${prox.split("-").reverse().join("/")}). Aplique em Reajustes`,
-      urgente: faltam <= 0,
-    });
+  // reajuste anual: avisa 60 dias antes (com a prévia do índice) e fica até ser aplicado em Reajustes
+  const temReajuste = ((contratos ?? []) as any[]).some((c) => c.inicio && proximoReajuste(c.reajuste_base ?? null, c.inicio, c.created_at) <= new Date(Date.parse(hojeIso) + 60 * 86400000).toISOString().slice(0, 10));
+  if (temReajuste) {
+    const series = { "IGP-M": await variacoes("IGP-M"), IPCA: await variacoes("IPCA") };
+    for (const c of (contratos ?? []) as any[]) {
+      if (!c.inicio) continue;
+      const e = estimativa(c, series, hojeIso);
+      if (e.faltam > 60) continue;
+      avisos.push({
+        chave: `reajuste:${c.id}:${e.proximo}`,
+        texto: `${nomeCurto(c.inquilinos?.nome ?? "Inquilino")}: reajuste em ${e.proximo.split("-").reverse().join("/")} (${e.faltam < 0 ? "venceu" : e.faltam === 0 ? "hoje" : `em ${e.faltam} dias`}). ${resumoEstimativa(e)}. Avise o inquilino e aplique em Reajustes`,
+        urgente: e.faltam <= 0,
+      });
+    }
   }
 
   const inicioRelatorios = "2026-12-01"; // relatórios começam no primeiro mês de uso do app

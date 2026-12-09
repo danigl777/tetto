@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useActionState, useEffect, useState } from "react";
 import { salvarLocadora } from "@/app/actions/financeiro";
 import { formatarDoc } from "@/lib/mascaras";
 
@@ -18,6 +18,36 @@ export default function FormLocadora({ perfil }: { perfil: Perfil }) {
   const [estado, acao, pendente] = useActionState(salvarLocadora, null as null | { ok?: string; erro?: string });
   const [doc, setDoc] = useState(perfil.cpf_cnpj ?? "");
   const [tel, setTel] = useState(perfil.telefone ?? "");
+  const preenchido = !!(perfil.razao_social || perfil.nome);
+  const [editando, setEditando] = useState(!preenchido);
+  useEffect(() => {
+    if (estado?.ok) setEditando(false);
+  }, [estado]);
+
+  if (!editando) {
+    const linhas: [string, string | null | undefined][] = [
+      ["Nome da empresa", perfil.razao_social],
+      ["CNPJ (ou CPF)", perfil.cpf_cnpj],
+      ["Responsável (assina os recibos)", perfil.nome],
+      ["Telefone / WhatsApp", perfil.telefone],
+      ["E-mail de contato", perfil.email_contato],
+      ["Site", perfil.site],
+    ];
+    return (
+      <div>
+        <dl className="dados-salvos">
+          {linhas.map(([r, v]) => (
+            <div key={r}>
+              <dt>{r}</dt>
+              <dd>{v || <span className="sutil">—</span>}</dd>
+            </div>
+          ))}
+        </dl>
+        {estado?.ok && <div className="aviso ok">{estado.ok}</div>}
+        <button type="button" className="botao secundario pequeno" onClick={() => setEditando(true)}>✎ Editar dados</button>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -55,7 +85,10 @@ export default function FormLocadora({ perfil }: { perfil: Perfil }) {
       </div>
       {estado?.erro && <div className="aviso erro">{estado.erro}</div>}
       {estado?.ok && <div className="aviso ok">{estado.ok}</div>}
-      <button className="botao pequeno" disabled={pendente}>{pendente ? "Salvando…" : "Salvar dados"}</button>
+      <div style={{ display: "flex", gap: 8 }}>
+        {preenchido && <button type="button" className="botao secundario pequeno" onClick={() => setEditando(false)} disabled={pendente}>Cancelar</button>}
+        <button className="botao pequeno" disabled={pendente}>{pendente ? "Salvando…" : "Salvar dados"}</button>
+      </div>
     </form>
   );
 }
