@@ -6,8 +6,9 @@ import { contexto } from "@/lib/db";
 import { lerMes, referencia } from "@/lib/financeiro";
 import { calcularMes } from "@/lib/relatorio";
 import { gerarRelatorioPDF } from "@/lib/relatorioPdf";
+import { enviarEmail } from "@/lib/email";
 
-type Resultado = { ok: true } | { ok?: false; erro: string };
+type Resultado = { ok: true; aviso?: string } | { ok?: false; erro: string };
 const semTabela = (e: { message?: string } | null) => (e?.message?.includes("relatorios") ? " Rode a migração 010 no Supabase." : "");
 
 export async function salvarObsRelatorio(mes: string, obs: string): Promise<Resultado> {
@@ -30,7 +31,7 @@ export async function aprovarRelatorio(mes: string, obs: string): Promise<Result
   const ref = referencia(m);
   const [dados, { data: perfil }, { data: atual }] = await Promise.all([
     calcularMes(db, uid, m),
-    db.from("profiles").select("nome, razao_social, cpf_cnpj").eq("id", uid).maybeSingle(),
+    db.from("profiles").select("nome, razao_social, cpf_cnpj, email_contato").eq("id", uid).maybeSingle(),
     db.from("relatorios").select("pdf_path").eq("owner_id", uid).eq("referencia", ref).maybeSingle(),
   ]);
   const aprovadoEm = new Date().toISOString();
@@ -48,7 +49,17 @@ export async function aprovarRelatorio(mes: string, obs: string): Promise<Result
   if (atual?.pdf_path) await db.storage.from("arquivos").remove([atual.pdf_path]);
   revalidatePath("/relatorios");
   revalidatePath("/painel");
-  return { ok: true };
+  // manda o PDF para o e-mail do proprietário (se o Gmail de envio estiver configurado em Ajustes)
+  const para = (perfil as any)?.email_contato as string | undefined;
+  if (!para) return { ok: true, aviso: "Relatório aprovado. Para receber por e-mail, preencha o e-mail de contato em Ajustes." };
+  const nomeMes = new Date(Date.UTC(m.ano, m.mes - 1, 15)).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+  const env = await enviarEmail(db, uid, {
+    para,
+    assunto: `Relatório de ${nomeMes} · ${perfil?.razao_social || perfil?.nome || "tetto."}`,
+    texto: `Segue o relatório de ${nomeMes}, conferido e aprovado.${obs ? `\n\nAnotações da conferência:\n${obs}` : ""}\n\n— tetto.`,
+    anexos: [{ filename: `relatorio-${dados.mes}.pdf`, content: pdf, contentType: "application/pdf" }],
+  });
+  return { ok: true, aviso: "erro" in env ? `Relatório aprovado, mas o e-mail não foi: ${env.erro}` : `Relatório aprovado e enviado para ${para}.` };
 }
 
 /** Volta para rascunho (os números passam a ser recalculados até aprovar de novo). */

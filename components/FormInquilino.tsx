@@ -6,6 +6,7 @@ import { startTransition, useActionState, useState } from "react";
 import { salvarInquilino } from "@/app/actions/inquilinos";
 import { subir } from "@/components/EnviarArquivo";
 import { formatarDoc } from "@/lib/mascaras";
+import ConferirCnpj from "@/components/ConferirCnpj";
 
 export type DadosInquilino = {
   contrato_path?: string;
@@ -214,6 +215,7 @@ export default function FormInquilino({ d = {}, preenchidosIA = [], children, im
         <Escolha nome="tipo_pessoa" valor={pessoa} mudar={setPessoa} opcoes={[["pf", "Pessoa física"], ["pj", "Pessoa jurídica"]]} />
         <Campo nome="nome" rotulo={pessoa === "pj" ? "Razão social" : "Nome completo"} valor={d.nome} obrigatorio ia={ia("nome")} />
         <Campo key={pessoa} nome="documento" rotulo={pessoa === "pj" ? "CNPJ" : "CPF"} valor={d.documento} mascara={pessoa === "pj" ? "cnpj" : "cpf"} dica={pessoa === "pj" ? "00.000.000/0000-00" : "000.000.000-00"} inputMode="numeric" ia={ia("documento")} />
+        {pessoa === "pj" && <ConferirCnpj docId="documento" nomeId="nome" />}
         <Campo nome="telefone" rotulo="Telefone com WhatsApp" valor={d.telefone} tipo="tel" dica="(11) 99999-9999" inputMode="tel" ia={ia("telefone")} />
         <Campo nome="email" rotulo="E-mail" valor={d.email} tipo="email" dica="inquilino@email.com" ia={ia("email")} />
         {pessoa === "pj" && (

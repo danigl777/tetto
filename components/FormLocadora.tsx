@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { salvarLocadora } from "@/app/actions/financeiro";
 import { formatarDoc } from "@/lib/mascaras";
+import ConferirCnpj from "@/components/ConferirCnpj";
 
 type Perfil = { nome?: string | null; razao_social?: string | null; cpf_cnpj?: string | null; telefone?: string | null; email_contato?: string | null; site?: string | null };
 
@@ -83,6 +84,7 @@ export default function FormLocadora({ perfil }: { perfil: Perfil }) {
           <input id="loc-site" name="site" defaultValue={perfil.site ?? ""} />
         </div>
       </div>
+      <ConferirCnpj docId="loc-doc" nomeId="loc-razao" />
       {estado?.erro && <div className="aviso erro">{estado.erro}</div>}
       {estado?.ok && <div className="aviso ok">{estado.ok}</div>}
       <div style={{ display: "flex", gap: 8 }}>

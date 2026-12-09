@@ -1043,3 +1043,19 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .dados-salvos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 18px; margin: 10px 0 14px; }
 .dados-salvos dt { font-size: 12px; color: var(--cinza); }
 .dados-salvos dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.email-cfg { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cnpj-info { font-size: 12.5px; margin: 2px 0 6px; line-height: 1.35; }
+.cnpj-info.ok { color: var(--verde); }
+.cnpj-info.alerta { color: #9a5b00; }
+.cnpj-info .link-discreto { font-size: 12.5px; }
+.cnpj-lista { list-style: none; margin: 4px 0 0; padding: 0; font-size: 13px; }
+.cnpj-lista li { display: flex; flex-direction: column; padding: 4px 0; border-bottom: 1px solid var(--linha); }
+.cnpj-lista li:last-child { border-bottom: 0; }
+.cnpj-lista .cnpj-info { margin: 0; }
+.ajustes-esq, .ajustes-dir { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ajustes-par { display: grid; gap: 14px; }
+@media (min-width: 960px) { .ajustes-par { grid-template-columns: 1fr 1fr; } }
+.ajuste-txt { font-size: 13px; margin: 4px 0 10px; }
+.notif p { font-size: 13px; }
+.ajustes-cnpj .cnpj-lista { max-height: 300px; overflow-y: auto; }
+.dados-salvos { margin: 8px 0 10px; gap: 6px 18px; }

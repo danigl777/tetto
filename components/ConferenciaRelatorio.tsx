@@ -9,13 +9,18 @@ export default function ConferenciaRelatorio({ mes, obsInicial, aprovado, podeAp
   const [salvo, setSalvo] = useState(false);
   const [pendente, iniciar] = useTransition();
 
-  const rodar = (f: () => Promise<{ ok?: boolean; erro?: string }>, depois?: () => void) => {
+  const [aviso, setAviso] = useState<string | null>(null);
+  const rodar = (f: () => Promise<{ ok?: boolean; erro?: string; aviso?: string }>, depois?: () => void) => {
     setErro(null);
     setSalvo(false);
+    setAviso(null);
     iniciar(async () => {
       const r = await f();
       if (r && "erro" in r && r.erro) setErro(r.erro);
-      else depois?.();
+      else {
+        if (r && "aviso" in r && r.aviso) setAviso(r.aviso);
+        depois?.();
+      }
     });
   };
 
@@ -32,6 +37,7 @@ export default function ConferenciaRelatorio({ mes, obsInicial, aprovado, podeAp
       />
       {erro && <div className="aviso erro aviso-fino">{erro}</div>}
       {salvo && <div className="aviso ok aviso-fino">Anotações salvas.</div>}
+      {aviso && <div className="aviso ok aviso-fino">{aviso}</div>}
       <div className="janela-acoes" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
         {aprovado ? (
           <button type="button" className="botao secundario pequeno" onClick={() => window.confirm("Reabrir o relatório? Ele volta a ser rascunho até você aprovar de novo.") && rodar(() => reabrirRelatorio(mes))} disabled={pendente}>
