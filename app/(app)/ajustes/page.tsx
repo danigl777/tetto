@@ -3,6 +3,7 @@ import { contexto } from "@/lib/db";
 import { sair } from "@/app/actions/auth";
 import FormLocadora from "@/components/FormLocadora";
 import BaixarCSV from "@/components/BaixarCSV";
+import AtivarNotificacoes from "@/components/AtivarNotificacoes";
 import { planilhaConferencia } from "@/lib/conferencia";
 
 export default async function Ajustes() {
@@ -25,6 +26,9 @@ export default async function Ajustes() {
             <Link href="/esqueci" className="botao secundario">Trocar minha senha</Link>
             <form action={sair}><button className="botao">Sair</button></form>
           </div>
+          <span className="rotulo" style={{ marginTop: 18, display: "block" }}>Notificações</span>
+          <p className="sutil" style={{ fontSize: 13 }}>Às 10h: contas que vencem amanhã e hoje, e o relatório pronto no 1º dia útil do mês.</p>
+          <AtivarNotificacoes />
           <span className="rotulo" style={{ marginTop: 18, display: "block" }}>Conferência</span>
           <p className="sutil" style={{ fontSize: 13 }}>Tudo o que está cadastrado (contratos, contas, acordos) e o que o app vai lançar nos próximos 4 meses, numa planilha.</p>
           <BaixarCSV linhas={conferencia} nome="tetto-conferencia" rotulo="Baixar planilha de conferência" />
