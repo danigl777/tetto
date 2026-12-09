@@ -37,7 +37,7 @@ export default async function VisaoGeral({ deParam, base }: { deParam?: string; 
     db.from("contas").select("*").eq("owner_id", uid),
     db.from("contas_pagamentos").select("conta_id, referencia").eq("owner_id", uid).in("referencia", refs),
     db.from("imoveis").select("id, nome, endereco").eq("owner_id", uid),
-    db.from("pendencias").select("valor").eq("owner_id", uid).is("pago_em", null),
+    db.from("pendencias").select("valor, inquilino_id").eq("owner_id", uid).is("pago_em", null),
   ]);
   const { data: jud } = await db
     .from("parcelas_judiciais")
@@ -128,6 +128,9 @@ export default async function VisaoGeral({ deParam, base }: { deParam?: string; 
   const mesResumo = meses[ultimo];
   const conta = (s: Sit) => linhas.filter((l) => l.meses[ultimo] === s).length;
   const pendAnteriores = ((pend ?? []) as any[]).reduce((t, p) => t + Number(p.valor), 0);
+  // um inquilino só: abre direto a aba Pendências da ficha; mais de um: a lista de inquilinos
+  const inqsPend = [...new Set(((pend ?? []) as any[]).map((p) => p.inquilino_id).filter(Boolean))];
+  const linkPend = inqsPend.length === 1 ? `/inquilinos/${inqsPend[0]}?aba=pendencias` : "/inquilinos";
   const nomeJanela = nomeDoMes(de);
 
   const csv: (string | number)[][] = [
@@ -149,7 +152,7 @@ export default async function VisaoGeral({ deParam, base }: { deParam?: string; 
           <span className="chip-sit pendente">{conta("pendente")} pendentes</span>
           <span className="chip-sit avencer">{conta("avencer")} a vencer</span>
           <span className="sutil">em {mesCurto(mesResumo)}</span>
-          {pendAnteriores > 0 && <Link href="/inquilinos" className="sutil link">· pendências anteriores {brl(pendAnteriores)}</Link>}
+          {pendAnteriores > 0 && <Link href={linkPend} className="sutil link">· pendências anteriores {brl(pendAnteriores)}</Link>}
         </div>
         <BaixarCSV linhas={csv} nome={`visao-geral-${chaveMes(de)}`} rotulo="Baixar (Excel)" />
       </div>

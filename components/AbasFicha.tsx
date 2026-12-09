@@ -12,7 +12,8 @@ export default function AbasFicha({ children, chave }: { children: React.ReactNo
   const abas = Children.toArray(children).filter(isValidElement) as React.ReactElement<{ id: string; titulo: string; resumo?: React.ReactNode; alerta?: boolean; children: React.ReactNode }>[];
   const [ativa, setAtiva] = useState(abas[0]?.props.id);
   useEffect(() => {
-    const salva = sessionStorage.getItem(`tetto:aba:${chave}`);
+    const daUrl = new URLSearchParams(window.location.search).get("aba");
+    const salva = daUrl ?? sessionStorage.getItem(`tetto:aba:${chave}`);
     if (salva && abas.some((a) => a.props.id === salva)) setAtiva(salva);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave]);
