@@ -3,6 +3,7 @@ import Logo from "@/components/Logo";
 import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
 import VisaoGeral from "@/components/VisaoGeral";
 import { parcelasDoMes } from "@/lib/judiciais";
+import { proximoReajuste } from "@/lib/reajustes";
 import { contexto } from "@/lib/db";
 import { contaNoMes, encargosNoMes, parcelaNoMes, somaEncargos, vencimentoContaNoMes, valorLocacao } from "@/lib/contas";
 import { brl, dataLonga, diasNoMes, hojeBR, iso, mesAno, nomeCurto, nomeMes, saudacao } from "@/lib/formatar";
@@ -171,6 +172,19 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       chave: `pendencia:${p.id}`,
       texto: `${quem}: pendência em aberto (${p.descricao}, ${brl(Number(p.valor))})${p.protestado ? " · protestado" : ""}. Dê baixa na ficha do inquilino quando pagar`,
       urgente: !!p.protestado,
+    });
+  }
+
+  // reajuste anual: avisa 30 dias antes e fica até ser aplicado em Reajustes
+  for (const c of (contratos ?? []) as any[]) {
+    if (!c.inicio) continue;
+    const prox = proximoReajuste(c.reajuste_base ?? null, c.inicio, c.created_at);
+    const faltam = Math.round((Date.parse(prox) - Date.parse(hojeIso)) / 86400000);
+    if (faltam > 30) continue;
+    avisos.push({
+      chave: `reajuste:${c.id}:${prox}`,
+      texto: `${nomeCurto(c.inquilinos?.nome ?? "Inquilino")}: reajuste ${c.indice_reajuste || "IGP-M"} ${faltam < 0 ? "venceu" : faltam === 0 ? "é hoje" : `em ${faltam} dias`} (${prox.split("-").reverse().join("/")}). Aplique em Reajustes`,
+      urgente: faltam <= 0,
     });
   }
 
