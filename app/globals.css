@@ -1012,3 +1012,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .composicao-soma .linha-dado { padding: 4px 0; font-size: 13.5px; }
 .composicao-extras { margin-top: auto; padding-top: 10px; }
 .composicao-lista .contas-escolhidas { flex-direction: row; }
+.modo-assinatura { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+.modo-assinatura button { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 999px; border: 1px solid var(--linha); background: transparent; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--cinza); }
+.modo-assinatura button.ativo { background: var(--texto); color: #fff; border-color: transparent; }
+.passos-adobe { margin: 10px 0 14px; padding-left: 20px; font-size: 14px; display: grid; gap: 4px; }

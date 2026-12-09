@@ -103,7 +103,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       dataEnvio: new Date(Date.parse(vencimento) - (c.boleto_envio_dias ?? 10) * 86400000).toISOString().slice(0, 10),
       situacao: pago ? "pago" : vencimento < hojeIso ? "atrasado" : b?.enviado_em ? "enviado" : "aberto",
       baixa: pago
-        ? { numero: bx.numero_recibo, valorPago: Number(bx.valor_pago), dataPagamento: bx.data_pagamento, reciboUrl: bx.recibo_pdf_path ? links[bx.recibo_pdf_path] ?? null : null }
+        ? { numero: bx.numero_recibo, valorPago: Number(bx.valor_pago), dataPagamento: bx.data_pagamento, reciboUrl: bx.recibo_pdf_path ? links[bx.recibo_pdf_path] ?? null : null, assinado: bx.recibo_assinado !== false }
         : null,
     };
   };

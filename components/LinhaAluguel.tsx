@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Ver from "@/components/Ver";
 import { subir } from "@/components/EnviarArquivo";
-import { anexarBoleto, darBaixa, desfazerBaixa, linkParaEnviar, marcarEnviado } from "@/app/actions/financeiro";
+import { anexarBoleto, anexarReciboAssinado, darBaixa, desfazerBaixa, linkParaEnviar, marcarEnviado } from "@/app/actions/financeiro";
 import { brl, dataBR, nomeCurto } from "@/lib/formatar";
 import { numeroWhatsApp, valorComAtraso } from "@/lib/financeiro";
 
@@ -29,7 +29,7 @@ export type DadosLinha = {
   enviadoEm: string | null;
   dataEnvio: string;
   situacao: "pago" | "atrasado" | "enviado" | "aberto";
-  baixa: { numero: string; valorPago: number; dataPagamento: string; reciboUrl: string | null } | null;
+  baixa: { numero: string; valorPago: number; dataPagamento: string; reciboUrl: string | null; assinado?: boolean } | null;
 };
 
 const SELOS = {
@@ -74,6 +74,7 @@ export default function LinhaAluguel({
   assinaturaPadrao: string;
   modo?: "completo" | "boleto";
 }) {
+  const router = useRouter();
   const [pendente, iniciar] = useTransition();
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -211,10 +212,14 @@ export default function LinhaAluguel({
           <>
             {l.baixa.reciboUrl && (
               <Ver href={l.baixa.reciboUrl} titulo={`Recibo ${l.baixa.numero} - ${l.inquilino}`} className="botao secundario pequeno">
-                Recibo {l.baixa.numero}
+                Recibo {l.baixa.numero}{l.baixa.assinado === false ? " (sem assinatura)" : ""}
               </Ver>
             )}
-            <button type="button" className="botao secundario pequeno" onClick={() => whatsRecibo()}>Recibo no WhatsApp</button>
+            {l.baixa.assinado === false ? (
+              <AnexarAssinado contratoId={l.contratoId} mes={mes} aoTerminar={() => router.refresh()} />
+            ) : (
+              <button type="button" className="botao secundario pequeno" onClick={() => whatsRecibo()}>Recibo no WhatsApp</button>
+            )}
             <button type="button" className="link-discreto" onClick={desfazer} disabled={ocupado}>Desfazer baixa</button>
           </>
         ) : (
@@ -287,6 +292,9 @@ function DarBaixa({
     try { return JSON.parse(localStorage.getItem("tetto:certificado") ?? "null"); } catch { return null; }
   });
   const [senhaCert, setSenhaCert] = useState("");
+  // sem o .pfx (certificado instalado no Windows, não exportável): assina no Adobe e anexa
+  const [modoAssin, setModoAssin] = useState<"pfx" | "fora">(() => (typeof window !== "undefined" && localStorage.getItem("tetto:modo-assinatura") === "fora" ? "fora" : "pfx"));
+  const [assinadoFora, setAssinadoFora] = useState(false);
   const [lembrar, setLembrar] = useState(true);
   const seletorCert = useRef<HTMLInputElement>(null);
   function escolherCert(e: React.ChangeEvent<HTMLInputElement>) {
@@ -329,14 +337,17 @@ function DarBaixa({
     setErro(null);
     if (nome.trim().length < 3) return setErro("Digite seu nome completo para assinar.");
     if (!declaro) return setErro("Marque a declaração para assinar.");
-    if (!cert) return setErro("Escolha o certificado digital A1 (.pfx) da empresa.");
-    if (!senhaCert) return setErro("Digite a senha do certificado.");
+    if (modoAssin === "pfx" && !cert) return setErro("Escolha o certificado digital A1 (.pfx) da empresa.");
+    if (modoAssin === "pfx" && !senhaCert) return setErro("Digite a senha do certificado.");
+    try { localStorage.setItem("tetto:modo-assinatura", modoAssin); } catch {}
     iniciar(async () => {
-      const r = await darBaixa({ contratoId: l.contratoId, mes, vencimento, valorPago: valorNum, dataPagamento: dataPag, assinaturaNome: nome, certificado: cert.b64, senhaCertificado: senhaCert });
+      const r = await darBaixa({ contratoId: l.contratoId, mes, vencimento, valorPago: valorNum, dataPagamento: dataPag, assinaturaNome: nome, modo: modoAssin, certificado: modoAssin === "pfx" ? cert?.b64 : undefined, senhaCertificado: modoAssin === "pfx" ? senhaCert : undefined });
       if ("erro" in r && r.erro) return setErro(r.erro);
       try {
-        if (lembrar) localStorage.setItem("tetto:certificado", JSON.stringify(cert));
-        else localStorage.removeItem("tetto:certificado");
+        if (modoAssin === "pfx") {
+          if (lembrar) localStorage.setItem("tetto:certificado", JSON.stringify(cert));
+          else localStorage.removeItem("tetto:certificado");
+        }
       } catch {}
       if (r.ok) {
         setResultado({ url: r.reciboUrl, numero: r.numero });
@@ -425,6 +436,15 @@ function DarBaixa({
               <input type="checkbox" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} />
               <span>Declaro que recebi {brl(valorNum || 0)} referente ao aluguel de {referencia.toLowerCase()} e dou quitação deste valor.</span>
             </label>
+            <div className="modo-assinatura">
+              <button type="button" className={modoAssin === "fora" ? "ativo" : ""} onClick={() => setModoAssin("fora")}>Assinar no Adobe (certificado do Windows)</button>
+              <button type="button" className={modoAssin === "pfx" ? "ativo" : ""} onClick={() => setModoAssin("pfx")}>Arquivo .pfx</button>
+            </div>
+            {modoAssin === "fora" ? (
+              <p className="sutil" style={{ fontSize: 13, margin: "0 0 14px" }}>
+                O app gera o recibo e, no próximo passo, você baixa, assina no Adobe Acrobat Reader e anexa o PDF assinado. Ele só é liberado para o WhatsApp depois de assinado.
+              </p>
+            ) : (
             <div className="certificado-caixa">
               <span className="rotulo">Certificado digital A1</span>
               <input ref={seletorCert} type="file" accept=".pfx,.p12,application/x-pkcs12" hidden onChange={escolherCert} />
@@ -438,16 +458,36 @@ function DarBaixa({
                 <span>Lembrar o certificado neste computador (a senha nunca fica guardada)</span>
               </label>
             </div>
+            )}
             {erro && <div className="aviso erro">{erro}</div>}
             <div className="janela-acoes">
               <button type="button" className="botao secundario pequeno" onClick={() => setPasso(1)} disabled={pendente}>Voltar</button>
-              <button type="button" className="botao pequeno" onClick={confirmar} disabled={pendente}>{pendente ? "Assinando…" : "Assinar com certificado"}</button>
+              <button type="button" className="botao pequeno" onClick={confirmar} disabled={pendente}>{pendente ? (modoAssin === "fora" ? "Gerando…" : "Assinando…") : modoAssin === "fora" ? "Gerar recibo para assinar" : "Assinar com certificado"}</button>
             </div>
           </>
         )}
 
         {passo === 3 && resultado && (
           <>
+            {modoAssin === "fora" && !assinadoFora ? (
+              <>
+                <div className="aviso ok">Baixa registrada. Agora assine o recibo nº <b>{resultado.numero}</b> no Adobe:</div>
+                <ol className="passos-adobe">
+                  <li>Clique em <b>Baixar recibo</b> abaixo e salve o PDF.</li>
+                  <li>Abra o PDF no <b>Adobe Acrobat Reader</b>.</li>
+                  <li>Vá em <b>Ferramentas → Certificados → Assinar digitalmente</b>.</li>
+                  <li>Arraste um retângulo onde quer a assinatura (ex.: sobre a linha de assinatura).</li>
+                  <li>Escolha o certificado da empresa, clique em <b>Continuar → Assinar</b> e salve o arquivo.</li>
+                  <li>Volte aqui e clique em <b>Anexar recibo assinado</b>.</li>
+                </ol>
+                <div className="janela-acoes" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
+                  {resultado.url && <a href={resultado.url} download={`recibo-${resultado.numero}.pdf`} target="_blank" rel="noreferrer" className="botao secundario pequeno">Baixar recibo</a>}
+                  <AnexarAssinado contratoId={l.contratoId} mes={mes} aoTerminar={(url) => { setAssinadoFora(true); if (url) setResultado({ ...resultado, url }); }} />
+                  <button type="button" className="link-discreto" onClick={concluir}>Assinar depois</button>
+                </div>
+              </>
+            ) : (
+            <>
             <div className="aviso ok">Baixa registrada. Recibo nº <b>{resultado.numero}</b> assinado com o certificado digital.</div>
             <div className="janela-acoes" style={{ justifyContent: "flex-start", flexWrap: "wrap" }}>
               {resultado.url && (
@@ -456,10 +496,43 @@ function DarBaixa({
               <button type="button" className="botao secundario pequeno" onClick={() => enviarWhats(resultado.numero, valorNum)}>Enviar pelo WhatsApp</button>
               <button type="button" className="botao pequeno" onClick={concluir}>Concluir</button>
             </div>
+            </>
+            )}
           </>
         )}
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** Recibo assinado no Adobe: anexa o PDF assinado e libera o envio. */
+function AnexarAssinado({ contratoId, mes, aoTerminar, rotulo = "Anexar recibo assinado" }: { contratoId: string; mes: string; aoTerminar: (url?: string) => void; rotulo?: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [pendente, iniciar] = useTransition();
+  const [erro, setErro] = useState<string | null>(null);
+  function escolher(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!/pdf/i.test(f.type) && !/\.pdf$/i.test(f.name)) return setErro("Envie o recibo assinado em PDF.");
+    setErro(null);
+    iniciar(async () => {
+      try {
+        const path = await subir(f, "recibos");
+        const r = await anexarReciboAssinado(contratoId, mes, path);
+        if ("erro" in r && r.erro) return setErro(r.erro);
+        aoTerminar(r.ok ? r.reciboUrl : undefined);
+      } catch (err) {
+        setErro(err instanceof Error ? err.message : "Erro ao enviar.");
+      }
+    });
+  }
+  return (
+    <>
+      <input ref={input} type="file" accept="application/pdf" hidden onChange={escolher} />
+      <button type="button" className="botao pequeno" onClick={() => input.current?.click()} disabled={pendente}>{pendente ? "Enviando…" : rotulo}</button>
+      {erro && <span className="texto-atraso" style={{ fontSize: 13 }}>{erro}</span>}
+    </>
   );
 }

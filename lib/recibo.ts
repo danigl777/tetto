@@ -19,6 +19,8 @@ export type DadosRecibo = {
   assinatura: { nome: string; em: string; codigo: string };
   /** certificado A1: o PDF sai assinado digitalmente (ICP-Brasil) */
   certificado?: { p12: Buffer; senha: string; titular: string; documento?: string | null };
+  /** será assinado fora do app (Adobe, com o certificado instalado no computador) */
+  assinaturaExterna?: boolean;
 };
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -150,13 +152,14 @@ export async function gerarReciboPDF(d: DadosRecibo) {
   const larg = 360, x0 = M + (W - larg) / 2;
   pg.drawRectangle({ x: x0, y: y - hCarimbo + 16, width: larg, height: hCarimbo, borderColor: ouro, borderWidth: 1, color: rgb(0.99, 0.97, 0.92) });
   const cert = d.certificado;
-  centro(cert ? "ASSINADO DIGITALMENTE COM CERTIFICADO ICP-BRASIL" : "ASSINATURA ELETRÔNICA SIMPLES", y, neg, 9.5, ouro);
+  const externa = !cert && d.assinaturaExterna;
+  centro(cert || externa ? "ASSINADO DIGITALMENTE COM CERTIFICADO ICP-BRASIL" : "ASSINATURA ELETRÔNICA SIMPLES", y, neg, 9.5, ouro);
   y -= 18;
-  centro(cert ? `${cert.titular} · ${d.assinatura.em}` : `Assinado por ${d.assinatura.nome} em ${d.assinatura.em}`, y, reg, 10.5);
+  centro(cert ? `${cert.titular} · ${d.assinatura.em}` : externa ? `${d.locadora.nome} · assinatura no próprio documento` : `Assinado por ${d.assinatura.nome} em ${d.assinatura.em}`, y, reg, 10.5);
   y -= 16;
   centro(`Código de verificação: ${d.assinatura.codigo}`, y, neg, 10.5);
 
-  centro(cert ? "Gerado pelo app tetto. · Confira a assinatura no Adobe Reader ou em validar.iti.gov.br" : "Gerado pelo app tetto.", 36, reg, 8.5, cinza);
+  centro(cert || externa ? "Gerado pelo app tetto. · Confira a assinatura no Adobe Reader ou em validar.iti.gov.br" : "Gerado pelo app tetto.", 36, reg, 8.5, cinza);
   if (!cert) return pdf.save();
 
   pdflibAddPlaceholder({

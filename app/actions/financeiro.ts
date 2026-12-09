@@ -98,8 +98,9 @@ export async function darBaixa(dados: {
   valorPago: number;
   dataPagamento: string;
   assinaturaNome: string;
-  certificado: string; // .pfx em base64
-  senhaCertificado: string;
+  modo?: "pfx" | "fora"; // fora: assina no Adobe e anexa depois
+  certificado?: string; // .pfx em base64
+  senhaCertificado?: string;
 }): Promise<Resultado> {
   try {
     const { db, uid, c, b, m } = await garantirBoleto(dados.contratoId, dados.mes);
@@ -109,16 +110,20 @@ export async function darBaixa(dados: {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dados.dataPagamento) || !/^\d{4}-\d{2}-\d{2}$/.test(dados.vencimento)) return { erro: "Confira as datas." };
     const nome = dados.assinaturaNome.trim();
     if (nome.length < 3) return { erro: "Digite seu nome completo para assinar." };
-    // o recibo só sai assinado com o certificado digital A1 da empresa
-    if (!dados.certificado) return { erro: "Escolha o certificado digital (.pfx) para assinar." };
-    if (!dados.senhaCertificado) return { erro: "Digite a senha do certificado." };
-    const p12 = Buffer.from(dados.certificado, "base64");
-    if (p12.length < 500 || p12.length > 200_000) return { erro: "Arquivo de certificado inválido." };
-    let titular: { nome: string; documento: string | null };
-    try {
-      titular = lerCertificado(p12, dados.senhaCertificado);
-    } catch (e) {
-      return { erro: e instanceof Error ? e.message : "Certificado inválido." };
+    // o recibo só é liberado assinado com o certificado digital: aqui (.pfx) ou fora, no Adobe
+    const fora = dados.modo === "fora";
+    let cert: { p12: Buffer; senha: string; titular: string; documento: string | null } | undefined;
+    if (!fora) {
+      if (!dados.certificado) return { erro: "Escolha o certificado digital (.pfx) para assinar." };
+      if (!dados.senhaCertificado) return { erro: "Digite a senha do certificado." };
+      const p12 = Buffer.from(dados.certificado, "base64");
+      if (p12.length < 500 || p12.length > 200_000) return { erro: "Arquivo de certificado inválido." };
+      try {
+        const t = lerCertificado(p12, dados.senhaCertificado);
+        cert = { p12, senha: dados.senhaCertificado, titular: t.nome, documento: t.documento };
+      } catch (e) {
+        return { erro: e instanceof Error ? e.message : "Certificado inválido." };
+      }
     }
 
     // número sequencial por ano
@@ -158,7 +163,8 @@ export async function darBaixa(dados: {
       encargos,
       valorPago: valor,
       assinatura: { nome, em: agoraBR(), codigo },
-      certificado: { p12, senha: dados.senhaCertificado, titular: titular.nome, documento: titular.documento },
+      certificado: cert,
+      assinaturaExterna: fora,
     });
 
     const path = `${uid}/recibos/recibo-${numero}-${randomBytes(3).toString("hex")}.pdf`;
@@ -176,14 +182,19 @@ export async function darBaixa(dados: {
       assinatura_em: assinadoEm.toISOString(),
       assinatura_codigo: codigo,
       recibo_pdf_path: path,
+      ...(fora ? { recibo_assinado: false } : {}),
     });
+    if (error && /recibo_assinado/.test(error.message ?? "")) {
+      await db.storage.from("arquivos").remove([path]);
+      return { erro: "Para assinar no Adobe, rode a migração 019 no Supabase." };
+    }
     if (error) {
       await db.storage.from("arquivos").remove([path]);
       return { erro: "Não foi possível registrar a baixa. Tente de novo." };
     }
     await db.from("boletos").update({ situacao: "pago", vencimento: dados.vencimento }).eq("id", b.id).eq("owner_id", uid);
 
-    const { data: link } = await db.storage.from("arquivos").createSignedUrl(path, 60 * 60 * 24 * 30);
+    const { data: link } = await db.storage.from("arquivos").createSignedUrl(path, 60 * 60 * 24 * 30, fora ? { download: `recibo-${numero}.pdf` } : undefined);
     // sem revalidar aqui: a janela mostra o recibo e a página atualiza ao concluir
     return { ok: true, reciboUrl: link?.signedUrl, numero };
   } catch (e) {
@@ -223,7 +234,8 @@ export async function linkParaEnviar(contratoId: string, mes: string, tipo: "bol
     const { db, uid, b } = await garantirBoleto(contratoId, mes);
     let path: string | null = b.pdf_path;
     if (tipo === "recibo") {
-      const { data: bx } = await db.from("baixas").select("recibo_pdf_path").eq("boleto_id", b.id).eq("owner_id", uid).maybeSingle();
+      const { data: bx } = await db.from("baixas").select("*").eq("boleto_id", b.id).eq("owner_id", uid).maybeSingle();
+      if (bx && (bx as any).recibo_assinado === false) return { erro: "Anexe o recibo assinado antes de enviar." };
       path = bx?.recibo_pdf_path ?? null;
     }
     if (!path) return {};
@@ -231,5 +243,24 @@ export async function linkParaEnviar(contratoId: string, mes: string, tipo: "bol
     return { url: data?.signedUrl };
   } catch (e) {
     return { erro: e instanceof Error ? e.message : "Erro." };
+  }
+}
+
+/** Recibo assinado fora do app (Adobe): substitui o recibo gerado e libera para envio. */
+export async function anexarReciboAssinado(contratoId: string, mes: string, path: string): Promise<Resultado> {
+  try {
+    const { db, uid, b } = await garantirBoleto(contratoId, mes);
+    if (!path.startsWith(`${uid}/`)) return { erro: "Arquivo inválido." };
+    const { data: bx } = await db.from("baixas").select("id, recibo_pdf_path").eq("boleto_id", b.id).eq("owner_id", uid).maybeSingle();
+    if (!bx) return { erro: "Este aluguel ainda não tem baixa." };
+    const { error } = await db.from("baixas").update({ recibo_pdf_path: path, recibo_assinado: true }).eq("id", (bx as any).id).eq("owner_id", uid);
+    if (error) return { erro: "Não foi possível salvar o recibo assinado." };
+    const antigo = (bx as any).recibo_pdf_path as string | null;
+    if (antigo && antigo !== path) await db.storage.from("arquivos").remove([antigo]);
+    const { data: link } = await db.storage.from("arquivos").createSignedUrl(path, 60 * 60 * 24 * 30);
+    revalidatePath("/financeiro");
+    return { ok: true, reciboUrl: link?.signedUrl };
+  } catch (e) {
+    return falha(e);
   }
 }
