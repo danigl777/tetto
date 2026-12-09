@@ -27,6 +27,7 @@ export default function LinhaConta({ d, mes, hoje, galpoes }: { d: DadosLinhaCon
   const [erro, setErro] = useState<string | null>(null);
   const [pagando, setPagando] = useState(false);
   const [editando, setEditando] = useState(false);
+  const [mais, setMais] = useState(false);
   const c = d.conta;
   const [selo, rotulo] = SELOS[d.situacao];
   const doInquilino = c.origem === "inquilino";
@@ -78,59 +79,54 @@ export default function LinhaConta({ d, mes, hoje, galpoes }: { d: DadosLinhaCon
     });
   }
 
+  const sub = [
+    `Vence ${dataBR(d.vencimento).slice(0, 5)}`,
+    d.inquilino || c.categoria,
+    d.parcela ? `${d.parcela.k} de ${d.parcela.n}` : c.repeteMensal ? "todo mês" : null,
+    d.reembolsoDe ? "reembolso" : null,
+    d.pago ? `paga em ${dataBR(d.pago.em).slice(0, 5)}` : null,
+  ].filter(Boolean).join(" · ");
   return (
-    <div className="vidro aluguel">
-      <div className="aluguel-topo">
+    <div className="vidro aluguel item-fin">
+      <div className="item-linha">
         <div className="aluguel-quem">
-          <span className="aluguel-nome">{c.descricao}</span>
-          <span className="sutil">
-            {[c.categoria, d.inquilino, d.parcela ? null : c.repeteMensal ? "todo mês" : null].filter(Boolean).join(" · ") || "Conta"}
-          </span>
+          <span className="aluguel-nome" title={c.obs ? `${c.descricao} · ${c.obs}` : c.descricao}>{c.descricao}</span>
+          <span className="sutil" title={d.reembolsoDe ? `${d.reembolsoDe} reembolsa no boleto do aluguel` : undefined}>{sub}</span>
         </div>
-        <span className="selos-conta">
-          {d.reembolsoDe && <span className="selo parcela" title={`${d.reembolsoDe} reembolsa no boleto do aluguel`}>reembolso</span>}
-          {d.parcela && <span className="selo parcela">{d.parcela.k} de {d.parcela.n}</span>}
+        <div className="item-dir">
+          <b>{brl(d.pago ? d.pago.valor : c.valor)}</b>
           <span className={`selo ${selo}`}>{rotulo}</span>
-        </span>
+        </div>
       </div>
-      <div className="aluguel-valores">
-        <span><span className="sutil">Valor </span><b>{brl(c.valor)}</b></span>
-        <span><span className="sutil">Vence </span><b>{dataBR(d.vencimento)}</b></span>
-        {d.pago && (
-          <span><span className="sutil">{doInquilino ? "Pago pelo inquilino em " : "Pago em "}</span><b>{dataBR(d.pago.em)}</b> · {brl(d.pago.valor)}</span>
+      <div className="item-acoes">
+        {d.pago ? (
+          d.pago.comprovanteUrl ? <Ver href={d.pago.comprovanteUrl} titulo={`Comprovante - ${c.descricao}`} className="botao secundario pequeno">Comprovante</Ver> : null
+        ) : (
+          <button type="button" className="botao pequeno" onClick={() => setPagando(true)} disabled={pendente}>
+            {doInquilino ? "Inquilino pagou" : "Marcar como paga"}
+          </button>
         )}
+        {d.arquivos.length > 0 && !mais && <span className="sutil item-det">📎 {d.arquivos.length}</span>}
+        <button type="button" className={`item-mais-botao${mais ? " ativo" : ""}`} aria-label="Mais opções" aria-expanded={mais} onClick={() => setMais(!mais)}>⋯</button>
       </div>
-      {d.arquivos.length > 0 && (
-        <div className="anexos-conta">
+      {mais && (
+        <div className="item-mais">
+          {c.obs && <span className="sutil item-det">{c.obs}</span>}
           {d.arquivos.map((a) => (
             <span key={a.id} className="anexo-chip">
               <Ver href={a.url ?? undefined} titulo={a.nome} className="link">{a.nome}</Ver>
               <button type="button" aria-label="Tirar arquivo" onClick={() => tirarArquivo(a.id, a.nome)} disabled={pendente}>×</button>
             </span>
           ))}
+          <input ref={seletor} type="file" accept="application/pdf,image/*" multiple hidden onChange={anexar} />
+          <button type="button" className="botao secundario pequeno" onClick={() => seletor.current?.click()} disabled={pendente || enviando}>
+            {enviando ? "Enviando…" : "Boleto/nota"}
+          </button>
+          <button type="button" className="botao secundario pequeno" onClick={() => setEditando(true)} disabled={pendente}>Editar</button>
+          {d.pago && <button type="button" className="link-discreto" onClick={desfazer} disabled={pendente}>Desfazer pagamento</button>}
+          <button type="button" className="link-discreto" onClick={encerrar} disabled={pendente}>{c.parcelas ? "Encerrar parcelas" : c.repeteMensal ? "Parar de repetir" : "Apagar"}</button>
         </div>
       )}
-      {c.obs && <p className="sutil" style={{ margin: "-4px 0 12px", fontSize: 14 }}>{c.obs}</p>}
-      <div className="aluguel-acoes">
-        {d.pago ? (
-          <>
-            {d.pago.comprovanteUrl && (
-              <Ver href={d.pago.comprovanteUrl} titulo={`Comprovante - ${c.descricao}`} className="botao secundario pequeno">Comprovante</Ver>
-            )}
-            <button type="button" className="link-discreto" onClick={desfazer} disabled={pendente}>Desfazer pagamento</button>
-          </>
-        ) : (
-          <button type="button" className="botao pequeno" onClick={() => setPagando(true)} disabled={pendente}>
-            {doInquilino ? "Inquilino pagou" : "Marcar como paga"}
-          </button>
-        )}
-        <input ref={seletor} type="file" accept="application/pdf,image/*" multiple hidden onChange={anexar} />
-        <button type="button" className="botao secundario pequeno" onClick={() => seletor.current?.click()} disabled={pendente || enviando}>
-          {enviando ? "Enviando…" : "Boleto/nota"}
-        </button>
-        <button type="button" className="botao secundario pequeno" onClick={() => setEditando(true)} disabled={pendente}>Editar</button>
-        <button type="button" className="link-discreto" onClick={encerrar} disabled={pendente}>{c.parcelas ? "Encerrar parcelas" : c.repeteMensal ? "Parar de repetir" : "Apagar"}</button>
-      </div>
       {erro && <div className="aviso erro" style={{ marginTop: 12, marginBottom: 0 }}>{erro}</div>}
       {pagando && <Pagar d={d} mes={mes} hoje={hoje} fechar={() => setPagando(false)} />}
       {editando && <FormConta inicial={c} galpoes={galpoes} hoje={hoje} mes={mes} fechar={() => setEditando(false)} />}

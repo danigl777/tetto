@@ -79,6 +79,7 @@ export default function LinhaAluguel({
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [baixaAberta, setBaixaAberta] = useState(false);
+  const [mais, setMais] = useState(false);
   const arquivo = useRef<HTMLInputElement>(null);
   const [selo, rotuloSelo] = SELOS[l.situacao];
   const ocupado = pendente || enviando;
@@ -189,61 +190,64 @@ export default function LinhaAluguel({
     );
   }
 
+  const sub = [`Vence ${dataBR(l.vencimento).slice(0, 5)}`, l.imovel, l.baixa ? `pago em ${dataBR(l.baixa.dataPagamento).slice(0, 5)}` : l.enviado ? "boleto enviado" : null].filter(Boolean).join(" · ");
   return (
-    <div className="vidro aluguel">
-      <div className="aluguel-topo">
+    <div className="vidro aluguel item-fin">
+      <div className="item-linha">
         <div className="aluguel-quem">
           <Link href={`/inquilinos/${l.inquilinoId}`} className="aluguel-nome" title={l.inquilino}>{nomeCurto(l.inquilino)}</Link>
-          <span className="sutil">{l.imovel}</span>
+          <span className="sutil">{sub}</span>
         </div>
-        <span className={`selo ${selo}`}>{rotuloSelo}</span>
+        <div className="item-dir">
+          <b title={detalheValor(l) ?? undefined}>{brl(l.baixa ? l.baixa.valorPago : l.valor)}</b>
+          <span className={`selo ${selo}`}>{rotuloSelo}</span>
+        </div>
       </div>
 
-      <div className="aluguel-valores">
-        <span title={detalheValor(l) ?? undefined}><span className="sutil">Valor </span><b>{brl(l.valor)}</b>{l.encargos?.length ? <span className="sutil encargos-txt"> c/ {l.encargos.map((e) => e.descricao.toLowerCase()).join(" e ")}</span> : null}</span>
-        <span><span className="sutil">Vence </span><b>{dataBR(l.vencimento)}</b></span>
-        {l.baixa && (
-          <span><span className="sutil">Pago em </span><b>{dataBR(l.baixa.dataPagamento)}</b> · {brl(l.baixa.valorPago)}</span>
-        )}
-      </div>
-
-      <div className="aluguel-acoes">
+      <div className="item-acoes">
         {l.baixa ? (
-          <>
-            {l.baixa.reciboUrl && (
-              <Ver href={l.baixa.reciboUrl} titulo={`Recibo ${l.baixa.numero} - ${l.inquilino}`} className="botao secundario pequeno">
-                Recibo {l.baixa.numero}{l.baixa.assinado === false ? " (sem assinatura)" : ""}
-              </Ver>
-            )}
-            {l.baixa.assinado === false ? (
-              <AnexarAssinado contratoId={l.contratoId} mes={mes} aoTerminar={() => router.refresh()} />
-            ) : (
-              <button type="button" className="botao secundario pequeno" onClick={() => whatsRecibo()}>Recibo no WhatsApp</button>
-            )}
-            <button type="button" className="link-discreto" onClick={desfazer} disabled={ocupado}>Desfazer baixa</button>
-          </>
+          l.baixa.assinado === false ? (
+            <AnexarAssinado contratoId={l.contratoId} mes={mes} aoTerminar={() => router.refresh()} />
+          ) : l.baixa.reciboUrl ? (
+            <Ver href={l.baixa.reciboUrl} titulo={`Recibo ${l.baixa.numero} - ${l.inquilino}`} className="botao secundario pequeno">Recibo {l.baixa.numero}</Ver>
+          ) : null
         ) : (
-          <>
-            {l.formaPagamento !== "transferencia" &&
-              (l.boletoUrl ? (
-                <Ver href={l.boletoUrl} titulo={`Boleto ${referencia} - ${l.inquilino}`} className="botao secundario pequeno">Ver boleto</Ver>
-              ) : null)}
-            {l.formaPagamento !== "transferencia" && (
-              <>
-                <input ref={arquivo} type="file" accept="application/pdf,image/*" hidden onChange={aoEscolherBoleto} />
-                <button type="button" className="botao secundario pequeno" onClick={() => arquivo.current?.click()} disabled={ocupado}>
-                  {enviando ? "Enviando…" : l.boletoUrl ? "Trocar boleto" : "Anexar boleto"}
-                </button>
-              </>
-            )}
-            <button type="button" className="botao secundario pequeno" onClick={whatsBoleto} disabled={ocupado}>WhatsApp</button>
-            <label className="marcar">
-              <input type="checkbox" checked={l.enviado} onChange={alternarEnviado} disabled={ocupado} /> Enviado
-            </label>
-            <button type="button" className="botao pequeno" onClick={() => setBaixaAberta(true)} disabled={ocupado}>Dar baixa</button>
-          </>
+          <button type="button" className="botao pequeno" onClick={() => setBaixaAberta(true)} disabled={ocupado}>Dar baixa</button>
         )}
+        <button type="button" className={`item-mais-botao${mais ? " ativo" : ""}`} aria-label="Mais opções" aria-expanded={mais} onClick={() => setMais(!mais)}>⋯</button>
       </div>
+      {mais && (
+        <div className="item-mais">
+          {l.encargos?.length ? <span className="sutil item-det">{detalheValor(l)}</span> : null}
+          {l.baixa ? (
+            <>
+              {l.baixa.assinado === false && l.baixa.reciboUrl && (
+                <Ver href={l.baixa.reciboUrl} titulo={`Recibo ${l.baixa.numero} - ${l.inquilino}`} className="botao secundario pequeno">Recibo {l.baixa.numero} (sem assinatura)</Ver>
+              )}
+              {l.baixa.assinado !== false && <button type="button" className="botao secundario pequeno" onClick={() => whatsRecibo()}>Recibo no WhatsApp</button>}
+              <button type="button" className="link-discreto" onClick={desfazer} disabled={ocupado}>Desfazer baixa</button>
+            </>
+          ) : (
+            <>
+              {l.formaPagamento !== "transferencia" && l.boletoUrl && (
+                <Ver href={l.boletoUrl} titulo={`Boleto ${referencia} - ${l.inquilino}`} className="botao secundario pequeno">Ver boleto</Ver>
+              )}
+              {l.formaPagamento !== "transferencia" && (
+                <>
+                  <input ref={arquivo} type="file" accept="application/pdf,image/*" hidden onChange={aoEscolherBoleto} />
+                  <button type="button" className="botao secundario pequeno" onClick={() => arquivo.current?.click()} disabled={ocupado}>
+                    {enviando ? "Enviando…" : l.boletoUrl ? "Trocar boleto" : "Anexar boleto"}
+                  </button>
+                </>
+              )}
+              <button type="button" className="botao secundario pequeno" onClick={whatsBoleto} disabled={ocupado}>WhatsApp</button>
+              <label className="marcar">
+                <input type="checkbox" checked={l.enviado} onChange={alternarEnviado} disabled={ocupado} /> Enviado
+              </label>
+            </>
+          )}
+        </div>
+      )}
       {erro && <div className="aviso erro" style={{ marginTop: 12, marginBottom: 0 }}>{erro}</div>}
 
       {baixaAberta && (
