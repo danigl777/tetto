@@ -8,6 +8,7 @@ import { brl } from "@/lib/formatar";
 
 const paraNumero = (t: string) => Number(t.replace(/\./g, "").replace(",", "."));
 const pctTexto = (v: number) => v.toFixed(2).replace(".", ",");
+const pctC = (v: number) => String(Math.round(v * 100) / 100).replace(".", ",");
 
 export type LinhaReajuste = {
   contratoId: string;
@@ -64,7 +65,7 @@ function FormAplicar({ l, fechar }: { l: LinhaReajuste; fechar: () => void }) {
             <input id="rj-data" type="date" value={data} onChange={(e) => setData(e.target.value)} required />
           </div>
           <div className="campo">
-            <label htmlFor="rj-pct">{l.indice} acumulado (%)</label>
+            <label htmlFor="rj-pct">Percentual aplicado (%)</label>
             <input id="rj-pct" inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value.replace(/[^\d,.-]/g, ""))} required />
             <span className="sutil dica">
               {l.acumulado
@@ -74,6 +75,8 @@ function FormAplicar({ l, fechar }: { l: LinhaReajuste; fechar: () => void }) {
             </span>
           </div>
           <div className="campo g2 rj-conta">
+            <span className="sutil" style={{ fontSize: 13 }}>Índice: {l.indice}{l.minimo ? ` · mínimo ${pctC(l.minimo)}% (só se o ${l.indice} ficar abaixo de ${pctC(l.minimo)}%)` : " · sem mínimo"}</span>
+            {l.acumulado && <span>{l.indice} acumulado: <b>{pctTexto(l.acumulado.pct)}%</b> → {l.minimo && l.acumulado.pct < l.minimo ? <b>vale o mínimo de {pctC(l.minimo)}%</b> : l.acumulado.pct < 0 ? <b>negativo, o aluguel fica igual</b> : <b>vale o {l.indice}</b>}</span>}
             <span>Aluguel atual <b>{brl(l.atual)}</b></span>
             <span>+ {pctTexto(p)}% = <b>{brl(novo - l.atual)}</b></span>
             <span>Novo aluguel <b className="texto-ok">{brl(novo)}</b></span>

@@ -4,6 +4,7 @@ import { acumulado, proximoReajuste, variacoes } from "@/lib/reajustes";
 import { brl, dataBR, hojeBR, iso, nomeCurto } from "@/lib/formatar";
 
 const pct = (v: number) => `${v.toFixed(2).replace(".", ",")}%`;
+const pctC = (v: number) => `${String(Math.round(v * 100) / 100).replace(".", ",")}%`;
 
 export default async function Reajustes() {
   const { db, uid } = await contexto();
@@ -81,11 +82,15 @@ export default async function Reajustes() {
                       <tr key={l.contratoId}>
                         <td>
                           <span style={{ display: "flex", gap: 5, alignItems: "center", minWidth: 0 }}><b className="corta" title={l.inquilino}>{l.inquilino}</b><BotaoDados l={l} /></span>
-                          <span className="sutil corta" style={{ fontSize: 12 }}>{l.galpao}{l.obs ? ` · ${l.obs}` : ""}</span>
+                          <span className="sutil corta" style={{ fontSize: 12 }} title={l.obs ?? undefined}>{l.galpao}</span>
+                          <span className="rj-indice">Índice: <b>{l.indice}</b>{l.minimo ? <> · mínimo {pctC(l.minimo)} (só se o {l.indice} ficar abaixo de {pctC(l.minimo)})</> : " · sem mínimo"}</span>
                         </td>
-                        <td>{dataBR(l.proximo)}<span className="sutil" style={{ display: "block", fontSize: 12 }}>{l.indice}</span></td>
+                        <td>{dataBR(l.proximo)}</td>
                         <td className="num" title={l.acumulado ? `${l.acumulado.meses} de 12 meses publicados` : "índice indisponível"}>
-                          {l.acumulado ? <>{pct(l.acumulado.pct)}{l.acumulado.meses < 12 && <span className="sutil"> parcial</span>}</> : "—"}{l.minimo ? <span className="sutil" style={{ display: "block", fontSize: 12 }}>mín. {pct(l.minimo)}</span> : null}
+                          {l.acumulado ? <>{l.indice} {pct(l.acumulado.pct)}{l.acumulado.meses < 12 && <span className="sutil"> parcial</span>}</> : `${l.indice} —`}
+                          {l.acumulado && (l.minimo && l.acumulado.pct < l.minimo
+                            ? <span className="rj-vale min">vale o mínimo {pctC(l.minimo)}</span>
+                            : l.acumulado.pct < 0 ? <span className="rj-vale min">negativo: mantém</span> : <span className="rj-vale">vale o {l.indice}</span>)}
                         </td>
                         <td className="num">{brl(l.atual)}</td>
                         <td className="num">{novo != null ? <b>{brl(novo)}</b> : "—"}</td>
