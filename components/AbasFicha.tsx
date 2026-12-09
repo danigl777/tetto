@@ -20,6 +20,16 @@ export default function AbasFicha({ children, chave }: { children: React.ReactNo
     setAtiva(id);
     sessionStorage.setItem(`tetto:aba:${chave}`, id);
   };
+  // atalhos de fora das abas (ex.: o aluguel no topo da ficha abre a aba Contrato)
+  useEffect(() => {
+    const abrir = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (abas.some((a) => a.props.id === id)) escolher(id);
+    };
+    window.addEventListener("tetto:abrir-aba", abrir);
+    return () => window.removeEventListener("tetto:abrir-aba", abrir);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave, abas.length]);
   const atual = abas.find((a) => a.props.id === ativa) ?? abas[0];
   return (
     <div className="ficha-abas">
@@ -41,4 +51,9 @@ export default function AbasFicha({ children, chave }: { children: React.ReactNo
       </section>
     </div>
   );
+}
+
+/** Botão que abre uma aba da ficha. */
+export function IrParaAba({ id, className, children }: { id: string; className?: string; children: React.ReactNode }) {
+  return <button type="button" className={className} onClick={() => window.dispatchEvent(new CustomEvent("tetto:abrir-aba", { detail: id }))}>{children}</button>;
 }

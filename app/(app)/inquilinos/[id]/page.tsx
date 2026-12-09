@@ -2,7 +2,7 @@ import Link from "next/link";
 import EnviarArquivo from "@/components/EnviarArquivo";
 import NovoLaudo from "@/components/NovoLaudo";
 import Ver from "@/components/Ver";
-import AbasFicha, { Aba } from "@/components/AbasFicha";
+import AbasFicha, { Aba, IrParaAba } from "@/components/AbasFicha";
 import FotoCapa from "@/components/FotoCapa";
 import AjustarFoto from "@/components/AjustarFoto";
 import { formatarDoc } from "@/lib/mascaras";
@@ -56,6 +56,8 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
   const dividem = (vizinhos ?? []).filter((v: any) => v.ativo && v.inquilinos);
   // contas a pagar que o inquilino pode reembolsar no boleto (condomínio, IPTU…)
   const contasOpcoes = await contasParaReembolso(supabase, inq.owner_id, inq.id, imovel?.id ?? null);
+  // valor atualizado do boleto: base + reajuste já aplicado + condomínio/IPTU reembolsados
+  const totalBoleto = contrato ? Number(contrato.valor) + Number(contrato.reajuste_valor ?? 0) + contasOpcoes.filter((c) => c.marcada).reduce((t, c) => t + c.valor, 0) : 0;
   const pendencias: Pendencia[] = ((pendRaw ?? []) as any[])
     .map((p) => ({
       id: p.id,
@@ -104,7 +106,11 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           </p>
           {contrato && (
             <div className="ficha-numeros">
-              <div><span className="sutil">Aluguel</span><b>{brl(Number(contrato.valor))}</b><small>dia {contrato.dia_vencimento}</small></div>
+              <div>
+                <span className="sutil">Aluguel</span>
+                <IrParaAba id="contrato" className="aluguel-topo-botao" ><b title="Clique para editar a composição do boleto">{brl(totalBoleto)}</b></IrParaAba>
+                <small className="aluguel-topo-det">{totalBoleto !== Number(contrato.valor) ? `base ${brl(Number(contrato.valor))} + encargos` : `dia ${contrato.dia_vencimento}`} · <IrParaAba id="contrato" className="link aluguel-topo-editar">editar</IrParaAba></small>
+              </div>
               <div className="ficha-numeros-contrato">
                 <span className="sutil">Contrato</span>
                 <div className={`contrato-barra${barra?.alerta ? " alerta" : ""}`}><span style={{ width: `${barra?.pct ?? 0}%` }} /></div>
@@ -199,12 +205,10 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
         </Aba>
 
         {contrato && (
-          <Aba id="contrato" titulo="Contrato" resumo={`${brl(Number(contrato.valor))} · dia ${contrato.dia_vencimento}`}>
-            <Linha rotulo="Aluguel" valor={brl(Number(contrato.valor))} />
+          <Aba id="contrato" titulo="Contrato" resumo={`${brl(totalBoleto)} · dia ${contrato.dia_vencimento}`}>
             <Linha rotulo="Vencimento" valor={`Todo dia ${contrato.dia_vencimento}`} />
             <Linha rotulo="Vigência" valor={`${dataBR(contrato.inicio)} a ${contrato.fim ? dataBR(contrato.fim) : "sem data"}`} />
             {contrato.primeiro_aluguel && <Linha rotulo="Primeiro aluguel" valor={`vence em ${dataBR(contrato.primeiro_aluguel)} (carência até lá)`} />}
-            <Linha rotulo="Reajuste" valor={contrato.indice_reajuste} />
             <ComposicaoBoleto contratoId={contrato.id} aluguel={Number(contrato.valor)} indice={contrato.indice_reajuste ?? "IGP-M"} reajusteInicial={contrato.reajuste_valor != null ? Number(contrato.reajuste_valor) : null} contas={contasOpcoes}>
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
               <Link href={`/inquilinos/${inq.id}/extrato`} className="botao secundario pequeno">Extrato de locação (atrasos e pagamentos)</Link>
