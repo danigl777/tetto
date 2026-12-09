@@ -18,6 +18,7 @@ export type LinhaReajuste = {
   inicio: string;
   proximo: string;
   obs: string | null;
+  minimo: number | null;
   atual: number;
   acumulado: { pct: number; meses: number; de: string; ate: string } | null;
 };
@@ -35,7 +36,7 @@ export function BotaoAplicar({ l, classe = "botao pequeno" }: { l: LinhaReajuste
 
 function FormAplicar({ l, fechar }: { l: LinhaReajuste; fechar: () => void }) {
   const router = useRouter();
-  const sugerido = l.acumulado ? Math.max(0, l.acumulado.pct) : 0;
+  const sugerido = Math.max(l.minimo ?? 0, l.acumulado ? l.acumulado.pct : 0);
   const [data, setData] = useState(l.proximo);
   const [pct, setPct] = useState(pctTexto(sugerido));
   const [erro, setErro] = useState<string | null>(null);
@@ -69,7 +70,7 @@ function FormAplicar({ l, fechar }: { l: LinhaReajuste; fechar: () => void }) {
               {l.acumulado
                 ? `${l.acumulado.meses < 12 ? `Parcial (${l.acumulado.meses} de 12 meses publicados). ` : ""}Banco Central, ${mesAno(l.acumulado.de)} a ${mesAno(l.acumulado.ate)}.`
                 : "Índice indisponível agora: digite o percentual."}
-              {l.acumulado && l.acumulado.pct < 0 ? " Deu negativo: o aluguel fica igual." : ""}
+              {l.minimo && l.acumulado && l.acumulado.pct < l.minimo ? ` Abaixo do mínimo do contrato: vale ${pctTexto(l.minimo)}%.` : l.acumulado && l.acumulado.pct < 0 ? " Deu negativo: o aluguel fica igual." : ""}
             </span>
           </div>
           <div className="campo g2 rj-conta">
@@ -105,6 +106,7 @@ function FormDados({ l, fechar }: { l: LinhaReajuste; fechar: () => void }) {
   const [base, setBase] = useState(l.base ?? l.inicio);
   const [indice, setIndice] = useState(l.indice);
   const [obs, setObs] = useState(l.obs ?? "");
+  const [minimo, setMinimo] = useState(l.minimo ? pctTexto(l.minimo) : "");
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
 
@@ -112,7 +114,7 @@ function FormDados({ l, fechar }: { l: LinhaReajuste; fechar: () => void }) {
     e.preventDefault();
     setErro(null);
     iniciar(async () => {
-      const r = await salvarDadosReajuste(l.contratoId, { base: base === l.inicio ? null : base, indice, obs });
+      const r = await salvarDadosReajuste(l.contratoId, { base: base === l.inicio ? null : base, indice, obs, minimo: minimo ? paraNumero(minimo) : null });
       if ("erro" in r) return setErro(r.erro);
       fechar();
       router.refresh();
@@ -135,6 +137,11 @@ function FormDados({ l, fechar }: { l: LinhaReajuste; fechar: () => void }) {
               <option>IPCA</option>
               <option>Outro</option>
             </select>
+          </div>
+          <div className="campo">
+            <label htmlFor="rd-min">Mínimo (%)</label>
+            <input id="rd-min" inputMode="decimal" value={minimo} onChange={(e) => setMinimo(e.target.value.replace(/[^\d,.]/g, ""))} placeholder="sem mínimo" />
+            <span className="sutil dica">Se o índice vier menor, vale este.</span>
           </div>
           <div className="campo g2">
             <label htmlFor="rd-obs">O que o contrato diz (opcional)</label>

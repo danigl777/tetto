@@ -32,6 +32,7 @@ export default async function Reajustes() {
         inicio: c.inicio,
         proximo,
         obs: c.reajuste_obs ?? null,
+        minimo: c.reajuste_minimo != null ? Number(c.reajuste_minimo) : null,
         atual: Math.round((Number(c.valor) + Number(c.reajuste_valor ?? 0)) * 100) / 100,
         acumulado: acumulado(series[indice] ?? null, proximo),
       };
@@ -72,7 +73,7 @@ export default async function Reajustes() {
                 </thead>
                 <tbody>
                   {linhas.map((l) => {
-                    const p = l.acumulado ? Math.max(0, l.acumulado.pct) : null;
+                    const p = l.acumulado ? Math.max(l.minimo ?? 0, l.acumulado.pct) : l.minimo;
                     const novo = p != null ? Math.round(l.atual * (1 + p / 100) * 100) / 100 : null;
                     const atrasado = l.proximo <= hoje;
                     const perto = !atrasado && l.proximo <= em30;
@@ -84,7 +85,7 @@ export default async function Reajustes() {
                         </td>
                         <td>{dataBR(l.proximo)}<span className="sutil" style={{ display: "block", fontSize: 12 }}>{l.indice}</span></td>
                         <td className="num" title={l.acumulado ? `${l.acumulado.meses} de 12 meses publicados` : "índice indisponível"}>
-                          {l.acumulado ? <>{pct(l.acumulado.pct)}{l.acumulado.meses < 12 && <span className="sutil"> parcial</span>}</> : "—"}
+                          {l.acumulado ? <>{pct(l.acumulado.pct)}{l.acumulado.meses < 12 && <span className="sutil"> parcial</span>}</> : "—"}{l.minimo ? <span className="sutil" style={{ display: "block", fontSize: 12 }}>mín. {pct(l.minimo)}</span> : null}
                         </td>
                         <td className="num">{brl(l.atual)}</td>
                         <td className="num">{novo != null ? <b>{brl(novo)}</b> : "—"}</td>

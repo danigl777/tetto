@@ -51,12 +51,12 @@ export async function desfazerReajuste(id: string): Promise<R> {
 }
 
 /** Dados do reajuste do contrato: data base, índice e o que o contrato diz. */
-export async function salvarDadosReajuste(contratoId: string, v: { base: string | null; indice: string; obs: string }): Promise<R> {
+export async function salvarDadosReajuste(contratoId: string, v: { base: string | null; indice: string; obs: string; minimo: number | null }): Promise<R> {
   const { db, uid } = await contexto();
   if (v.base && !/^\d{4}-\d{2}-\d{2}$/.test(v.base)) return { erro: "Confira a data." };
   const { error } = await db
     .from("contratos")
-    .update({ reajuste_base: v.base || null, indice_reajuste: v.indice || "IGP-M", reajuste_obs: v.obs.trim() || null })
+    .update({ reajuste_base: v.base || null, indice_reajuste: v.indice || "IGP-M", reajuste_obs: v.obs.trim() || null, reajuste_minimo: v.minimo && v.minimo > 0 ? v.minimo : null })
     .eq("id", contratoId)
     .eq("owner_id", uid);
   if (error) return { erro: SEM_MIGRACAO };
