@@ -1059,3 +1059,11 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .notif p { font-size: 13px; }
 .ajustes-cnpj .cnpj-lista { max-height: 300px; overflow-y: auto; }
 .dados-salvos { margin: 8px 0 10px; gap: 6px 18px; }
+/* abas da ficha sempre numa linha só */
+@media (min-width: 960px) {
+  .ficha-abas-lista { flex-wrap: nowrap; gap: 2px; }
+  .ficha-abas-lista button { flex: 0 1 auto; min-width: 0; padding: 6px 9px; }
+  .ficha-abas-lista button span, .ficha-abas-lista button small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ficha-abas-lista button span { font-size: 13.5px; }
+  .ficha-abas-lista button small { font-size: 11px; }
+}

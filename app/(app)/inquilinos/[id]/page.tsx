@@ -211,7 +211,6 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           <Aba id="contrato" titulo="Contrato" resumo={`${brl(totalBoleto)} · dia ${contrato.dia_vencimento}`}>
             <Linha rotulo="Vencimento" valor={`Todo dia ${contrato.dia_vencimento}`} />
             <Linha rotulo="Vigência" valor={`${dataBR(contrato.inicio)} a ${contrato.fim ? dataBR(contrato.fim) : "sem data"}`} />
-            {contrato.primeiro_aluguel && <Linha rotulo="Primeiro aluguel" valor={`vence em ${dataBR(contrato.primeiro_aluguel)} (carência até lá)`} />}
             <ComposicaoBoleto contratoId={contrato.id} aluguel={Number(contrato.valor)} indice={contrato.indice_reajuste ?? "IGP-M"} reajusteInicial={contrato.reajuste_valor != null ? Number(contrato.reajuste_valor) : null} contas={contasOpcoes}>
             <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
               <Link href={`/inquilinos/${inq.id}/extrato`} className="botao secundario pequeno">Extrato de locação (atrasos e pagamentos)</Link>
