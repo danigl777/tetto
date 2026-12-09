@@ -2,7 +2,7 @@ import Link from "next/link";
 import { contexto } from "@/lib/db";
 import BaixarCSV from "@/components/BaixarCSV";
 import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes, type Mes } from "@/lib/financeiro";
-import { contaNoMes, parcelaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, parcelaNoMes, sugerirGalpao, vencimentoContaNoMes, valorLocacao } from "@/lib/contas";
 import { brl, diasNoMes, hojeBR, iso, nomeCurto } from "@/lib/formatar";
 
 type Sit = "pago" | "pendente" | "avencer" | "na";
@@ -65,7 +65,7 @@ export default async function VisaoGeral({ deParam, base }: { deParam?: string; 
     linhas.push({
       id: `a:${c.id}`,
       categoria: "Locação",
-      valor: Number(c.valor),
+      valor: valorLocacao(c, contas ?? [], meses[0]),
       dia: c.dia_vencimento,
       responsavel: nomeCurto(quem, 16),
       obs: "mensal",

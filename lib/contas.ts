@@ -51,6 +51,17 @@ export function encargosNoMes(contas: any[], ct: { inquilino_id: string; reajust
 }
 export const somaEncargos = (e: Encargo[]) => Math.round(e.reduce((t, x) => t + x.valor, 0) * 100) / 100;
 
+/** Valor da locação no mês (o que vai no boleto): aluguel base + reajuste aplicado + condomínio/IPTU reembolsados. Use em todo lugar que mostra ou soma a locação. */
+export function valorLocacao(ct: { valor: number | string; inquilino_id: string; reajuste_valor?: number | string | null; indice_reajuste?: string | null }, contas: any[], m: Mes, base?: number | string | null) {
+  return Math.round((Number(base ?? ct.valor) + somaEncargos(encargosNoMes(contas, ct, m))) * 100) / 100;
+}
+
+/** Contas reembolsadas pelos inquilinos (sem a migração 017, nenhuma). */
+export async function contasReembolsadas(db: any, uid: string): Promise<any[]> {
+  const { data, error } = await db.from("contas").select("*").eq("owner_id", uid).eq("reembolso", true);
+  return error ? [] : data ?? [];
+}
+
 export const CATEGORIAS = ["IPTU", "Condomínio", "Seguro", "Manutenção", "Imposto", "Taxa", "Outros"];
 
 export type GalpaoOpcao = { id: string; nome: string; endereco?: string | null; inquilino?: { id: string; nome: string } | null };

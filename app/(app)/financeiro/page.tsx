@@ -10,7 +10,7 @@ import { brl, dataBR, hojeBR, iso, nomeCurto, rotuloParcela } from "@/lib/format
 import { parcelasDoMes, type ParcelaMes } from "@/lib/judiciais";
 import { BotaoBaixaParcela } from "@/components/Judiciais";
 import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes, type Mes } from "@/lib/financeiro";
-import { contaNoMes, encargosNoMes, parcelaNoMes, somaEncargos, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, encargosNoMes, parcelaNoMes, somaEncargos, sugerirGalpao, vencimentoContaNoMes, valorLocacao } from "@/lib/contas";
 import type { Item } from "@/lib/itens";
 
 const VISOES = [
@@ -92,7 +92,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       imovel: c.imoveis?.endereco ?? c.imoveis?.nome ?? "—",
       aluguel: Number(b?.valor ?? c.valor),
       encargos: encargosNoMes(contas ?? [], c, mm),
-      valor: Number(b?.valor ?? c.valor) + somaEncargos(encargosNoMes(contas ?? [], c, mm)),
+      valor: valorLocacao(c, contas ?? [], mm, b?.valor ?? c.valor),
       vencimento,
       formaPagamento: c.forma_pagamento ?? "boleto",
       multaPct: c.multa_percentual != null ? Number(c.multa_percentual) : null,

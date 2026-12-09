@@ -3,7 +3,7 @@ import { contexto } from "@/lib/db";
 import FotoCapa from "@/components/FotoCapa";
 import AlternarVisao from "@/components/AlternarVisao";
 import { linksTemporarios } from "@/lib/arquivos";
-import { contaNoMes, sugerirGalpao } from "@/lib/contas";
+import { contaNoMes, sugerirGalpao, valorLocacao } from "@/lib/contas";
 import { brl, hojeBR, iniciais, iso, nomeCurto } from "@/lib/formatar";
 
 export default async function Galpoes() {
@@ -12,7 +12,7 @@ export default async function Galpoes() {
   const ref = iso(h.ano, h.mes, 1);
   const [{ data: imoveis }, { data: contratos }, { data: contas }, { data: pagas }, { data: reparos }] = await Promise.all([
     db.from("imoveis").select("*").eq("owner_id", uid).order("nome"),
-    db.from("contratos").select("imovel_id, valor, ativo, inquilinos(id, nome)").eq("owner_id", uid),
+    db.from("contratos").select("*, inquilinos(id, nome)").eq("owner_id", uid),
     db.from("contas").select("*").eq("owner_id", uid),
     db.from("contas_pagamentos").select("conta_id").eq("owner_id", uid).eq("referencia", ref),
     db.from("reparos").select("imovel_id, valor").eq("owner_id", uid),
@@ -56,7 +56,7 @@ export default async function Galpoes() {
                     {ativos.length ? ativos.map((c) => nomeCurto(c.inquilinos.nome)).join(", ") : "Vago"}
                   </span>
                   <span className="sutil" style={{ fontSize: 13 }}>
-                    {ativos.length ? `${brl(ativos.reduce((t, c) => t + Number(c.valor), 0))}/mês · ` : ""}
+                    {ativos.length ? `${brl(ativos.reduce((t, c) => t + valorLocacao(c, contas ?? [], m), 0))}/mês · ` : ""}
                     {contasG.length ? `${contasG.length} ${contasG.length === 1 ? "conta" : "contas"}${abertas ? ` (${abertas} a pagar)` : " pagas"}` : "sem contas ligadas"}
                     {reps.length ? ` · ${reps.length} ${reps.length === 1 ? "reparo" : "reparos"}` : ""}
                   </span>

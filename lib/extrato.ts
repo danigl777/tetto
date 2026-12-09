@@ -1,4 +1,5 @@
 import "server-only";
+import { contasReembolsadas, valorLocacao } from "@/lib/contas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cobraNoMes, nomeDoMes, referencia, somarMes, valorComAtraso, vencimentoNoMes, type Mes } from "@/lib/financeiro";
 
@@ -37,6 +38,7 @@ export async function calcularExtrato(db: SupabaseClient, uid: string, contrato:
     .eq("contrato_id", contrato.id)
     .gte("referencia", referencia(de))
     .lte("referencia", referencia(ate));
+  const reemb = await contasReembolsadas(db, uid);
   const porRef = new Map((boletos ?? []).map((b: any) => [String(b.referencia).slice(0, 10), b]));
   const multa = contrato.multa_percentual != null ? Number(contrato.multa_percentual) : null;
   const juros = contrato.juros_percentual_mes != null ? Number(contrato.juros_percentual_mes) : null;
@@ -47,7 +49,7 @@ export async function calcularExtrato(db: SupabaseClient, uid: string, contrato:
     const b: any = porRef.get(referencia(m));
     const bx: any = b ? um(b.baixas) : null;
     const venc = b?.vencimento ?? vencimentoNoMes(contrato, m);
-    const valor = Number(b?.valor ?? contrato.valor);
+    const valor = valorLocacao(contrato, reemb, m, b?.valor ?? contrato.valor);
     if (bx && b?.situacao === "pago") {
       const pago = Number(bx.valor_pago);
       const dias = Math.max(0, Math.round((Date.parse(bx.data_pagamento) - Date.parse(venc)) / 86400000));

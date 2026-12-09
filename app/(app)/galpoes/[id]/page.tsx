@@ -7,7 +7,7 @@ import EnviarArquivo from "@/components/EnviarArquivo";
 import { NovaConta } from "@/components/FormConta";
 import { ListaReparos, NovoReparo, type Reparo } from "@/components/Reparos";
 import { linksTemporarios } from "@/lib/arquivos";
-import { contaNoMes, parcelaNoMes, sugerirGalpao, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, parcelaNoMes, sugerirGalpao, vencimentoContaNoMes, valorLocacao } from "@/lib/contas";
 import { brl, dataBR, hojeBR, iniciais, iso, nomeCurto } from "@/lib/formatar";
 
 export default async function FichaGalpao({ params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +20,7 @@ export default async function FichaGalpao({ params }: { params: Promise<{ id: st
 
   const [{ data: g }, { data: contratos }, { data: todasContas }, { data: reparosRaw }, { data: galpoes }] = await Promise.all([
     db.from("imoveis").select("*").eq("id", id).eq("owner_id", uid).maybeSingle(),
-    db.from("contratos").select("id, valor, ativo, inicio, fim, dia_vencimento, inquilinos(id, nome)").eq("owner_id", uid).eq("imovel_id", id),
+    db.from("contratos").select("*, inquilinos(id, nome)").eq("owner_id", uid).eq("imovel_id", id),
     db.from("contas").select("*").eq("owner_id", uid).order("vencimento"),
     db.from("reparos").select("*").eq("owner_id", uid).eq("imovel_id", id).order("data", { ascending: false }),
     db.from("imoveis").select("id, nome, endereco").eq("owner_id", uid).order("nome"),
@@ -79,7 +79,7 @@ export default async function FichaGalpao({ params }: { params: Promise<{ id: st
           <div className="ficha-chips">
             <span>IPTU: <b>{g.iptu || "—"}</b>{g.site_prefeitura && <> · <a href={g.site_prefeitura} target="_blank" rel="noreferrer">prefeitura</a></>}</span>
             <span>Condomínio: <b>{g.em_condominio || g.site_condominio ? "Sim" : "Não"}</b>{g.site_condominio && <> · <a href={g.site_condominio} target="_blank" rel="noreferrer">site</a></>}</span>
-            <span>Aluguel: <b>{ativos.length ? `${brl(ativos.reduce((t, c) => t + Number(c.valor), 0))}/mês` : "vago"}</b></span>
+            <span>Aluguel: <b>{ativos.length ? `${brl(ativos.reduce((t, c) => t + valorLocacao(c, todasContas ?? [], m), 0))}/mês` : "vago"}</b></span>
           </div>
           <div className="ficha-docs">
             {g.planta_path ? <Ver href={links[g.planta_path]} titulo="Planta" className="botao secundario pequeno">Planta</Ver> : <EnviarArquivo tipo="planta_imovel" alvoId={g.id} rotulo="+ Planta" aceita="application/pdf,image/*" />}
@@ -103,7 +103,7 @@ export default async function FichaGalpao({ params }: { params: Promise<{ id: st
                     <li key={c.id} className="ficha-contrato">
                       <span className="ficha-item">
                         <Link href={`/inquilinos/${c.inquilinos.id}`} className="corta link-forte" title={c.inquilinos.nome}>{nomeCurto(c.inquilinos.nome)}</Link>
-                        <span className="sutil corta">{brl(Number(c.valor))} · dia {c.dia_vencimento}{c.ativo ? "" : " · encerrado"}</span>
+                        <span className="sutil corta">{brl(valorLocacao(c, todasContas ?? [], m))} · dia {c.dia_vencimento}{c.ativo ? "" : " · encerrado"}</span>
                         {p != null && (
                           <span className="contrato-tempo">
                             <span className="contrato-barra"><span style={{ width: `${p}%` }} /></span>

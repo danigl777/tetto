@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { contasReembolsadas, valorLocacao } from "@/lib/contas";
 import EnviarArquivo from "@/components/EnviarArquivo";
 import NovoLaudo from "@/components/NovoLaudo";
 import Ver from "@/components/Ver";
@@ -51,13 +52,15 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
   const foto = imovel?.foto_path ? links[imovel.foto_path] : null;
   // outros inquilinos no mesmo imóvel (imóvel dividido)
   const { data: vizinhos } = imovel
-    ? await supabase.from("contratos").select("valor, ativo, inquilinos(id, nome)").eq("imovel_id", imovel.id).eq("owner_id", inq.owner_id).neq("inquilino_id", inq.id)
+    ? await supabase.from("contratos").select("*, inquilinos(id, nome)").eq("imovel_id", imovel.id).eq("owner_id", inq.owner_id).neq("inquilino_id", inq.id)
     : { data: [] as any[] };
   const dividem = (vizinhos ?? []).filter((v: any) => v.ativo && v.inquilinos);
   // contas a pagar que o inquilino pode reembolsar no boleto (condomínio, IPTU…)
   const contasOpcoes = await contasParaReembolso(supabase, inq.owner_id, inq.id, imovel?.id ?? null);
   // valor atualizado do boleto: base + reajuste já aplicado + condomínio/IPTU reembolsados
-  const totalBoleto = contrato ? Number(contrato.valor) + Number(contrato.reajuste_valor ?? 0) + contasOpcoes.filter((c) => c.marcada).reduce((t, c) => t + c.valor, 0) : 0;
+  const reembolsadas = await contasReembolsadas(supabase, inq.owner_id);
+  const mesAtual = { ano: hojeBR().ano, mes: hojeBR().mes };
+  const totalBoleto = contrato ? valorLocacao(contrato, reembolsadas, mesAtual) : 0;
   const pendencias: Pendencia[] = ((pendRaw ?? []) as any[])
     .map((p) => ({
       id: p.id,
@@ -178,7 +181,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
             <Linha
               rotulo="Dividido com"
               valor={dividem.map((v: any, i: number) => (
-                <span key={i}>{i > 0 ? ", " : ""}<Link href={`/inquilinos/${v.inquilinos.id}`} className="link">{v.inquilinos.nome}</Link> ({brl(Number(v.valor))})</span>
+                <span key={i}>{i > 0 ? ", " : ""}<Link href={`/inquilinos/${v.inquilinos.id}`} className="link">{v.inquilinos.nome}</Link> ({brl(valorLocacao(v, reembolsadas, mesAtual))})</span>
               ))}
             />
           )}

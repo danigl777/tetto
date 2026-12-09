@@ -4,7 +4,7 @@ import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
 import VisaoGeral from "@/components/VisaoGeral";
 import { parcelasDoMes } from "@/lib/judiciais";
 import { contexto } from "@/lib/db";
-import { contaNoMes, encargosNoMes, parcelaNoMes, somaEncargos, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, encargosNoMes, parcelaNoMes, somaEncargos, vencimentoContaNoMes, valorLocacao } from "@/lib/contas";
 import { brl, dataLonga, diasNoMes, hojeBR, iso, mesAno, nomeCurto, nomeMes, saudacao } from "@/lib/formatar";
 
 type Linha = {
@@ -192,7 +192,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     id: c.id,
     inquilino: nomeCurto(c.inquilinos?.nome ?? "Inquilino"),
     imovel: c.imoveis?.nome ?? "—",
-    valor: Number(c.valor),
+    valor: valorLocacao(c, (contasMes ?? []) as any[], { ano: hoje.ano, mes: hoje.mes }),
     dia: c.dia_vencimento,
     situacao: "carencia",
     primeiro: c.primeiro_aluguel ?? c.inicio,

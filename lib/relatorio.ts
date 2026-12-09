@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cobraNoMes, nomeDoMes, referencia, vencimentoNoMes, type Mes } from "@/lib/financeiro";
-import { contaNoMes, encargosNoMes, somaEncargos, vencimentoContaNoMes } from "@/lib/contas";
+import { contaNoMes, encargosNoMes, somaEncargos, vencimentoContaNoMes, valorLocacao } from "@/lib/contas";
 import { diasNoMes, iso } from "@/lib/formatar";
 
 /** PIS (0,65%) + COFINS (3%) no regime cumulativo = 3,65% sobre a receita de locação. */
@@ -106,7 +106,7 @@ export async function calcularMes(db: SupabaseClient, uid: string, m: Mes): Prom
   const pendentes: Pendente[] = [
     ...(contratos ?? [])
       .filter((c: any) => cobraNoMes(c, m) && !pagos.has(c.id))
-      .map((c: any) => ({ tipo: "receber" as const, descricao: `Aluguel · ${c.inquilinos?.nome ?? "Inquilino"}`, vencimento: vencimentoNoMes(c, m), valor: Number(c.valor) + somaEncargos(encargosNoMes(contas ?? [], c, m)) })),
+      .map((c: any) => ({ tipo: "receber" as const, descricao: `Aluguel · ${c.inquilinos?.nome ?? "Inquilino"}`, vencimento: vencimentoNoMes(c, m), valor: valorLocacao(c, contas ?? [], m) })),
     ...(contas ?? [])
       .filter((c: any) => c.origem !== "inquilino" && contaNoMes(c, m) && !contasPagas.has(c.id))
       .map((c: any) => ({ tipo: "pagar" as const, descricao: c.descricao, vencimento: vencimentoContaNoMes(c, m), valor: Number(c.valor) })),

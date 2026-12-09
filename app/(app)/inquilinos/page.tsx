@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { contasReembolsadas, valorLocacao } from "@/lib/contas";
 import { contexto } from "@/lib/db";
 import FotoCapa from "@/components/FotoCapa";
 import AlternarVisao from "@/components/AlternarVisao";
@@ -9,12 +10,13 @@ export default async function Inquilinos() {
   const { db: supabase, uid } = await contexto();
   const { data } = await supabase
     .from("inquilinos")
-    .select("id, nome, telefone, imoveis(*), contratos(valor, dia_vencimento, ativo, inicio, fim)")
+    .select("id, nome, telefone, imoveis(*), contratos(*)")
     .eq("owner_id", uid)
     .order("nome");
 
   const h = hojeBR();
   const hoje = iso(h.ano, h.mes, h.dia);
+  const reemb = await contasReembolsadas(supabase, uid);
   const contratoDe = (i: any) => (i.contratos ?? []).find((x: any) => x.ativo) ?? i.contratos?.[0];
   // ordem: quem sai mais cedo primeiro; sem data de fim depois; encerrados por último
   const peso = (i: any) => {
@@ -67,7 +69,7 @@ export default async function Inquilinos() {
                 <div className="info">
                   <b className="corta" title={i.nome}>{nomeCurto(i.nome)}</b>
                   <span className="sutil">{i.imoveis?.nome ?? "Sem imóvel"}{i.imoveis?.tipo ? ` · ${i.imoveis.tipo}` : ""}</span>
-                  {c && <span>{brl(Number(c.valor))} · vence dia {c.dia_vencimento}{!c.ativo && <em className="selo atraso" style={{ marginLeft: 8 }}>Encerrado</em>}</span>}
+                  {c && <span>{brl(valorLocacao(c, reemb, { ano: h.ano, mes: h.mes }))} · vence dia {c.dia_vencimento}{!c.ativo && <em className="selo atraso" style={{ marginLeft: 8 }}>Encerrado</em>}</span>}
                   {c && (
                     <div className="contrato-tempo" title={b ? `Contrato de ${dataBR(c.inicio)} a ${dataBR(c.fim)}` : undefined}>
                       <div className={`contrato-barra${b?.alerta ? " alerta" : ""}`}><span style={{ width: `${b?.pct ?? 0}%` }} /></div>
