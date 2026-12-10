@@ -1367,3 +1367,9 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .gt-passos summary { cursor: pointer; font-size: 13px; }
 .gt-passos ol { margin: 8px 0 4px; padding-left: 18px; font-size: 13px; line-height: 1.45; }
 .gt-passos p { font-size: 12.5px; margin: 4px 0 0; }
+.cnpj-pasta summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.cnpj-pasta summary::-webkit-details-marker { display: none; }
+.cnpj-pasta summary::after { content: "›"; margin-left: auto; font-size: 18px; color: var(--cinza); transition: transform .15s; }
+.cnpj-pasta[open] summary::after { transform: rotate(90deg); }
+.cnpj-pasta .cnpj-resumo { font-size: 12.5px; }
+.cnpj-pasta[open] .cnpj-lista { margin-top: 8px; }

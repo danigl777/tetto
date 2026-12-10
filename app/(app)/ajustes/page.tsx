@@ -67,10 +67,20 @@ export default async function Ajustes() {
             <GoogleTarefas link={`https://tetto-rho.vercel.app/api/tarefas?t=${tokenTarefas(uid)}`} />
           </section>
           <section className="vidro em-breve ajustes-cnpj">
-            <span className="rotulo">CNPJs na Receita</span>
             {cnpjs.length === 0 ? (
-              <p className="sutil ajuste-txt">Nenhum CNPJ cadastrado.</p>
+              <>
+                <span className="rotulo">CNPJs na Receita</span>
+                <p className="sutil ajuste-txt">Nenhum CNPJ cadastrado.</p>
+              </>
             ) : (
+              <details className="cnpj-pasta">
+                <summary>
+                  <span className="rotulo">CNPJs na Receita</span>
+                  <span className="sutil cnpj-resumo">
+                    {cnpjs.filter((x) => x.confere).length} de {cnpjs.length} conferidos ✓
+                    {cnpjs.some((x) => x.r === "nao-encontrado" || (x.r && !x.confere)) ? " · ⚠ ver" : ""}
+                  </span>
+                </summary>
               <ul className="cnpj-lista">
                 {cnpjs.map((x) => (
                   <li key={x.id}>
@@ -79,6 +89,7 @@ export default async function Ajustes() {
                   </li>
                 ))}
               </ul>
+              </details>
             )}
           </section>
         </div>
