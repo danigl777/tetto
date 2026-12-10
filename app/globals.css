@@ -446,7 +446,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .fin-topo { display: flex; align-items: center; gap: 14px 24px; flex-wrap: wrap; margin: 6px 0 14px; }
 .fin-topo h1 { font-size: 34px; margin: 0; }
 .fin-topo-fim { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.mes-atual { font-size: 14px; }
+.mes-atual { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px; background: var(--preto); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .aviso-fino { padding: 8px 14px; font-size: 14px; margin-bottom: 10px; }
 .lembrete-locadora { font-size: 14px; color: var(--amarelo); background: var(--amarelo-bg); padding: 6px 12px; border-radius: 999px; text-decoration: none; font-weight: 700; }
 .colunas-fin { display: grid; gap: 14px; }
@@ -1358,4 +1358,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .imp-guia-final { display: grid; gap: 2px; padding: 14px 18px; border-radius: 20px; }
   .imp-guia-final b { font-size: 22px; }
   .imp-guia-final .sutil { font-size: 12.5px; }
+}
+@media (max-width: 959.98px) {
+  .fin-topo .mes-atual { grid-column: 1 / -1; justify-self: center; }
 }

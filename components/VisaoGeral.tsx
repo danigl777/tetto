@@ -146,7 +146,7 @@ export default async function VisaoGeral({ deParam, base }: { deParam?: string; 
           <b>{nomeJanela}</b>
           <Link href={`${base}&de=${chaveMes(somarMes(de, 1))}`} className="botao secundario pequeno" aria-label="Avançar um mês">›</Link>
         </div>
-        {chaveMes(de) !== chaveMes(atual) && <Link href={base} className="link">Mês atual</Link>}
+        {chaveMes(de) !== chaveMes(atual) && <Link href={base} className="mes-atual">↺ Voltar para o mês atual</Link>}
         <div className="visao-resumo">
           <span className="chip-sit pago">{conta("pago")} pagos</span>
           <span className="chip-sit pendente">{conta("pendente")} pendentes</span>
