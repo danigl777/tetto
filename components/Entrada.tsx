@@ -30,6 +30,17 @@ export default function Entrada() {
             </button>
           </div>
         </>
+      ) : perfil === "inquilino" ? (
+        <>
+          <div className="topo-entrar">
+            <h1>Inquilino</h1>
+            <button type="button" className="link" onClick={() => setPerfil(null)}>trocar</button>
+          </div>
+          <div className="vidro cartao">
+            <p style={{ marginTop: 0 }}>O inquilino não precisa de senha: você entra pelo <b>link exclusivo</b> que o proprietário manda pelo WhatsApp.</p>
+            <p className="sutil" style={{ marginBottom: 0 }}>Abra esse link para ver seus boletos, recibos e o contrato. Se perdeu o link, peça um novo ao proprietário.</p>
+          </div>
+        </>
       ) : (
         <>
           <div className="topo-entrar">
