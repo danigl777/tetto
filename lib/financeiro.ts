@@ -9,6 +9,12 @@ export function lerMes(param: string | undefined, padrao: Mes): Mes {
   return mes >= 1 && mes <= 12 ? { ano: Number(m[1]), mes } : padrao;
 }
 
+/** Primeiro mês de uso do app: antes disso nada é cobrado, nem aparece. */
+export const INICIO_APP: Mes = { ano: 2026, mes: 12 };
+export const antesDoApp = (m: Mes) => m.ano * 12 + m.mes < INICIO_APP.ano * 12 + INICIO_APP.mes;
+/** Para as telas: não deixa abrir mês anterior ao início do app. */
+export const noApp = (m: Mes): Mes => (antesDoApp(m) ? INICIO_APP : m);
+
 export const chaveMes = (m: Mes) => `${m.ano}-${String(m.mes).padStart(2, "0")}`;
 export const somarMes = (m: Mes, n: number): Mes => {
   const t = m.ano * 12 + (m.mes - 1) + n;
@@ -25,6 +31,7 @@ type ContratoBase = { inicio?: string | null; fim?: string | null; primeiro_alug
 
 /** O contrato tem aluguel a cobrar neste mês? (respeita carência, início e fim) */
 export function cobraNoMes(c: ContratoBase, m: Mes) {
+  if (antesDoApp(m)) return false;
   const ini = iso(m.ano, m.mes, 1);
   const fim = iso(m.ano, m.mes, diasNoMes(m.ano, m.mes));
   const primeiro = c.primeiro_aluguel ?? c.inicio;

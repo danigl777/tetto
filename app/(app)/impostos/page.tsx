@@ -1,7 +1,7 @@
 import BaixarCSV from "@/components/BaixarCSV";
 import NavMes from "@/components/NavMes";
 import { contexto } from "@/lib/db";
-import { lerMes } from "@/lib/financeiro";
+import { lerMes, noApp } from "@/lib/financeiro";
 import { brl, dataBR, diasNoMes, hojeBR, iso } from "@/lib/formatar";
 import { calcularMes } from "@/lib/relatorio";
 
@@ -10,7 +10,7 @@ const num = (v: number) => v.toFixed(2).replace(".", ",");
 export default async function Impostos({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const { db, uid } = await contexto();
   const hoje = hojeBR();
-  const m = lerMes((await searchParams).mes, { ano: hoje.ano, mes: hoje.mes });
+  const m = noApp(lerMes((await searchParams).mes, { ano: hoje.ano, mes: hoje.mes }));
   const d = await calcularMes(db, uid, m);
   const t = d.totais;
 

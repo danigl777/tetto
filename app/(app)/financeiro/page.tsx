@@ -9,7 +9,7 @@ import { linksTemporarios } from "@/lib/arquivos";
 import { brl, dataBR, hojeBR, iso, nomeCurto, rotuloParcela } from "@/lib/formatar";
 import { parcelasDoMes, type ParcelaMes } from "@/lib/judiciais";
 import { BotaoBaixaParcela } from "@/components/Judiciais";
-import { chaveMes, cobraNoMes, lerMes, nomeDoMes, referencia, somarMes, vencimentoNoMes, type Mes } from "@/lib/financeiro";
+import { antesDoApp, chaveMes, cobraNoMes, lerMes, noApp, nomeDoMes, referencia, somarMes, vencimentoNoMes, type Mes } from "@/lib/financeiro";
 import { contaNoMes, encargosNoMes, parcelaNoMes, somaEncargos, sugerirGalpao, vencimentoContaNoMes, valorLocacao } from "@/lib/contas";
 import type { Item } from "@/lib/itens";
 
@@ -33,7 +33,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const hoje = hojeBR();
   const hojeIso = iso(hoje.ano, hoje.mes, hoje.dia);
-  const m = lerMes(sp.mes, { ano: hoje.ano, mes: hoje.mes });
+  const m = noApp(lerMes(sp.mes, { ano: hoje.ano, mes: hoje.mes }));
   const ref = referencia(m);
   const ver: Visao = VISOES.some(([v]) => v === sp.ver) ? (sp.ver as Visao) : "lista";
   const filtro: Filtro = FILTROS.some(([f]) => f === sp.filtro) ? (sp.filtro as Filtro) : "todas";
@@ -350,7 +350,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       <div className="fin-topo">
         <h1>Financeiro</h1>
         <div className="navegar-mes">
-          <Link href={url({ mes: chaveMes(somarMes(m, -1)) })} className="botao secundario pequeno" aria-label="Mês anterior">‹</Link>
+          {antesDoApp(somarMes(m, -1)) ? <span className="botao secundario pequeno nav-off" aria-hidden>‹</span> : <Link href={url({ mes: chaveMes(somarMes(m, -1)) })} className="botao secundario pequeno" aria-label="Mês anterior">‹</Link>}
           <b>{nomeDoMes(m)}</b>
           <Link href={url({ mes: chaveMes(somarMes(m, 1)) })} className="botao secundario pequeno" aria-label="Próximo mês">›</Link>
         </div>

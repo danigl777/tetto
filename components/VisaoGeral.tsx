@@ -24,7 +24,7 @@ export default async function VisaoGeral({ deParam, base }: { deParam?: string; 
   const hoje = iso(h.ano, h.mes, h.dia);
   const atual = { ano: h.ano, mes: h.mes };
   // mostra um mês por vez (o mês corrente, ou o escolhido nas setas)
-  const de = lerMes(deParam, atual);
+  const de = lerMes(deParam, atual).ano * 12 + lerMes(deParam, atual).mes < INICIO.ano * 12 + INICIO.mes ? INICIO : lerMes(deParam, atual);
   const meses = Array.from({ length: MESES }, (_, i) => somarMes(de, i));
   const ate = meses[MESES - 1];
   const antesDoApp = (m: Mes) => chaveMes(m) < chaveMes(INICIO);
@@ -142,7 +142,7 @@ export default async function VisaoGeral({ deParam, base }: { deParam?: string; 
     <div className="visao-tela">
       <div className="visao-topo">
         <div className="navegar-mes">
-          <Link href={`${base}&de=${chaveMes(somarMes(de, -1))}`} className="botao secundario pequeno" aria-label="Voltar um mês">‹</Link>
+          {antesDoApp(somarMes(de, -1)) ? <span className="botao secundario pequeno nav-off" aria-hidden>‹</span> : <Link href={`${base}&de=${chaveMes(somarMes(de, -1))}`} className="botao secundario pequeno" aria-label="Voltar um mês">‹</Link>}
           <b>{nomeJanela}</b>
           <Link href={`${base}&de=${chaveMes(somarMes(de, 1))}`} className="botao secundario pequeno" aria-label="Avançar um mês">›</Link>
         </div>
