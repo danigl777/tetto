@@ -30,30 +30,14 @@ export default async function Ajustes() {
   return (
     <>
       <div className="saudacao"><h1>Ajustes</h1></div>
-      <div className="ajustes-grade">
-        <div className="ajustes-esq">
+      <div className="ajustes-grade ajustes-grupos">
+        <div className="ajustes-grupo">
+          <h2 className="ajustes-titulo">Cadastro</h2>
           <section className="vidro em-breve">
             <span className="rotulo">Dados do proprietário</span>
             <p className="sutil" style={{ fontSize: 13, margin: "2px 0 0" }}>Aparecem nos recibos e relatórios. O nome da empresa aparece no menu.</p>
             <FormLocadora perfil={perfil ?? {}} />
-            <span className="rotulo" style={{ marginTop: 12, display: "block" }}>Relatório por e-mail</span>
-            <p className="sutil" style={{ fontSize: 13, margin: "2px 0 6px" }}>Ao aprovar o relatório do mês, o PDF vai para o e-mail de contato acima.</p>
-            <ConfigEmail gmail={(envio as any)?.gmail ?? null} para={perfil?.email_contato ?? null} />
           </section>
-          <div className="ajustes-par">
-            <section className="vidro em-breve">
-              <span className="rotulo">Notificações no celular</span>
-              <p className="sutil ajuste-txt">Às 10h: contas que vencem amanhã e hoje, reajustes 60 dias antes e o relatório pronto no 1º dia útil do mês.</p>
-              <AtivarNotificacoes />
-            </section>
-            <section className="vidro em-breve">
-              <span className="rotulo">Conferência</span>
-              <p className="sutil ajuste-txt">Tudo o que está cadastrado e o que o app vai lançar nos próximos 4 meses, numa planilha.</p>
-              <BaixarCSV linhas={conferencia} nome="tetto-conferencia" rotulo="Baixar planilha de conferência" />
-            </section>
-          </div>
-        </div>
-        <div className="ajustes-dir">
           <section className="vidro em-breve">
             <span className="rotulo">Sua conta</span>
             <p style={{ margin: "6px 0 10px" }}><b>{perfil?.razao_social || perfil?.nome || "Proprietário"}</b><br /><span className="sutil">{user?.email}</span></p>
@@ -62,9 +46,30 @@ export default async function Ajustes() {
               <form action={sair}><button className="botao pequeno">Sair</button></form>
             </div>
           </section>
+        </div>
+        <div className="ajustes-grupo">
+          <h2 className="ajustes-titulo">App</h2>
+          <section className="vidro em-breve">
+            <span className="rotulo">Notificações no celular</span>
+            <p className="sutil ajuste-txt">Às 10h: contas que vencem amanhã e hoje, reajustes 60 dias antes e o relatório pronto no 1º dia útil do mês.</p>
+            <AtivarNotificacoes />
+          </section>
           <section className="vidro em-breve">
             <span className="rotulo">Google Agenda (tarefas)</span>
             <GoogleTarefas link={`https://tetto-rho.vercel.app/api/tarefas?t=${tokenTarefas(uid)}`} />
+          </section>
+          <section className="vidro em-breve">
+            <span className="rotulo">Relatório por e-mail</span>
+            <p className="sutil ajuste-txt">Ao aprovar o relatório do mês, o PDF vai para o e-mail de contato do cadastro.</p>
+            <ConfigEmail gmail={(envio as any)?.gmail ?? null} para={perfil?.email_contato ?? null} />
+          </section>
+        </div>
+        <div className="ajustes-grupo">
+          <h2 className="ajustes-titulo">Locações</h2>
+          <section className="vidro em-breve">
+            <span className="rotulo">Conferência</span>
+            <p className="sutil ajuste-txt">Tudo o que está cadastrado e o que o app vai lançar nos próximos 4 meses, numa planilha.</p>
+            <BaixarCSV linhas={conferencia} nome="tetto-conferencia" rotulo="Baixar planilha de conferência" />
           </section>
           <section className="vidro em-breve ajustes-cnpj">
             {cnpjs.length === 0 ? (

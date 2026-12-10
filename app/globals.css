@@ -1385,3 +1385,14 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .colunas-fin.c1 .item-acoes { margin-top: 0; }
   .colunas-fin.c1 .item-mais { grid-column: 1 / -1; }
 }
+.ajustes-grupo { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ajustes-titulo { font-family: var(--titulo); font-size: 20px; font-weight: 500; margin: 0 0 -2px 4px; }
+.ajustes-grupo .em-breve { padding: 14px 18px; }
+@media (min-width: 960px) {
+  .ajustes-grade.ajustes-grupos { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (min-width: 960px) {
+  .ajustes-grupos .dados-salvos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.ajustes-grupos .cnpj-pasta summary .rotulo { white-space: nowrap; }
+.ajustes-grupos .cnpj-resumo { min-width: 0; }
