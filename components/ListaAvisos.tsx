@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { resolverAviso } from "@/app/actions/avisos";
+import { excluirAviso, resolverAviso } from "@/app/actions/avisos";
 import { Icones } from "./Icones";
 
 export type Aviso = { chave: string; texto: string; curto?: string; urgente?: boolean };
@@ -11,6 +11,7 @@ export default function ListaAvisos({ avisos, feitosAntes = [] }: { avisos: Avis
   const [feitos, setFeitos] = useState<Aviso[]>([]);
   const [verFeitos, setVerFeitos] = useState(false);
   const [reabertos, setReabertos] = useState<string[]>([]);
+  const [excluidos, setExcluidos] = useState<string[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [, iniciar] = useTransition();
 
@@ -42,9 +43,24 @@ export default function ListaAvisos({ avisos, feitosAntes = [] }: { avisos: Avis
     });
   }
 
+  function excluir(a: Aviso) {
+    if (!window.confirm(`Excluir este lembrete de vez? Ele não vai aparecer mais.\n\n${a.curto ?? a.texto}`)) return;
+    setErro(null);
+    setExcluidos((x) => [...x, a.chave]);
+    setFeitos((f) => f.filter((x) => x.chave !== a.chave));
+    setOcultos((o) => [...o, a.chave]);
+    iniciar(async () => {
+      const r = await excluirAviso(a.chave);
+      if (r && "erro" in r && r.erro) {
+        setErro(r.erro);
+        setExcluidos((x) => x.filter((c) => c !== a.chave));
+      }
+    });
+  }
+
   const reabrir = feitosAntes.filter((a) => reabertos.includes(a.chave));
   const visiveis = [...avisos, ...reabrir.filter((f) => !avisos.some((a) => a.chave === f.chave))].filter((a) => !ocultos.includes(a.chave));
-  const antigos = feitosAntes.filter((a) => !reabertos.includes(a.chave) && !feitos.some((f) => f.chave === a.chave) && !avisos.some((x) => x.chave === a.chave));
+  const antigos = feitosAntes.filter((a) => !excluidos.includes(a.chave) && !reabertos.includes(a.chave) && !feitos.some((f) => f.chave === a.chave) && !avisos.some((x) => x.chave === a.chave));
 
   return (
     <>
@@ -53,6 +69,7 @@ export default function ListaAvisos({ avisos, feitosAntes = [] }: { avisos: Avis
         <div key={`f:${a.chave}`} className="aviso-feito">
           <span className="corta">✓ Feito: {a.curto ?? a.texto}</span>
           <button type="button" className="link" onClick={() => desfazer(a)}>Desfazer</button>
+          <button type="button" className="excluir" onClick={() => excluir(a)}>Excluir</button>
         </div>
       ))}
       {visiveis.length === 0 ? (feitos.length > 0 ? null : (
@@ -79,6 +96,7 @@ export default function ListaAvisos({ avisos, feitosAntes = [] }: { avisos: Avis
               <div key={`a:${a.chave}`} className="aviso-feito">
                 <span className="corta">✓ {a.curto ?? a.texto}</span>
                 <button type="button" onClick={() => desfazer(a)}>Reabrir</button>
+                <button type="button" className="excluir" onClick={() => excluir(a)}>Excluir</button>
               </div>
             ))}
         </div>

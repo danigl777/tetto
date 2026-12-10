@@ -1362,3 +1362,4 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 @media (max-width: 959.98px) {
   .fin-topo .mes-atual { grid-column: 1 / -1; justify-self: center; }
 }
+.aviso-feito button.excluir { color: #b3412e; }

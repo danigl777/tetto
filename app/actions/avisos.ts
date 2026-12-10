@@ -19,3 +19,13 @@ export async function resolverAviso(chave: string, resolvido: boolean) {
   revalidatePath("/painel");
   return { ok: true };
 }
+
+/** Exclui o aviso de vez: fica resolvido e some também da lista de "feitos". */
+export async function excluirAviso(chave: string) {
+  const { db, uid } = await contexto();
+  if (!chave || chave.length > 190) return { erro: "Aviso inválido." };
+  const r = await db.from("avisos_resolvidos").upsert([{ owner_id: uid, chave }, { owner_id: uid, chave: `x:${chave}` }]);
+  if (r.error) return { erro: "Não foi possível excluir. Tente de novo." };
+  revalidatePath("/painel");
+  return { ok: true };
+}
