@@ -13,9 +13,9 @@ const ICONES = {
 };
 const ITENS = [
   { sufixo: "", nome: "Aluguel", icone: ICONES.aluguel },
+  { sufixo: "/contas", nome: "Contas", icone: ICONES.contas },
   { sufixo: "/contrato", nome: "Contrato", icone: ICONES.contrato },
   { sufixo: "/documentos", nome: "Documentos", icone: ICONES.documentos },
-  { sufixo: "/contas", nome: "Contas", icone: ICONES.contas },
   { sufixo: "/relatorio", nome: "Relatório", icone: ICONES.relatorio },
 ];
 
