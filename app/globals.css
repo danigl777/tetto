@@ -1364,3 +1364,6 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 }
 .aviso-feito button.excluir { color: #b3412e; }
 .nav-off { opacity: .25; pointer-events: none; }
+.gt-passos summary { cursor: pointer; font-size: 13px; }
+.gt-passos ol { margin: 8px 0 4px; padding-left: 18px; font-size: 13px; line-height: 1.45; }
+.gt-passos p { font-size: 12.5px; margin: 4px 0 0; }

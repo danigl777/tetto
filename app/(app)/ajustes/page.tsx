@@ -5,6 +5,8 @@ import FormLocadora from "@/components/FormLocadora";
 import BaixarCSV from "@/components/BaixarCSV";
 import AtivarNotificacoes from "@/components/AtivarNotificacoes";
 import ConfigEmail from "@/components/ConfigEmail";
+import GoogleTarefas from "@/components/GoogleTarefas";
+import { tokenTarefas } from "@/lib/tarefas";
 import { planilhaConferencia } from "@/lib/conferencia";
 import { consultarCnpj, nomeConfere } from "@/lib/cnpj";
 
@@ -59,6 +61,10 @@ export default async function Ajustes() {
               <Link href="/esqueci" className="botao secundario pequeno">Trocar minha senha</Link>
               <form action={sair}><button className="botao pequeno">Sair</button></form>
             </div>
+          </section>
+          <section className="vidro em-breve">
+            <span className="rotulo">Google Agenda (tarefas)</span>
+            <GoogleTarefas link={`https://tetto-rho.vercel.app/api/tarefas?t=${tokenTarefas(uid)}`} />
           </section>
           <section className="vidro em-breve ajustes-cnpj">
             <span className="rotulo">CNPJs na Receita</span>
