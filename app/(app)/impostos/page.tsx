@@ -127,6 +127,11 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
           ))}
           {semAliq && <p className="sutil" style={{ fontSize: 12.5, margin: 0 }}>Defina a alíquota em <a href="/vendas" className="link">Venda de terreno</a> (Editar venda).</p>}
         </div>
+        <div className="vidro imp-guia-final">
+          <span className="rotulo">Guia única a recolher</span>
+          <b className="texto-atraso">{brl(t.imposto + vImposto)}</b>
+          <span className="sutil">aluguéis {brl(t.imposto)} + terreno {brl(vImposto)} · vence {dataBR(d.vencimentoGuia)}</span>
+        </div>
       </div>
     </div>
   );
