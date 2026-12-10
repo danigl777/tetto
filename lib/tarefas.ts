@@ -23,8 +23,8 @@ const menosDias = (d: string, n: number) => new Date(Date.parse(d) - n * 8640000
 export async function tarefasDoDono(db: Db, uid: string): Promise<Tarefa[]> {
   const h = hojeBR();
   const hoje = iso(h.ano, h.mes, h.dia);
-  const limite = new Date(Date.parse(hoje) + 75 * 86400000).toISOString().slice(0, 10);
-  const meses: Mes[] = [0, 1, 2, 3].map((n) => somarMes({ ano: h.ano, mes: h.mes }, n));
+  const limite = new Date(Date.parse(hoje) + 366 * 86400000).toISOString().slice(0, 10);
+  const meses: Mes[] = Array.from({ length: 13 }, (_, i) => i).map((n) => somarMes({ ano: h.ano, mes: h.mes }, n));
   const refs = meses.map((m) => iso(m.ano, m.mes, 1));
   const saida: Tarefa[] = [];
 
@@ -82,7 +82,7 @@ export async function tarefasDoDono(db: Db, uid: string): Promise<Tarefa[]> {
     if (!c.inicio) continue;
     series ??= { "IGP-M": await variacoes("IGP-M"), IPCA: await variacoes("IPCA") };
     const e = estimativa(c, series, hoje);
-    if (e.faltam < 0 || e.faltam > 75) continue;
+    if (e.faltam < 0 || e.faltam > 426) continue;
     const data = menosDias(e.proximo, 60);
     saida.push({
       id: `reajuste:${c.id}:${e.proximo}`,
