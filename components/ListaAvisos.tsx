@@ -6,9 +6,11 @@ import { Icones } from "./Icones";
 
 export type Aviso = { chave: string; texto: string; curto?: string; urgente?: boolean };
 
-export default function ListaAvisos({ avisos }: { avisos: Aviso[] }) {
+export default function ListaAvisos({ avisos, feitosAntes = [] }: { avisos: Aviso[]; feitosAntes?: Aviso[] }) {
   const [ocultos, setOcultos] = useState<string[]>([]);
   const [feitos, setFeitos] = useState<Aviso[]>([]);
+  const [verFeitos, setVerFeitos] = useState(false);
+  const [reabertos, setReabertos] = useState<string[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [, iniciar] = useTransition();
 
@@ -28,15 +30,21 @@ export default function ListaAvisos({ avisos }: { avisos: Aviso[] }) {
 
   function desfazer(a: Aviso) {
     setErro(null);
+    setReabertos((x) => [...x, a.chave]);
     setFeitos((f) => f.filter((x) => x.chave !== a.chave));
     setOcultos((o) => o.filter((c) => c !== a.chave));
     iniciar(async () => {
       const r = await resolverAviso(a.chave, false);
-      if (r && "erro" in r && r.erro) setErro(r.erro);
+      if (r && "erro" in r && r.erro) {
+        setErro(r.erro);
+        setReabertos((x) => x.filter((c) => c !== a.chave));
+      }
     });
   }
 
-  const visiveis = [...avisos, ...feitos.filter((f) => !avisos.some((a) => a.chave === f.chave))].filter((a) => !ocultos.includes(a.chave));
+  const reabrir = feitosAntes.filter((a) => reabertos.includes(a.chave));
+  const visiveis = [...avisos, ...reabrir.filter((f) => !avisos.some((a) => a.chave === f.chave))].filter((a) => !ocultos.includes(a.chave));
+  const antigos = feitosAntes.filter((a) => !reabertos.includes(a.chave) && !feitos.some((f) => f.chave === a.chave) && !avisos.some((x) => x.chave === a.chave));
 
   return (
     <>
@@ -60,6 +68,20 @@ export default function ListaAvisos({ avisos }: { avisos: Aviso[] }) {
             </label>
           </div>
         ))
+      )}
+      {antigos.length > 0 && (
+        <div className="avisos-feitos-antes">
+          <button type="button" className="link sutil" onClick={() => setVerFeitos((v) => !v)}>
+            {verFeitos ? "Esconder" : "Ver"} avisos marcados como feitos ({antigos.length})
+          </button>
+          {verFeitos &&
+            antigos.map((a) => (
+              <div key={`a:${a.chave}`} className="aviso-feito">
+                <span className="corta">✓ {a.curto ?? a.texto}</span>
+                <button type="button" onClick={() => desfazer(a)}>Reabrir</button>
+              </div>
+            ))}
+        </div>
       )}
     </>
   );

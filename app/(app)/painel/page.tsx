@@ -206,6 +206,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   // avisos já marcados como resolvidos não voltam (se a migração 006 não rodou, nada é filtrado)
   const feitos = new Set((resolvidos ?? []).map((r: any) => r.chave));
   const avisosAbertos = avisos.filter((a) => !feitos.has(a.chave));
+  const avisosFeitos = avisos.filter((a) => feitos.has(a.chave));
 
   const linhasCarencia: Linha[] = (emCarencia as any[]).map((c) => ({
     id: c.id,
@@ -331,7 +332,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
             )}
           </div>
           <span className="rotulo" style={{ marginTop: 12 }}>Precisa de atenção</span>
-          <div className="avisos-rolagem"><ListaAvisos avisos={avisosAbertos} /></div>
+          <div className="avisos-rolagem"><ListaAvisos avisos={avisosAbertos} feitosAntes={avisosFeitos} /></div>
         </section>
       </div>
     </div>
