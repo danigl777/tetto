@@ -23,8 +23,8 @@ const menosDias = (d: string, n: number) => new Date(Date.parse(d) - n * 8640000
 export async function tarefasDoDono(db: Db, uid: string): Promise<Tarefa[]> {
   const h = hojeBR();
   const hoje = iso(h.ano, h.mes, h.dia);
-  const limite = new Date(Date.parse(hoje) + 366 * 86400000).toISOString().slice(0, 10);
-  const meses: Mes[] = Array.from({ length: 13 }, (_, i) => i).map((n) => somarMes({ ano: h.ano, mes: h.mes }, n));
+  const limite = new Date(Date.parse(hoje) + 183 * 86400000).toISOString().slice(0, 10);
+  const meses: Mes[] = Array.from({ length: 7 }, (_, i) => i).map((n) => somarMes({ ano: h.ano, mes: h.mes }, n));
   const refs = meses.map((m) => iso(m.ano, m.mes, 1));
   const saida: Tarefa[] = [];
 
@@ -46,6 +46,7 @@ export async function tarefasDoDono(db: Db, uid: string): Promise<Tarefa[]> {
       const venc = vencimentoNoMes(c, m);
       const data = menosDias(venc, 10);
       if (data > limite || venc < hoje) continue;
+      if (c.fim && venc > c.fim) continue; // depois do fim do contrato
       saida.push({
         id: `boleto:${c.id}:${iso(m.ano, m.mes, 1)}`,
         titulo: `Enviar boleto · ${nomeDe(c)}`,
@@ -82,7 +83,8 @@ export async function tarefasDoDono(db: Db, uid: string): Promise<Tarefa[]> {
     if (!c.inicio) continue;
     series ??= { "IGP-M": await variacoes("IGP-M"), IPCA: await variacoes("IPCA") };
     const e = estimativa(c, series, hoje);
-    if (e.faltam < 0 || e.faltam > 426) continue;
+    if (e.faltam < 0 || e.faltam > 243) continue;
+    if (c.fim && e.proximo > c.fim) continue; // contrato acaba antes do reajuste
     const data = menosDias(e.proximo, 60);
     saida.push({
       id: `reajuste:${c.id}:${e.proximo}`,
