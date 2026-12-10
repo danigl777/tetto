@@ -79,7 +79,7 @@ export default async function Impostos({ searchParams }: { searchParams: Promise
             {d.entradas.length === 0 ? (
               <p className="sutil">Nenhum aluguel recebido neste mês. Quando você der baixa num aluguel, ele aparece aqui.</p>
             ) : (
-              <table className="tabela planilha">
+              <table className="tabela planilha planilha-imp">
                 <thead>
                   <tr><th>Inquilino</th><th>Imóvel</th><th>Aluguel de</th><th>Pago em</th><th className="num">Valor recebido</th><th className="num">PIS/COFINS</th></tr>
                 </thead>

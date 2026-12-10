@@ -4,36 +4,56 @@ import { useState, useTransition } from "react";
 import { resolverAviso } from "@/app/actions/avisos";
 import { Icones } from "./Icones";
 
-export type Aviso = { chave: string; texto: string; urgente?: boolean };
+export type Aviso = { chave: string; texto: string; curto?: string; urgente?: boolean };
 
 export default function ListaAvisos({ avisos }: { avisos: Aviso[] }) {
   const [ocultos, setOcultos] = useState<string[]>([]);
+  const [feitos, setFeitos] = useState<Aviso[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [, iniciar] = useTransition();
-  const visiveis = avisos.filter((a) => !ocultos.includes(a.chave));
 
   function marcar(a: Aviso) {
     setErro(null);
     setOcultos((o) => [...o, a.chave]);
+    setFeitos((f) => [a, ...f.filter((x) => x.chave !== a.chave)]);
     iniciar(async () => {
       const r = await resolverAviso(a.chave, true);
       if (r && "erro" in r && r.erro) {
         setErro(r.erro);
         setOcultos((o) => o.filter((c) => c !== a.chave));
+        setFeitos((f) => f.filter((x) => x.chave !== a.chave));
       }
     });
   }
 
+  function desfazer(a: Aviso) {
+    setErro(null);
+    setFeitos((f) => f.filter((x) => x.chave !== a.chave));
+    setOcultos((o) => o.filter((c) => c !== a.chave));
+    iniciar(async () => {
+      const r = await resolverAviso(a.chave, false);
+      if (r && "erro" in r && r.erro) setErro(r.erro);
+    });
+  }
+
+  const visiveis = [...avisos, ...feitos.filter((f) => !avisos.some((a) => a.chave === f.chave))].filter((a) => !ocultos.includes(a.chave));
+
   return (
     <>
       {erro && <div className="aviso erro">{erro}</div>}
-      {visiveis.length === 0 ? (
+      {feitos.map((a) => (
+        <div key={`f:${a.chave}`} className="aviso-feito">
+          <span className="corta">✓ Feito: {a.curto ?? a.texto}</span>
+          <button type="button" className="link" onClick={() => desfazer(a)}>Desfazer</button>
+        </div>
+      ))}
+      {visiveis.length === 0 ? (feitos.length > 0 ? null : (
         <div className="vidro vazio"><p className="sutil" style={{ margin: 0 }}>Nada pendente agora.</p></div>
-      ) : (
+      )) : (
         visiveis.map((a) => (
           <div key={a.chave} className={`vidro item${a.urgente ? " urgente" : ""}`}>
             <span className="icone">{Icones.alerta}</span>
-            <span style={{ flex: 1 }}>{a.texto}</span>
+            <span style={{ flex: 1 }}>{a.curto ? <><span className="so-pc">{a.texto}</span><span className="so-cel">{a.curto}</span></> : a.texto}</span>
             <label className="check-resolvido" title="Marcar como resolvido">
               <input type="checkbox" onChange={() => marcar(a)} aria-label={`Marcar como resolvido: ${a.texto}`} />
               <span>Feito</span>

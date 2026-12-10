@@ -133,6 +133,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       avisos.push({
         chave: `conta:${c.id}:${mesRef}`,
         texto: `${quem}${c.descricao}${parcelaNoMes(c, mHoje) ? ` (${parcelaNoMes(c, mHoje)!.k} de ${parcelaNoMes(c, mHoje)!.n})` : ""}${c.obs ? ` · ${c.obs}` : ""} (${brl(Number(c.valor))}) ${quando} (${venc.split("-").reverse().join("/")})`,
+        curto: `${c.descricao}${parcelaNoMes(c, mHoje) ? ` (${parcelaNoMes(c, mHoje)!.k}/${parcelaNoMes(c, mHoje)!.n})` : ""} · ${brl(Number(c.valor))} · ${quando}`,
         urgente: faltam < 0,
       });
     }
@@ -171,6 +172,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     avisos.push({
       chave: `pendencia:${p.id}`,
       texto: `${quem}: pendência em aberto (${p.descricao}, ${brl(Number(p.valor))})${p.protestado ? " · protestado" : ""}. Dê baixa na ficha do inquilino quando pagar`,
+      curto: `${quem}: pendência · ${p.descricao} · ${brl(Number(p.valor))}${p.protestado ? " · protestado" : ""}`,
       urgente: !!p.protestado,
     });
   }
@@ -250,7 +252,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
         <Logo />
         <h1>{saudacao()}</h1>
         <p className="sutil">
-          {dataLonga()} · {(contratos ?? []).length} {(contratos ?? []).length === 1 ? "imóvel locado" : "imóveis locados"}
+          {dataLonga()}<span className="so-pc"> · </span><span className="painel-locados">{(contratos ?? []).length} {(contratos ?? []).length === 1 ? "imóvel locado" : "imóveis locados"}</span>
         </p>
         <Pastas geral={false} />
       </div>

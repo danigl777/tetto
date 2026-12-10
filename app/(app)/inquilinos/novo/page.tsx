@@ -1,3 +1,4 @@
+import Link from "next/link";
 import NovoInquilino from "@/components/NovoInquilino";
 import { contexto } from "@/lib/db";
 
@@ -10,6 +11,7 @@ export default async function Page() {
   const imoveis = (data ?? []).map((i: any) => ({ id: i.id, endereco: i.endereco || i.nome }));
   return (
     <>
+      <p className="ficha-voltar voltar-cel"><Link href="/inquilinos" className="link">← Voltar</Link></p>
       <div className="saudacao"><h1>Novo inquilino</h1><p className="sutil so-celular">Preencha os dados e anexe os documentos. Tudo é salvo junto quando você clicar em Salvar.</p></div>
       <NovoInquilino iaAtiva={!!process.env.ANTHROPIC_API_KEY} imoveis={imoveis} />
     </>

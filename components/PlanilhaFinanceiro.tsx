@@ -35,7 +35,7 @@ export default function PlanilhaFinanceiro({ itens, nomeArquivo }: { itens: Item
         <button type="button" className="botao secundario pequeno" onClick={baixar}>Baixar planilha (Excel)</button>
       </div>
       <div className="planilha-rolagem">
-        <table className="tabela planilha">
+        <table className="tabela planilha planilha-fin">
           <thead>
             <tr>
               <th>Vence</th><th>Tipo</th><th>Descrição</th><th>Quem</th><th className="num">Valor</th><th className="num">Valor pago</th><th>Pago em</th><th>Situação</th>

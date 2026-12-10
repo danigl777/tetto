@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { salvarComposicao } from "@/app/actions/composicao";
 import { brl } from "@/lib/formatar";
 
@@ -45,20 +45,44 @@ export default function ComposicaoBoleto({ contratoId, aluguel, indice, reajuste
   const [marcadas, setMarcadas] = useState<string[]>(iniciais);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [pendente, iniciar] = useTransition();
+  const [editando, setEditando] = useState(false);
+  useEffect(() => {
+    const abrir = (e: Event) => { if ((e as CustomEvent).detail === "contrato") setEditando(true); };
+    window.addEventListener("tetto:abrir-aba", abrir);
+    return () => window.removeEventListener("tetto:abrir-aba", abrir);
+  }, []);
   const escolhidas = contas.filter((c) => marcadas.includes(c.id));
   const total = aluguel + (numero(reajuste) ?? 0) + escolhidas.reduce((t, c) => t + c.valor, 0);
   const salvar = () =>
     iniciar(async () => {
       const r = await salvarComposicao(contratoId, { reajuste: numero(reajuste), contas: marcadas });
       setMsg("erro" in r ? { ok: false, t: r.erro } : { ok: true, t: "Salvo" });
+      if (!("erro" in r)) setEditando(false);
     });
   const mudou = reajuste !== texto(reajusteInicial) || marcadas.length !== iniciais.length || marcadas.some((id) => !iniciais.includes(id));
+  const extras = (numero(reajuste) ?? 0) > 0 || escolhidas.length > 0;
+  if (!editando)
+    return (
+      <div className="composicao composicao-fechada">
+        <div className="linha-dado">
+          <span className="sutil">Aluguel{extras ? " (boleto)" : ""}</span>
+          <span className="composicao-resumo">
+            <b>{brl(total)}</b>
+            {extras && <small className="sutil">base {brl(aluguel)} + encargos</small>}
+            {msg?.ok && <small className="texto-ok">Salvo</small>}
+          </span>
+        </div>
+        <button type="button" className="botao secundario pequeno" onClick={() => { setMsg(null); setEditando(true); }}>✎ Editar composição do boleto</button>
+        {children && <div className="composicao-extras">{children}</div>}
+      </div>
+    );
   return (
     <div className="composicao">
       <div className="composicao-cab">
         <span className="rotulo">Composição do boleto</span>
         <span className="composicao-acoes">
           {msg && <span className={msg.ok ? "texto-ok" : "texto-atraso"} style={{ fontSize: 13 }}>{msg.t}</span>}
+          <button type="button" className="link sutil" disabled={pendente} onClick={() => { setReajuste(texto(reajusteInicial)); setMarcadas(iniciais); setMsg(null); setEditando(false); }}>Cancelar</button>
           <button type="button" className="botao pequeno" disabled={pendente || !mudou} onClick={salvar}>{pendente ? "Salvando…" : "Salvar"}</button>
         </span>
       </div>

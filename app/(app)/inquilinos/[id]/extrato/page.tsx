@@ -59,7 +59,7 @@ export default async function Extrato({ params, searchParams }: { params: Promis
         <div className="vidro aluguel planilha-painel">
           <div className="planilha-topo"><span className="sutil">{e.imovel} · {e.periodo}</span></div>
           <div className="planilha-rolagem">
-            <table className="tabela planilha">
+            <table className="tabela planilha planilha-ext">
               <thead>
                 <tr><th>Aluguel de</th><th>Vencimento</th><th className="num">Valor</th><th>Pago em</th><th className="num">Valor pago</th><th className="num">Atraso</th><th className="num">Multa/juros</th><th>Situação</th><th>Recibo</th></tr>
               </thead>

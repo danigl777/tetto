@@ -230,10 +230,10 @@ export function TabelaParcelasVenda({ parcelas, total, hoje, corretores, aliquot
             const imp = impostoDa(p, aliquota);
             return (
               <tr key={p.id}>
-                <td><button type="button" className="link-forte venda-num" title="Editar parcela" onClick={() => setEditando(p)}>{curto(p.numero)}</button></td>
-                <td className={atrasada ? "texto-atraso" : ""}>{dataBR(p.vencimento).slice(0, 6) + dataBR(p.vencimento).slice(8)}</td>
-                <td className="num">{sem(p.valorPago ?? p.valor)}</td>
-                <td>
+                <td data-l="Parcela"><button type="button" className="link-forte venda-num" title="Editar parcela" onClick={() => setEditando(p)}>{curto(p.numero)}</button></td>
+                <td data-l="Vence" className={atrasada ? "texto-atraso" : ""}>{dataBR(p.vencimento).slice(0, 6) + dataBR(p.vencimento).slice(8)}</td>
+                <td data-l="Valor" className="num">{sem(p.valorPago ?? p.valor)}</td>
+                <td data-l="Recebida">
                   {p.recebidaEm ? (
                     <span className="venda-acoes">
                       <button type="button" className="chip-pg pago desfaz" disabled={pendente} title={`Recebida em ${dataBR(p.recebidaEm)} · clique para desfazer`} onClick={() => agir(`Desfazer o recebimento da parcela ${rot(p.numero)}?`, () => desfazerParcelaVenda(p.id))}>
@@ -245,12 +245,12 @@ export function TabelaParcelasVenda({ parcelas, total, hoje, corretores, aliquot
                     <button type="button" className="botao pequeno" disabled={pendente} onClick={() => setBaixando(p)}>Dar baixa</button>
                   )}
                 </td>
-                <td className="num">{p.comissaoValor != null ? sem(p.comissaoValor) : "—"}</td>
+                <td data-l="Comissão" className="num">{p.comissaoValor != null ? sem(p.comissaoValor) : "—"}</td>
                 {cs.map((c, i) => {
                   const pago = p.comissaoPaga[String(i)];
                   const v = parteDe(p, c);
                   return (
-                    <td key={i}>
+                    <td key={i} data-l={nomeCurto(c.nome, 14)}>
                       <Chip
                         pago={pago}
                         valor={v}
@@ -262,7 +262,7 @@ export function TabelaParcelasVenda({ parcelas, total, hoje, corretores, aliquot
                     </td>
                   );
                 })}
-                <td>
+                <td data-l="PIS/COFINS">
                   <Chip
                     pago={p.impostoPagoEm}
                     valor={imp}
@@ -279,11 +279,11 @@ export function TabelaParcelasVenda({ parcelas, total, hoje, corretores, aliquot
         <tfoot>
           <tr>
             <td colSpan={2}><b>Total</b></td>
-            <td className="num"><b>{brl(soma((p) => p.valorPago ?? p.valor)).replace(/R\$\s?/, "")}</b></td>
-            <td />
-            <td className="num"><b>{sem(soma((p) => p.comissaoValor ?? 0))}</b></td>
-            {cs.map((c, i) => <td key={i} className="venda-tot"><b>{sem(soma((p) => parteDe(p, c)))}</b></td>)}
-            <td className="venda-tot"><b>{sem(soma((p) => impostoDa(p, aliquota) ?? 0))}</b></td>
+            <td data-l="Valor" className="num"><b>{brl(soma((p) => p.valorPago ?? p.valor)).replace(/R\$\s?/, "")}</b></td>
+            <td className="venda-vz" />
+            <td data-l="Comissão" className="num"><b>{sem(soma((p) => p.comissaoValor ?? 0))}</b></td>
+            {cs.map((c, i) => <td key={i} data-l={nomeCurto(c.nome, 14)} className="venda-tot"><b>{sem(soma((p) => parteDe(p, c)))}</b></td>)}
+            <td data-l="PIS/COFINS" className="venda-tot"><b>{sem(soma((p) => impostoDa(p, aliquota) ?? 0))}</b></td>
           </tr>
         </tfoot>
       </table>

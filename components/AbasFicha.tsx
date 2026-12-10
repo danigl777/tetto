@@ -20,6 +20,9 @@ export default function AbasFicha({ children, chave }: { children: React.ReactNo
   const escolher = (id: string) => {
     setAtiva(id);
     sessionStorage.setItem(`tetto:aba:${chave}`, id);
+    // no celular, leva a tela até o conteúdo da aba escolhida
+    if (window.matchMedia("(max-width: 959.98px)").matches)
+      requestAnimationFrame(() => document.querySelector(".ficha-abas-conteudo")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
   // atalhos de fora das abas (ex.: o aluguel no topo da ficha abre a aba Contrato)
   useEffect(() => {

@@ -28,7 +28,7 @@ type Filtro = (typeof FILTROS)[number][0];
 
 const um = <T,>(x: T | T[] | null | undefined) => (Array.isArray(x) ? x[0] : x) ?? null;
 
-export default async function Financeiro({ searchParams }: { searchParams: Promise<{ mes?: string; ver?: string; filtro?: string; aba?: string; contas?: string }> }) {
+export default async function Financeiro({ searchParams }: { searchParams: Promise<{ mes?: string; ver?: string; filtro?: string; aba?: string; contas?: string; so?: string }> }) {
   const { db, uid } = await contexto();
   const sp = await searchParams;
   const hoje = hojeBR();
@@ -39,8 +39,11 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const filtro: Filtro = FILTROS.some(([f]) => f === sp.filtro) ? (sp.filtro as Filtro) : "todas";
   const aba = sp.aba === "boletos" || sp.aba === "recebidos" ? sp.aba : "receber";
   const abaContas = sp.contas === "pagas" ? "pagas" : "pagar";
-  const url = (o: { mes?: string; ver?: string; filtro?: string; aba?: string; contas?: string }) => {
+  const so = sp.so === "abertos" || sp.so === "pagos" ? sp.so : "";
+  const url = (o: { mes?: string; ver?: string; filtro?: string; aba?: string; contas?: string; so?: string }) => {
     const p = new URLSearchParams({ mes: o.mes ?? chaveMes(m), ver: o.ver ?? ver, filtro: o.filtro ?? filtro, aba: o.aba ?? aba, contas: o.contas ?? abaContas });
+    const s2 = o.so ?? (o.filtro !== undefined ? "" : so);
+    if (s2) p.set("so", s2);
     return `/financeiro?${p}`;
   };
 
@@ -214,6 +217,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     })),
   ]
     .filter((i) => filtro === "todas" || i.tipo === filtro)
+    .filter((i) => !so || (so === "pagos" ? !!i.pagoEm : !i.pagoEm))
     .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
 
   // ---- resumo
@@ -360,31 +364,31 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       </div>
 
       <div className="resumo-mes cinco">
-        <div className="vidro">
+        <Link href={url({ filtro: "receber", so: "abertos", aba: "receber" })} scroll={false} className={`vidro resumo-filtro${filtro === "receber" && so === "abertos" ? " ativo" : ""}`}>
           <span className="rotulo">A receber</span>
           <b>{brl(aReceber - recebidoPrevisto)}</b>
           <span className="sutil">{atrasoReceber ? <span className="texto-atraso">{brl(atrasoReceber)} em atraso</span> : `de ${brl(aReceber)} no mês`}</span>
-        </div>
-        <div className="vidro">
+        </Link>
+        <Link href={url({ filtro: "receber", so: "pagos", aba: "recebidos" })} scroll={false} className={`vidro resumo-filtro${filtro === "receber" && so === "pagos" ? " ativo" : ""}`}>
           <span className="rotulo">Recebido</span>
           <b className="texto-ok">{brl(recebido)}</b>
           <span className="sutil">{recebidos.length + parcRecebidas.length} de {alugueis.length + parcelasJud.length} {parcelasJud.length ? "recebimentos" : "aluguéis"}</span>
-        </div>
-        <div className="vidro">
+        </Link>
+        <Link href={url({ filtro: "pagar", so: "abertos", contas: "pagar" })} scroll={false} className={`vidro resumo-filtro${filtro === "pagar" && so === "abertos" ? " ativo" : ""}`}>
           <span className="rotulo">A pagar</span>
           <b>{brl(aPagar - pagoPrevisto)}</b>
           <span className="sutil">de {brl(aPagar)} no mês</span>
-        </div>
-        <div className="vidro">
+        </Link>
+        <Link href={url({ filtro: "pagar", so: "pagos", contas: "pagas" })} scroll={false} className={`vidro resumo-filtro${filtro === "pagar" && so === "pagos" ? " ativo" : ""}`}>
           <span className="rotulo">Pago</span>
           <b>{brl(pago)}</b>
           <span className="sutil">{contasPagas.length} de {minhas.length} contas</span>
-        </div>
-        <div className="vidro">
+        </Link>
+        <Link href={url({ filtro: "todas", so: "", aba: "receber", contas: "pagar" })} scroll={false} className={`vidro resumo-filtro${filtro === "todas" && so === "" ? " ativo" : ""}`}>
           <span className="rotulo">Saldo do mês</span>
           <b className={recebido - pago < 0 ? "texto-atraso" : "texto-ok"}>{brl(recebido - pago)}</b>
           <span className="sutil">previsto {brl(aReceber - aPagar)}</span>
-        </div>
+        </Link>
       </div>
 
       {erroContas && <div className="aviso erro aviso-fino">As contas a pagar precisam da migração 008 no Supabase (arquivo 008_contas.sql). Os aluguéis já funcionam.</div>}
@@ -393,11 +397,6 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         <div className="abas" role="tablist">
           {VISOES.map(([v, nome]) => (
             <Link key={v} href={url({ ver: v })} className={v === ver ? "ativo" : ""} role="tab" aria-selected={v === ver}>{nome}</Link>
-          ))}
-        </div>
-        <div className="filtros">
-          {FILTROS.map(([f, nome]) => (
-            <Link key={f} href={url({ filtro: f })} className={`chip${f === filtro ? " ativo" : ""}`}>{nome}</Link>
           ))}
         </div>
       </div>

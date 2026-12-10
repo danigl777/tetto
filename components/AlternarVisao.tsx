@@ -7,7 +7,7 @@ export default function AlternarVisao({ children, chave = "inquilinos" }: { chil
   const [modo, setModo] = useState<"cartoes" | "lista">("cartoes");
   useEffect(() => {
     const salvo = localStorage.getItem(`tetto:${chave}-visao`);
-    if (salvo === "lista") setModo("lista");
+    if (salvo === "lista" && !window.matchMedia("(max-width: 959.98px)").matches) setModo("lista");
   }, []);
   const mudar = (m: "cartoes" | "lista") => {
     setModo(m);
