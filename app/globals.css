@@ -1346,3 +1346,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 }
 .menu-mais { background: rgba(250, 248, 243, .98); box-shadow: 0 10px 40px rgba(0,0,0,.18); }
 .menu-mais-fundo { background: rgba(20, 18, 14, .4); }
+@media (max-width: 959.98px) {
+  .mini-abas.painel-pastas { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-left: 0; box-sizing: border-box; }
+  .mini-abas.painel-pastas a { text-align: center; justify-content: center; }
+}
