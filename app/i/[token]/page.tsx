@@ -24,9 +24,10 @@ export default async function AluguelInquilino({ params }: { params: Promise<{ t
   const encargos = encargosNoMes(await contasReembolsadas(db, dono), contrato, mesAtual);
   const total = Math.round((Number(contrato.valor) + encargos.reduce((t, e) => t + e.valor, 0)) * 100) / 100;
 
-  const [{ data: boletos }, { data: informados }] = await Promise.all([
+  const [{ data: boletos }, { data: informados }, { data: pendencias }] = await Promise.all([
     db.from("boletos").select("referencia, pdf_path, baixas(recibo_pdf_path, recibo_assinado)").eq("owner_id", dono).eq("contrato_id", contrato.id).gte("referencia", referencia(de)).lte("referencia", referencia(mesAtual)),
     db.from("pagamentos_informados").select("referencia, pago_em, valor, situacao, created_at").eq("contrato_id", contrato.id).order("created_at", { ascending: false }),
+    db.from("pendencias").select("id, descricao, vencimento, valor, protestado").eq("owner_id", dono).eq("inquilino_id", inq.id).is("pago_em", null).order("vencimento"),
   ]);
   const links = await linksTemporarios(db, ((boletos ?? []) as any[]).flatMap((b) => [b.pdf_path, um<any>(b.baixas)?.recibo_assinado !== false ? um<any>(b.baixas)?.recibo_pdf_path : null]));
   const porRef = new Map(((boletos ?? []) as any[]).map((b) => [String(b.referencia).slice(0, 7), b]));
@@ -75,6 +76,17 @@ export default async function AluguelInquilino({ params }: { params: Promise<{ t
             {arqAtual.recibo && <a className="botao pequeno" href={arqAtual.recibo} target="_blank" rel="noreferrer">Baixar recibo</a>}
             {!arqAtual.boleto && atual && !atual.pagoEm && <span className="sutil" style={{ fontSize: 12.5 }}>O boleto aparece aqui quando o locador anexar.</span>}
           </div>
+          {((pendencias ?? []) as any[]).length > 0 && (
+            <div className="portal-pend">
+              <span className="rotulo">Pendências em aberto</span>
+              {((pendencias ?? []) as any[]).map((p) => (
+                <div key={p.id} className="portal-pend-l">
+                  <span>{p.descricao}{p.vencimento ? ` · venceu ${dataBR(p.vencimento)}` : ""}{p.protestado ? " · protestado" : ""}</span>
+                  <b>{brl(Number(p.valor))}</b>
+                </div>
+              ))}
+            </div>
+          )}
           {atrasados.length > 0 && <p className="portal-aberto">Em atraso: {atrasados.map((l) => l.referencia).join(", ")} · {brl(atrasados.reduce((t, l) => t + l.valor + l.encargos, 0))} com multa e juros</p>}
         </section>
 

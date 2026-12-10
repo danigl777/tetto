@@ -24,10 +24,11 @@ export async function montarRelatorioInquilino(db: any, dono: string, inq: any, 
   const ref = referencia(m);
   const aluguel = historico.find((l) => l.vencimento.slice(0, 7) === ref.slice(0, 7)) ?? null;
 
-  const [{ data: contas }, { data: pags }, { data: rel }] = await Promise.all([
+  const [{ data: contas }, { data: pags }, { data: rel }, { data: pend }] = await Promise.all([
     db.from("contas").select("*").eq("owner_id", dono).eq("inquilino_id", inq.id).eq("origem", "inquilino"),
     db.from("contas_pagamentos").select("conta_id, referencia, pago_em, valor_pago").eq("owner_id", dono).eq("referencia", ref),
     db.from("relatorios_inquilino").select("aprovado_em").eq("inquilino_id", inq.id).eq("referencia", ref).maybeSingle(),
+    db.from("pendencias").select("descricao, vencimento, valor, protestado").eq("owner_id", dono).eq("inquilino_id", inq.id).is("pago_em", null).order("vencimento"),
   ]);
   const pago = new Map(((pags ?? []) as any[]).map((p) => [p.conta_id, p]));
   const lista: ContaRel[] = ((contas ?? []) as any[])
@@ -40,6 +41,7 @@ export async function montarRelatorioInquilino(db: any, dono: string, inq: any, 
     })
     .sort((a, b) => a.vencimento.localeCompare(b.vencimento));
   const atrasos = [
+    ...((pend ?? []) as any[]).map((p) => ({ descricao: `${p.descricao}${p.vencimento ? ` · venceu ${dataBR(p.vencimento)}` : ""}${p.protestado ? " · protestado" : ""}`, valor: Number(p.valor) })),
     ...historico.filter((l) => l.situacao === "atrasado").map((l) => ({ descricao: `Aluguel de ${l.referencia.toLowerCase()} (com multa e juros)`, valor: l.valor + l.encargos })),
     ...lista.filter((c) => c.atrasada).map((c) => ({ descricao: c.descricao, valor: c.valor })),
   ];
