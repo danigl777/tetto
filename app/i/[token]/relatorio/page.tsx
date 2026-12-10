@@ -52,6 +52,14 @@ export default async function RelatorioInquilino({ params, searchParams }: { par
                 {r.contas.length === 0 ? <p className="sutil">Nenhuma conta cadastrada.</p> : r.contas.map((c, i) => (
                   <div key={i} className="linha-dado"><span className="corta">{c.descricao} · {brl(c.valorPago ?? c.valor)}</span><span className={`selo ${c.pagoEm ? "ok" : c.atrasada ? "atraso" : "aberto"}`}>{c.pagoEm ? `paga ${dataBR(c.pagoEm).slice(0, 5)}` : c.atrasada ? "atrasada" : `vence ${dataBR(c.vencimento).slice(0, 5)}`}</span></div>
                 ))}
+                {r.parcelasAcordo.length > 0 && (
+                  <>
+                    <h3>Acordo judicial</h3>
+                    {r.parcelasAcordo.map((p, i) => (
+                      <div key={i} className="linha-dado"><span className="corta">{p.descricao} · {brl(p.valor)}</span><span className={`selo ${p.pagoEm ? "ok" : p.atrasada ? "atraso" : "aberto"}`}>{p.pagoEm ? `paga ${dataBR(p.pagoEm).slice(0, 5)}` : p.atrasada ? "atrasada" : `vence ${dataBR(p.vencimento).slice(0, 5)}`}</span></div>
+                    ))}
+                  </>
+                )}
                 <h3>Em atraso</h3>
                 {r.atrasos.length === 0 ? <p className="sutil">Nada em atraso. ✓</p> : r.atrasos.map((a, i) => <div key={i} className="linha-dado"><span className="corta">{a.descricao}</span><b className="texto-atraso">{brl(a.valor)}</b></div>)}
               </div>

@@ -6,6 +6,7 @@ import { brl, dataBR } from "@/lib/formatar";
 import { formatarDoc } from "@/lib/mascaras";
 import { carregarPortal } from "@/lib/portalDados";
 import InformarPagamento from "@/components/portal/InformarPagamento";
+import { acordosDoInquilino } from "@/lib/judiciais";
 
 const SELO = { pago: "ok", pago_atraso: "ok", atrasado: "atraso", a_vencer: "aberto" } as const;
 const um = <T,>(x: T | T[] | null | undefined) => (Array.isArray(x) ? x[0] : x) ?? null;
@@ -38,6 +39,7 @@ export default async function AluguelInquilino({ params }: { params: Promise<{ t
   };
   const informado = (venc: string) => ((informados ?? []) as any[]).find((p) => String(p.referencia).slice(0, 7) === venc.slice(0, 7) && p.situacao !== "recusado");
 
+  const acordos = await acordosDoInquilino(db, dono, inq.id, hoje);
   const linhas = extrato.linhas;
   const atual = linhas.find((l) => l.vencimento.slice(0, 7) === referencia(mesAtual).slice(0, 7)) ?? linhas[linhas.length - 1];
   const atrasados = linhas.filter((l) => l.situacao === "atrasado" && l !== atual);
@@ -105,6 +107,18 @@ export default async function AluguelInquilino({ params }: { params: Promise<{ t
               <p className="sutil" style={{ margin: 0 }}>Início {dataBR(ini)} · sem data de fim</p>
             )}
           </section>
+
+          {acordos.map((a) => (
+            <section key={a.id} className="vidro portal-cartao">
+              <span className="rotulo">Acordo judicial{a.processo ? ` · ${a.processo}` : ""}</span>
+              <div className="portal-barra"><span style={{ width: `${(a.pagas / Math.max(1, a.total)) * 100}%` }} /></div>
+              <div className="portal-barra-legenda">
+                <span>{a.pagas} de {a.total} parcelas pagas<small>{brl(a.parcelas.filter((p) => p.recebidaEm).reduce((t, p) => t + (p.valorPago ?? p.valor), 0))} pagos</small></span>
+                {a.proxima && <span style={{ textAlign: "right" }}>Próxima: {brl(a.proxima.valor)}<small>{a.proxima.numero}ª · vence {dataBR(a.proxima.vencimento)}</small></span>}
+              </div>
+              {a.atrasadas.length > 0 && <span className="texto-atraso" style={{ fontSize: 13 }}>{a.atrasadas.length} {a.atrasadas.length === 1 ? "parcela atrasada" : "parcelas atrasadas"}: {brl(a.atrasadas.reduce((t, p) => t + p.valor, 0))}</span>}
+            </section>
+          ))}
 
           <section className="vidro portal-cartao portal-hist">
             <span className="rotulo">Pagamentos</span>

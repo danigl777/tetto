@@ -1436,7 +1436,7 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
   .ajustes-titulo { font-size: 17px; }
 }
 /* ===== área do inquilino (link exclusivo) ===== */
-.barra-portal { grid-template-columns: repeat(4, 1fr); }
+.barra-portal { grid-template-columns: repeat(5, 1fr); }
 .portal-fim { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .portal-tela { display: flex; flex-direction: column; gap: 12px; }
 .portal-h1 { font-size: 30px; margin: 0; }
@@ -1526,3 +1526,13 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .portal-pend { margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: rgba(192, 83, 63, .22); display: grid; gap: 4px; font-size: 13.5px; }
 .portal-pend .rotulo { color: #ffb4a6 !important; }
 .portal-pend-l { display: flex; justify-content: space-between; gap: 10px; color: #ffd9d1; }
+.portal-contrato-grade { display: grid; gap: 14px; align-items: start; }
+.portal-resumo-grade { display: grid; column-gap: 28px; }
+.portal-resumo-grade .linha-dado { padding: 7px 0; }
+.portal-arquivos { margin: 6px 0 0; }
+@media (min-width: 960px) {
+  .portal-contrato-grade { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .portal-resumo-grade { grid-template-columns: 1fr 1fr; }
+  .portal-docs-grade { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+  .portal-docs-grade .portal-rola { height: auto; max-height: 100%; display: flex; flex-direction: column; }
+}
