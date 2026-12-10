@@ -14,6 +14,9 @@ import { brl, dataBR, hojeBR, iniciais, iso, nomeCurto } from "@/lib/formatar";
 import { carregarInquilino } from "./carregar";
 import ComposicaoBoleto from "@/components/ComposicaoBoleto";
 import { contasParaReembolso } from "@/lib/reembolsos";
+import LinkInquilino from "@/components/LinkInquilino";
+import { urlPortal } from "@/lib/portal";
+import { numeroWhatsApp } from "@/lib/financeiro";
 
 function Linha({ rotulo, valor }: { rotulo: string; valor: React.ReactNode }) {
   return (
@@ -153,6 +156,7 @@ export default async function DetalheInquilino({ params }: { params: Promise<{ i
           )}
           <Linha rotulo="Telefone" valor={inq.telefone && (whatsapp ? <a href={whatsapp} target="_blank" rel="noreferrer">{inq.telefone}</a> : inq.telefone)} />
           <Linha rotulo="E-mail" valor={inq.email && <a href={`mailto:${inq.email}`}>{inq.email}</a>} />
+          <LinkInquilino id={inq.id} url={urlPortal(inq.id, inq.portal_versao)} zap={numeroWhatsApp(inq.telefone)} nome={inq.nome} />
         </Aba>
 
         <Aba id="imovel" titulo="Imóvel" resumo={imovel?.tipo ?? undefined}>

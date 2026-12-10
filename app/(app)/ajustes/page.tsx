@@ -51,17 +51,12 @@ export default async function Ajustes() {
           <h2 className="ajustes-titulo">App</h2>
           <section className="vidro em-breve">
             <span className="rotulo">Notificações no celular</span>
-            <p className="sutil ajuste-txt">Às 10h: contas que vencem amanhã e hoje, reajustes 60 dias antes e o relatório pronto no 1º dia útil do mês.</p>
+            <p className="sutil ajuste-txt">Às 10h: contas de hoje e amanhã, reajustes e relatório do mês.</p>
             <AtivarNotificacoes />
           </section>
           <section className="vidro em-breve">
             <span className="rotulo">Google Agenda (tarefas)</span>
             <GoogleTarefas link={`https://tetto-rho.vercel.app/api/tarefas?t=${tokenTarefas(uid)}`} />
-          </section>
-          <section className="vidro em-breve">
-            <span className="rotulo">Relatório por e-mail</span>
-            <p className="sutil ajuste-txt">Ao aprovar o relatório do mês, o PDF vai para o e-mail de contato do cadastro.</p>
-            <ConfigEmail gmail={(envio as any)?.gmail ?? null} para={perfil?.email_contato ?? null} />
           </section>
         </div>
         <div className="ajustes-grupo">
@@ -70,6 +65,11 @@ export default async function Ajustes() {
             <span className="rotulo">Conferência</span>
             <p className="sutil ajuste-txt">Tudo o que está cadastrado e o que o app vai lançar nos próximos 4 meses, numa planilha.</p>
             <BaixarCSV linhas={conferencia} nome="tetto-conferencia" rotulo="Baixar planilha de conferência" />
+          </section>
+          <section className="vidro em-breve">
+            <span className="rotulo">Relatório por e-mail</span>
+            <p className="sutil ajuste-txt">Ao aprovar o relatório, o PDF vai para o e-mail do cadastro.</p>
+            <ConfigEmail gmail={(envio as any)?.gmail ?? null} para={perfil?.email_contato ?? null} />
           </section>
           <section className="vidro em-breve ajustes-cnpj">
             {cnpjs.length === 0 ? (

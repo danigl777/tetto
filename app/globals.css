@@ -1396,3 +1396,42 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 }
 .ajustes-grupos .cnpj-pasta summary .rotulo { white-space: nowrap; }
 .ajustes-grupos .cnpj-resumo { min-width: 0; }
+/* ===== página do inquilino (link exclusivo) ===== */
+.portal { max-width: 760px; margin: 0 auto; padding: 28px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+.portal-topo { text-align: center; }
+.portal-marca { font-family: var(--titulo); font-size: 20px; }
+.portal-topo h1 { font-size: clamp(26px, 5vw, 36px); margin: 10px 0 4px; overflow-wrap: anywhere; }
+.portal-topo p { margin: 2px 0; font-size: 14px; }
+.portal-loc { font-size: 13px !important; }
+.portal-cartao { padding: 16px 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 6px; }
+.portal-destaque { background: #15140f; color: #fff; }
+.portal-destaque .rotulo, .portal-destaque .sutil { color: rgba(255,255,255,.7); }
+.portal-valor { font-size: 34px; }
+.portal-proxima { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.15); font-size: 14px; }
+.portal-destaque .botao { background: #fff; color: #15140f; }
+.portal-aberto { margin: 6px 0 0; font-size: 14px; color: #ffb4a6; }
+.portal-grade { display: grid; gap: 14px; }
+@media (min-width: 700px) { .portal-grade { grid-template-columns: 1.4fr 1fr; } }
+.portal-docs { margin: 6px 0 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+.portal-lista { list-style: none; margin: 4px 0 0; padding: 0; }
+.portal-lista li { padding: 10px 0; border-top: 1px solid var(--linha); display: grid; gap: 3px; }
+.portal-lista li:first-child { border-top: 0; }
+.portal-l1, .portal-l2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.portal-l2 .selo { font-size: 11.5px; padding: 2px 8px; }
+.portal-l3 { display: flex; gap: 14px; font-size: 13.5px; }
+.portal-rodape { text-align: center; font-size: 12px; }
+.link-inquilino { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(184, 146, 58, .08); }
+.link-inquilino-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.link-inquilino-botoes .link { font: inherit; font-size: 13px; border: 0; background: none; cursor: pointer; text-decoration: underline; padding: 0 4px; }
+@media (min-width: 960px) {
+  .ajustes-grupos { margin-top: 6px; }
+  .ajustes-grupos .ajustes-grupo { gap: 10px; }
+  .ajustes-grupos .em-breve { padding: 12px 16px; }
+  .ajustes-grupos .ajuste-txt { margin: 2px 0 8px; font-size: 12.5px; }
+  .ajustes-grupos .dados-salvos { margin: 6px 0 8px; gap: 4px 16px; }
+  .ajustes-grupos .dados-salvos dd { font-size: 14px; }
+}
+@media (min-width: 960px) and (max-height: 820px) {
+  .ajustes-tela .saudacao h1, .saudacao:has(+ .ajustes-grupos) h1 { font-size: 30px; margin-top: 4px; }
+  .ajustes-titulo { font-size: 17px; }
+}

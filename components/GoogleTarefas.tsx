@@ -47,7 +47,7 @@ export default function GoogleTarefas({ link }: { link: string }) {
   };
   return (
     <>
-      <p className="sutil ajuste-txt">Tarefas com caixinha no seu Google Agenda: enviar boleto 10 dias antes, contas no vencimento e aviso de reajuste 60 dias antes.</p>
+      <p className="sutil ajuste-txt">Boletos, contas e reajustes como tarefas no seu Google Agenda.</p>
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" className="botao secundario pequeno" onClick={copiar}>{copiado ? "✓ Copiado" : "Copiar código para o Google"}</button>
         <details className="gt-passos">
