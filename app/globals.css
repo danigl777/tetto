@@ -1373,3 +1373,15 @@ h1, h2, h3 { font-family: var(--titulo); font-weight: 500; letter-spacing: -0.01
 .cnpj-pasta[open] summary::after { transform: rotate(90deg); }
 .cnpj-pasta .cnpj-resumo { font-size: 12.5px; }
 .cnpj-pasta[open] .cnpj-lista { margin-top: 8px; }
+/* Financeiro com um quadro escolhido: lista, uma linha por item (computador) */
+@media (min-width: 960px) {
+  .colunas-fin.c1 .coluna-rolagem { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .colunas-fin.c1 .item-fin { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; padding: 9px 16px; }
+  .colunas-fin.c1 .item-linha { align-items: center; min-width: 0; }
+  .colunas-fin.c1 .item-linha .aluguel-quem { min-width: 0; }
+  .colunas-fin.c1 .item-linha .aluguel-quem > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .colunas-fin.c1 .item-dir { flex-direction: row; align-items: center; gap: 12px; }
+  .colunas-fin.c1 .item-dir .selo { min-width: 84px; text-align: center; }
+  .colunas-fin.c1 .item-acoes { margin-top: 0; }
+  .colunas-fin.c1 .item-mais { grid-column: 1 / -1; }
+}
