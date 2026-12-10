@@ -193,6 +193,8 @@ export async function darBaixa(dados: {
       return { erro: "Não foi possível registrar a baixa. Tente de novo." };
     }
     await db.from("boletos").update({ situacao: "pago", vencimento: dados.vencimento }).eq("id", b.id).eq("owner_id", uid);
+    // pagamento que o inquilino informou pela página dele: fica conferido
+    await db.from("pagamentos_informados").update({ situacao: "confirmado" }).eq("owner_id", uid).eq("contrato_id", c.id).eq("referencia", b.referencia).eq("situacao", "pendente");
 
     const { data: link } = await db.storage.from("arquivos").createSignedUrl(path, 60 * 60 * 24 * 30, fora ? { download: `recibo-${numero}.pdf` } : undefined);
     // sem revalidar aqui: a janela mostra o recibo e a página atualiza ao concluir

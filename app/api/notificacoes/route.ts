@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { avisosDoDia, enviarPara } from "@/lib/push";
+import { emailsInquilinosDoDia } from "@/lib/emailsInquilino";
 
 export const dynamic = "force-dynamic";
 
@@ -24,5 +25,10 @@ export async function GET(req: Request) {
       enviados += await enviarPara(db, dono, a);
     }
   }
-  return NextResponse.json({ ok: true, enviados });
+  // e-mails para os inquilinos (lembretes das contas e relatório pronto)
+  let emails = 0;
+  try {
+    emails = await emailsInquilinosDoDia(db);
+  } catch {}
+  return NextResponse.json({ ok: true, enviados, emails });
 }

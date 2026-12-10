@@ -1,3 +1,4 @@
+import { linksTemporarios } from "@/lib/arquivos";
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
@@ -6,7 +7,7 @@ import { parcelasDoMes } from "@/lib/judiciais";
 import { estimativa, proximoReajuste, resumoEstimativa, variacoes } from "@/lib/reajustes";
 import { contexto } from "@/lib/db";
 import { contaNoMes, encargosNoMes, parcelaNoMes, somaEncargos, vencimentoContaNoMes, valorLocacao } from "@/lib/contas";
-import { brl, dataLonga, diasNoMes, hojeBR, iso, mesAno, nomeCurto, nomeMes, saudacao } from "@/lib/formatar";
+import { brl, dataBR, dataLonga, diasNoMes, hojeBR, iso, mesAno, nomeCurto, nomeMes, saudacao } from "@/lib/formatar";
 
 type Linha = {
   id: string;
@@ -200,6 +201,23 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
       chave: `relatorio:${mesPassado.ano}-${String(mesPassado.mes).padStart(2, "0")}:pendente`,
       texto: `Relatório de ${nome} pronto para conferência: confira com a conta da empresa e aprove em Relatórios`,
       urgente: hoje.dia > 10,
+    });
+  }
+
+  // pagamentos que os inquilinos informaram pela página deles (sem a migração 024, nada)
+  const { data: informados } = await supabase.from("pagamentos_informados").select("id, referencia, pago_em, valor, comprovante_path, inquilinos(nome)").eq("owner_id", uid).eq("situacao", "pendente").order("created_at");
+  const linksInf = await linksTemporarios(supabase, ((informados ?? []) as any[]).map((p) => p.comprovante_path));
+  for (const p of (informados ?? []) as any[]) {
+    const nome = (Array.isArray(p.inquilinos) ? p.inquilinos[0] : p.inquilinos)?.nome ?? "Inquilino";
+    const mesRefP = String(p.referencia).slice(0, 7);
+    const nomeM = new Date(Date.UTC(Number(mesRefP.slice(0, 4)), Number(mesRefP.slice(5, 7)) - 1, 15)).toLocaleDateString("pt-BR", { month: "long", timeZone: "UTC" });
+    avisos.push({
+      chave: `informado:${p.id}`,
+      texto: `${nome} informou o pagamento do aluguel de ${nomeM} (${brl(Number(p.valor))}, pago em ${dataBR(p.pago_em)}): confira e dê baixa no Financeiro para emitir o recibo`,
+      curto: `${nome.split(" ")[0]} informou pagamento · ${brl(Number(p.valor))}`,
+      urgente: true,
+      href: p.comprovante_path && linksInf[p.comprovante_path] ? linksInf[p.comprovante_path] : `/financeiro?mes=${mesRefP}`,
+      rotuloLink: p.comprovante_path ? "ver comprovante" : "abrir Financeiro",
     });
   }
 

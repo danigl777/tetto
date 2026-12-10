@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { excluirAviso, resolverAviso } from "@/app/actions/avisos";
 import { Icones } from "./Icones";
 
-export type Aviso = { chave: string; texto: string; curto?: string; urgente?: boolean };
+export type Aviso = { chave: string; texto: string; curto?: string; urgente?: boolean; href?: string; rotuloLink?: string };
 
 export default function ListaAvisos({ avisos, feitosAntes = [] }: { avisos: Aviso[]; feitosAntes?: Aviso[] }) {
   const [ocultos, setOcultos] = useState<string[]>([]);
@@ -78,7 +78,7 @@ export default function ListaAvisos({ avisos, feitosAntes = [] }: { avisos: Avis
         visiveis.map((a) => (
           <div key={a.chave} className={`vidro item${a.urgente ? " urgente" : ""}`}>
             <span className="icone">{Icones.alerta}</span>
-            <span style={{ flex: 1 }}>{a.curto ? <><span className="so-pc">{a.texto}</span><span className="so-cel">{a.curto}</span></> : a.texto}</span>
+            <span style={{ flex: 1 }}>{a.curto ? <><span className="so-pc">{a.texto}</span><span className="so-cel">{a.curto}</span></> : a.texto}{a.href && <> · <a className="link" href={a.href} target={a.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">{a.rotuloLink ?? "abrir"}</a></>}</span>
             <label className="check-resolvido" title="Marcar como resolvido">
               <input type="checkbox" onChange={() => marcar(a)} aria-label={`Marcar como resolvido: ${a.texto}`} />
               <span>Feito</span>
