@@ -2,6 +2,7 @@ import { linksTemporarios } from "@/lib/arquivos";
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import ListaAvisos, { type Aviso } from "@/components/ListaAvisos";
+import { NovaConta } from "@/components/FormConta";
 import VisaoGeral from "@/components/VisaoGeral";
 import { parcelasDoMes } from "@/lib/judiciais";
 import { estimativa, proximoReajuste, resumoEstimativa, variacoes } from "@/lib/reajustes";
@@ -56,11 +57,16 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     supabase.from("contas").select("*, inquilinos(nome)").eq("owner_id", uid),
     supabase.from("contas_pagamentos").select("conta_id").eq("owner_id", uid).eq("referencia", referencia),
     supabase.from("avisos_resolvidos").select("chave").eq("owner_id", uid),
-    supabase.from("imoveis").select("id, nome").eq("owner_id", uid),
+    supabase.from("imoveis").select("id, nome, endereco").eq("owner_id", uid).order("nome"),
     // pendências de antes do app ainda não quitadas (sem a migração 012, vem vazio)
     supabase.from("pendencias").select("id, inquilino_id, descricao, valor, protestado, inquilinos(nome)").eq("owner_id", uid).is("pago_em", null),
   ]);
   const nomeGalpao = new Map<string, string>((galpoes ?? []).map((g: any) => [g.id, g.nome]));
+  // galpões para o botão "+ Novo lembrete" (o lembrete é uma conta com aviso no painel)
+  const listaGalpoes = (galpoes ?? []).map((g: any) => {
+    const ct: any = (contratos ?? []).find((c: any) => c.imovel_id === g.id && c.inquilinos);
+    return { id: g.id, nome: g.nome, endereco: g.endereco, inquilino: ct ? { id: ct.inquilino_id, nome: ct.inquilinos.nome } : null };
+  });
   // o que vence hoje: contas e aluguéis
   type DoDia = { id: string; tipo: "conta" | "aluguel"; nome: string; detalhe: string; valor: number; pago: boolean; href: string };
   const doDia: DoDia[] = [];
@@ -349,7 +355,10 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
               ))
             )}
           </div>
-          <span className="rotulo" style={{ marginTop: 12 }}>Precisa de atenção</span>
+          <div className="rotulo-com-acao">
+            <span className="rotulo">Precisa de atenção</span>
+            {!erroContas && <NovaConta galpoes={listaGalpoes} hoje={hojeIso} rotulo="+ Novo lembrete" classe="botao secundario mini" titulo="Novo lembrete de boleto" rotuloJanela="Lembretes" />}
+          </div>
           <div className="avisos-rolagem"><ListaAvisos avisos={avisosAbertos} feitosAntes={avisosFeitos} /></div>
         </section>
       </div>

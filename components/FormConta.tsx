@@ -12,7 +12,7 @@ export type Inq = GalpaoOpcao;
 const paraTexto = (v?: number) => (v ? v.toFixed(2).replace(".", ",") : "");
 const paraNumero = (t: string) => Number(t.replace(/\./g, "").replace(",", "."));
 
-export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, mes }: { inicial?: DadosConta; galpoes: Inq[]; galpaoFixo?: string; fechar: () => void; hoje: string; mes?: string }) {
+export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, mes, titulo, rotuloJanela }: { inicial?: DadosConta; galpoes: Inq[]; galpaoFixo?: string; fechar: () => void; hoje: string; mes?: string; titulo?: string; rotuloJanela?: string }) {
   const origem = "proprietaria" as const;
   const inquilinoId = inicial?.inquilinoId ?? "";
   const [escolhido, setEscolhido] = useState<string | null>(inicial?.imovelId ?? galpaoFixo ?? null);
@@ -78,7 +78,7 @@ export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, 
   }
 
   return (
-    <Janela titulo={inicial?.id ? "Editar conta" : "Nova conta"} rotulo="Contas" fechar={fechar} travada={pendente}>
+    <Janela titulo={titulo ?? (inicial?.id ? "Editar conta" : "Nova conta")} rotulo={rotuloJanela ?? "Contas"} fechar={fechar} travada={pendente}>
       <form onSubmit={salvar}>
         <div className="grade-form">
           <div className="campo g2">
@@ -178,12 +178,12 @@ export default function FormConta({ inicial, galpoes, galpaoFixo, fechar, hoje, 
   );
 }
 
-export function NovaConta({ galpoes, hoje, galpaoFixo, rotulo = "+ Nova conta" }: { galpoes: Inq[]; hoje: string; galpaoFixo?: string; rotulo?: string }) {
+export function NovaConta({ galpoes, hoje, galpaoFixo, rotulo = "+ Nova conta", classe = "botao pequeno", titulo, rotuloJanela }: { galpoes: Inq[]; hoje: string; galpaoFixo?: string; rotulo?: string; classe?: string; titulo?: string; rotuloJanela?: string }) {
   const [aberta, setAberta] = useState(false);
   return (
     <>
-      <button type="button" className="botao pequeno" onClick={() => setAberta(true)}>{rotulo}</button>
-      {aberta && <FormConta galpoes={galpoes} galpaoFixo={galpaoFixo} hoje={hoje} fechar={() => setAberta(false)} />}
+      <button type="button" className={classe} onClick={() => setAberta(true)}>{rotulo}</button>
+      {aberta && <FormConta galpoes={galpoes} galpaoFixo={galpaoFixo} hoje={hoje} titulo={titulo} rotuloJanela={rotuloJanela} fechar={() => setAberta(false)} />}
     </>
   );
 }
