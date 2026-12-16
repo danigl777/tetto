@@ -122,6 +122,32 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
     return { id: c.id, inquilino: nome, imovel: c.imoveis?.nome ?? "—", valor: Number(c.valor) + encargos, dia: c.dia_vencimento, situacao };
   });
 
+  // boleto do mês que vem: quando o aluguel vence no começo do mês (ex.: dia 1), o prazo para encaminhar
+  // o boleto cai ainda neste mês, então olhamos também o próximo vencimento
+  const prox = hoje.mes === 12 ? { ano: hoje.ano + 1, mes: 1 } : { ano: hoje.ano, mes: hoje.mes + 1 };
+  const refProx = iso(prox.ano, prox.mes, 1);
+  const mesRefProx = `${prox.ano}-${String(prox.mes).padStart(2, "0")}`;
+  const { data: boletosProx } = await supabase.from("boletos").select("contrato_id, situacao, enviado_em").eq("owner_id", uid).eq("referencia", refProx);
+  for (const c of (contratos ?? []) as any[]) {
+    if (c.forma_pagamento === "transferencia" || !c.dia_vencimento) continue;
+    const dia = Math.min(c.dia_vencimento, diasNoMes(prox.ano, prox.mes));
+    const venc = iso(prox.ano, prox.mes, dia);
+    if (c.primeiro_aluguel ? c.primeiro_aluguel > venc : c.inicio && c.inicio > venc) continue;
+    if (c.fim && c.fim < refProx) continue;
+    const b: any = (boletosProx ?? []).find((x: any) => x.contrato_id === c.id);
+    if (b?.enviado_em || b?.situacao === "pago") continue;
+    const faltam = Math.round((Date.parse(venc) - Date.parse(hojeIso)) / 86400000);
+    if (faltam > (c.boleto_envio_dias ?? 10)) continue;
+    const nome = nomeCurto(c.inquilinos?.nome ?? "Inquilino");
+    avisos.push({
+      chave: `boleto:${c.id}:${mesRefProx}`,
+      texto: `${nome}: encaminhar o boleto de ${new Date(Date.UTC(prox.ano, prox.mes - 1, 15)).toLocaleDateString("pt-BR", { month: "long", timeZone: "UTC" })} (vence ${dataBR(venc)}${faltam === 0 ? ", hoje" : faltam === 1 ? ", amanhã" : `, em ${faltam} dias`})`,
+      curto: `${nome}: encaminhar boleto · vence ${dataBR(venc).slice(0, 5)}`,
+      href: `/financeiro?mes=${mesRefProx}`,
+      rotuloLink: "abrir boleto",
+    });
+  }
+
   // contas a pagar (minhas e do inquilino) vencidas ou vencendo em até 3 dias; sem a migração 008, nada aparece
   if (!erroContas) {
     const mHoje = { ano: hoje.ano, mes: hoje.mes };
